@@ -52,7 +52,7 @@ function Harness() {
 
 describe("DeferredImageCropDialog", () => {
   it("keeps one dialog session while the crop module becomes ready", async () => {
-    render(<Harness />);
+    const { unmount } = render(<Harness />);
 
     const dialog = screen.getByRole("dialog", { name: "裁剪图片" });
     const overlay = document.querySelector("[data-dialog-overlay]");
@@ -67,5 +67,12 @@ describe("DeferredImageCropDialog", () => {
     expect(screen.getByRole("dialog", { name: "裁剪图片" })).toBe(dialog);
     expect(document.querySelector("[data-dialog-overlay]")).toBe(overlay);
     expect(dialog).not.toHaveAttribute("aria-busy");
+
+    // Radix restores focus on a timer. Finish that cleanup before jsdom destroys
+    // this window, otherwise the next test realm supplies an incompatible Event.
+    await act(async () => {
+      unmount();
+      await new Promise<void>((resolve) => setTimeout(resolve, 0));
+    });
   });
 });

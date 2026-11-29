@@ -36,7 +36,7 @@ curl -fsSL https://github.com/zxyszx/subnest/releases/download/v0.3.133-rc.3/ins
 sudo bash subnest-install.sh install 0.3.133-rc.3
 ```
 
-安装器从本仓库GitHub Releases解析最新正式版，支持amd64、arm64，下载发行包与checksums.txt并校验SHA-256。程序含前端；程序位置 `/opt/subnest/current/renewlet`，配置 `/etc/subnest/subnest.env`，数据 `/var/lib/subnest`。
+上面的命令安装明确指定的候选版本；省略版本时，安装器从本仓库 GitHub Releases 解析最新正式版。支持 amd64、arm64，下载发行包与 checksums.txt 并校验 SHA-256。程序含前端；程序位置 `/opt/subnest/current/renewlet`，配置 `/etc/subnest/subnest.env`，数据 `/var/lib/subnest`。
 
 首次安装默认仅监听 `127.0.0.1:3000`。设置域名：
 
@@ -124,4 +124,4 @@ location / {
 
 业务ZIP恢复适合空白账号或新安装，不覆盖目标已有共享账务。当前上限为1000个订阅、8 MiB；超过限制会拒绝导出，不截断数据。200条以上订阅分批恢复，前批成功后不会因末批失败自动回滚整份文件；核对错误后可重试。
 
-系统升级前仍应备份完整数据目录、资产与原配置密钥。业务ZIP不能代替数据库灾备。具体范围及隔离恢复验证见[共享备份恢复记录](plans/sharing-backup-restore-2026-11-29.md)。
+系统升级前仍应备份完整数据目录、资产与原配置密钥。业务ZIP不能代替数据库灾备。具体范围和已知限制见[候选版说明](release-notes/v0.3.133-zh.md)。
