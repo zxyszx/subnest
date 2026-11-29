@@ -27,7 +27,6 @@ const stablePattern = /^v?\d+\.\d+\.\d+$/;
 const packagePaths = [
   "package.json",
   "apps/web/package.json",
-  "apps/worker/package.json",
   "apps/docker-server/package.json",
   "packages/shared/package.json",
 ];

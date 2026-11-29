@@ -642,6 +642,7 @@ function CalendarFeedConfirmAction({
 }) {
   const { t } = useI18n();
   const [open, setOpen] = useState(false);
+  const triggerRef = useRef<HTMLButtonElement>(null);
   return (
     <AlertDialog
       open={open}
@@ -651,6 +652,7 @@ function CalendarFeedConfirmAction({
     >
       <AlertDialogTrigger asChild>
         <Button
+          ref={triggerRef}
           type="button"
           variant={destructive ? "ghost" : "outline"}
           className={destructive
@@ -663,13 +665,20 @@ function CalendarFeedConfirmAction({
         </Button>
       </AlertDialogTrigger>
       <AlertDialogContent
-        onCloseAutoFocus={replacementFocusRef ? (event) => {
-          const replacement = replacementFocusRef.current;
-          // 成功撤销会卸载原触发按钮；取消时替代项不存在，必须保留 Radix 的 Trigger 恢复路径。
-          if (!replacement) return;
+        onCloseAutoFocus={(event) => {
           event.preventDefault();
-          replacement.focus();
-        } : undefined}
+          // Wait until the closing nested surface releases its focus trap and
+          // the parent is visible again before focusing its surviving action.
+          let frames = 0;
+          const restore = () => {
+            const target = replacementFocusRef?.current ?? triggerRef.current;
+            if (!target?.isConnected || target.disabled) return;
+            target.focus({ preventScroll: true });
+            // Nested surface exit animations can keep the parent inert briefly.
+            if (target.ownerDocument.activeElement !== target && frames++ < 30) requestAnimationFrame(restore);
+          };
+          requestAnimationFrame(restore);
+        }}
       >
         <AlertDialogHeader>
           <AlertDialogTitle>{title}</AlertDialogTitle>

@@ -53,6 +53,8 @@ export const sharingAccountSchema = z.object({
 export const sharingAccountsPayloadSchema = z.object({
   accounts: z.array(sharingAccountSchema),
   total: z.number().int().nonnegative(),
+  page: z.number().int().positive().optional(),
+  perPage: z.number().int().positive().optional(),
 }).strict();
 
 export const sharingAccountPayloadSchema = z.object({
@@ -75,11 +77,12 @@ export const sharingReceivableSchema = z.object({
   amount: moneyStringSchema,
   paidAmount: moneyStringSchema,
   currency: z.string().regex(/^[A-Z]{3}$/),
-  status: z.enum(["pending", "partial", "paid", "overdue", "waived"]),
+  status: z.enum(["pending", "partial", "paid", "overdue", "waived", "void"]),
   paidAt: z.string().nullable(),
 }).strict();
 
 export const sharingSeatSchema = z.object({
+  version: z.string().length(64).optional(),
   id: z.string().min(1),
   seatNumber: z.number().int().positive(),
   memberName: z.string().nullable(),
@@ -96,6 +99,8 @@ export const sharingSeatSchema = z.object({
 }).strict();
 
 export const sharingAccountTotalsSchema = z.object({
+  contractedRevenueByCurrency: z.record(z.string(), moneyStringSchema).optional(),
+  collectedRevenueByCurrency: z.record(z.string(), moneyStringSchema).optional(),
   monthlyRevenue: moneyStringSchema,
   contractedRevenue: moneyStringSchema,
   collectedRevenue: moneyStringSchema,
@@ -172,6 +177,8 @@ export const sharingSeatUpdateSchema = z.object({
 
 export const sharingSeatMoveSchema = z.object({
   targetSeatId: z.string().min(1),
+  expectedSourceVersion: z.string().length(64),
+  expectedTargetVersion: z.string().length(64),
 }).strict();
 
 export type SharingAccount = z.infer<typeof sharingAccountSchema>;
@@ -181,3 +188,27 @@ export type SharingAccountDetail = z.infer<typeof sharingAccountDetailPayloadSch
 export type SharingSeat = z.infer<typeof sharingSeatSchema>;
 export type SharingSeatUpdate = z.infer<typeof sharingSeatUpdateSchema>;
 export type SharingSeatMove = z.infer<typeof sharingSeatMoveSchema>;
+
+export const sharingLedgerEventSchema = z.object({
+  restored: z.boolean().optional(),
+  id: z.string(), receivableId: z.string(), requestId: z.string(),
+  action: z.enum(["receive", "refund", "fee", "void", "opening"]),
+  amount: moneyStringSchema, reason: z.string(), replacementId: z.string(), createdAt: z.string(),
+}).strict();
+export const sharingLedgerBillSchema = sharingReceivableSchema.extend({
+  seatId: z.string(), seatNumber: z.number().int().nullable(),
+  accountName: z.string().optional(), accountId: z.string().optional(), membershipId: z.string().optional(),
+  memberName: z.string().nullable().optional(), memberContact: z.string().nullable().optional(),
+  feeAmount: moneyStringSchema, refundAmount: moneyStringSchema, remainingAmount: moneyStringSchema,
+  version: z.string(), events: z.array(sharingLedgerEventSchema),
+}).strict();
+export const sharingLedgerResponseSchema = apiSuccessResponseSchema(z.object({
+  bills: z.array(sharingLedgerBillSchema), page: z.number().int(), total: z.number().int(),
+}).strict());
+export const sharingLedgerCommandSchema = z.object({
+  requestId: z.string().min(16).max(128), expectedVersion: z.string().length(64),
+  action: z.enum(["receive", "refund", "fee", "void"]), amount: moneyStringSchema,
+  reason: z.string().trim().min(2).max(1000), replacementId: z.string().max(128).default(""),
+}).strict();
+export type SharingLedgerBill = z.infer<typeof sharingLedgerBillSchema>;
+export type SharingLedgerCommand = z.infer<typeof sharingLedgerCommandSchema>;

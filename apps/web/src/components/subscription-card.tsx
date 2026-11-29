@@ -573,7 +573,7 @@ function SubscriptionCardComponent({
               viewMode === "grid"
                 ? "col-span-2 row-start-2 flex items-baseline justify-between gap-3 border-t border-border/60 pt-2 text-left"
                 : "max-w-35 text-right sm:max-w-40",
-              "hidden sm:flex",
+              "flex",
             )}>
               <p
                 data-testid="subscription-card-price"

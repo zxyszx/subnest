@@ -89,10 +89,7 @@ describe('resolveWebsiteDeployment', () => {
       github: 'https://github.example.com/acme/renewlet',
       docs: 'https://github.example.com/acme/renewlet#readme',
       docsZh: 'https://github.example.com/acme/renewlet/blob/main/README.zh-CN.md',
-      cloudflare: {
-        zh: 'https://github.example.com/acme/renewlet/blob/main/docs/cloudflare-workers-deploy.zh-CN.md',
-        en: 'https://github.example.com/acme/renewlet/blob/main/docs/cloudflare-workers-deploy.md',
-      },
+      script: 'https://github.example.com/acme/renewlet/blob/main/README.zh-CN.md#一键安装',
       docker: 'https://github.example.com/acme/renewlet/blob/main/README.zh-CN.md#快速部署',
       license: 'https://github.example.com/acme/renewlet/blob/main/LICENSE',
     })

@@ -1,4 +1,4 @@
-// auth-client 测试保护 Cloudflare session single-flight、本地缓存新鲜度和失效清理，避免会话风暴或旧 token 复活。
+// auth-client 测试保护 product session single-flight、本地缓存新鲜度和失效清理，避免会话风暴或旧 token 复活。
 import { StrictMode, type ReactNode } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, render, renderHook, screen, waitFor } from "@testing-library/react";
@@ -17,10 +17,6 @@ const mocks = vi.hoisted(() => ({
   cancelActivePasskeyCeremony: vi.fn(),
 }));
 
-vi.mock("@/services/runtime", () => ({
-  renewletRuntime: "cloudflare",
-  isCloudflareRuntime: true,
-}));
 
 vi.mock("@/lib/pocketbase", () => ({
   pb: {
@@ -134,7 +130,7 @@ describe("authClient.useSession", () => {
     window.localStorage.clear();
   });
 
-  it("deduplicates simultaneous Cloudflare session validation across consumers", async () => {
+  it("deduplicates simultaneous product session validation across consumers", async () => {
     writeProductSession(sessionFixture, { verifiedAt: Date.now() - 120_000 });
     const deferred = createDeferred<Response>();
     mocks.fetch.mockImplementation(() => deferred.promise);
@@ -160,7 +156,7 @@ describe("authClient.useSession", () => {
     expect(result.current.second.data?.user.email).toBe("alice@example.com");
   });
 
-  it("keeps a verified Cloudflare session fresh across route remounts and page reloads", async () => {
+  it("keeps a verified product session fresh across route remounts and page reloads", async () => {
     act(() => writeProductSession(sessionFixture));
     mocks.fetch.mockImplementation(() => Promise.resolve(sessionResponse(sessionFixture)));
 

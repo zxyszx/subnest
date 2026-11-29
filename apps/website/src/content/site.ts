@@ -3,7 +3,7 @@ import {
   BarChart3,
   BellRing,
   CalendarClock,
-  Cloud,
+  Terminal,
   Container,
   CreditCard,
   Eye,
@@ -88,8 +88,8 @@ export const copy = {
   runtimeHeading: {
     title: { zh: '两种运行方式，一套使用体验', en: 'Two runtimes. Same product.' },
     body: {
-      zh: '你可以把它放在自己的 VPS/NAS，也可以用 Cloudflare 的边缘服务运行。前端体验保持一致，部署边界清楚。',
-      en: 'Run Renewlet on a VPS or NAS, or deploy it on Cloudflare. The app stays the same; the hosting boundary stays clear.',
+      zh: '支持 Docker Compose 手动部署与一键脚本安装，数据保存在自己的 VPS 或 NAS。',
+      en: 'Use Docker Compose or the installer script on your VPS or NAS.',
     },
     highlight: { zh: '自托管不应该难维护。', en: 'Self-hosting stays manageable.' },
   },
@@ -99,8 +99,8 @@ export const copy = {
       en: 'See the next renewal before it charges.',
     },
     body: {
-      zh: '从 Docker 单容器开始，或者直接走 Cloudflare Workers。数据在你的环境里，提醒按你的时区发出。',
-      en: 'Start with Docker or Cloudflare Workers. Your data stays in your environment, and reminders use your timezone.',
+      zh: '通过 Docker Compose 或一键脚本启动，数据留在自己的环境，提醒按你的时区发出。',
+      en: 'Start with Docker Compose or the installer script. Your data stays in your environment.',
     },
     button: { zh: '查看部署方式', en: 'View deployment options' },
   },
@@ -251,17 +251,17 @@ export const runtimeCards: RuntimeCard[] = [
     ],
   },
   {
-    key: 'cloudflare',
-    icon: Cloud,
-    title: { zh: 'Cloudflare Workers', en: 'Cloudflare Workers' },
+    key: 'script',
+    icon: Terminal,
+    title: { zh: '一键安装脚本', en: 'One-command installer' },
     body: {
-      zh: 'React 静态资源、Worker API、D1、R2 和 Cron Triggers 组成无 Go/PocketBase 服务器的运行面。',
-      en: 'Static assets, Worker API, D1, R2, and Cron run without a Go/PocketBase server.',
+      zh: '下载二进制、校验文件，由 systemd 管理，无需 Docker。',
+      en: 'Download a verified binary and run it under systemd without Docker.',
     },
     details: [
-      { zh: '适合已经使用 Cloudflare 的轻量部署。', en: 'Good for lightweight installs already on Cloudflare.' },
-      { zh: 'D1 保存应用数据，R2 保存上传 Logo 和图标。', en: 'D1 stores app data; R2 stores uploaded logos and icons.' },
-      { zh: 'Cron Triggers 负责通知调度。', en: 'Cron Triggers schedule notifications.' },
+      { zh: '适合希望减少手动配置的 Linux 用户。', en: 'For Linux users who prefer fewer manual steps.' },
+      { zh: '数据保存在 /var/lib/subnest。', en: 'Persist application data in /var/lib/subnest.' },
+      { zh: '内置调度器负责续费提醒。', en: 'The built-in scheduler handles reminders.' },
     ],
   },
 ]
@@ -275,7 +275,7 @@ export type DeployOption = {
   action: LocalizedText
 }
 
-export function createDeployOptions(siteLinks: Pick<WebsiteLinks, 'cloudflare' | 'docker'> = links): DeployOption[] {
+export function createDeployOptions(siteLinks: Pick<WebsiteLinks, 'script' | 'docker'> = links): DeployOption[] {
   return [
     {
       key: 'docker',
@@ -289,15 +289,15 @@ export function createDeployOptions(siteLinks: Pick<WebsiteLinks, 'cloudflare' |
       action: { zh: '看 Docker 部署', en: 'Read Docker setup' },
     },
     {
-      key: 'cloudflare',
-      icon: Cloud,
-      title: { zh: 'Cloudflare Workers', en: 'Cloudflare Workers' },
+      key: 'script',
+      icon: Terminal,
+      title: { zh: '一键安装脚本', en: 'One-command installer' },
       body: {
-        zh: '一键部署到 Cloudflare，升级按文档同步生成仓库。',
-        en: 'One-click deploy to Cloudflare; update by syncing the generated repo.',
+        zh: '一条命令安装二进制与 systemd 服务。',
+        en: 'Install the binary and systemd service with one command.',
       },
-      href: siteLinks.cloudflare,
-      action: { zh: '查看 Cloudflare 部署', en: 'Read Cloudflare deploy' },
+      href: siteLinks.script,
+      action: { zh: '查看一键安装', en: 'Read installer guide' },
     },
   ]
 }

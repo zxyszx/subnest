@@ -31,6 +31,10 @@ vi.mock("@/components/logo-picker", () => ({
   LogoPicker: () => null,
 }));
 
+vi.mock("@/hooks/use-exchange-rates", () => ({
+  useExchangeRates: () => ({ convert: (amount: number) => amount }),
+}));
+
 beforeAll(async () => {
   Element.prototype.hasPointerCapture ??= vi.fn(() => false);
   Element.prototype.setPointerCapture ??= vi.fn();

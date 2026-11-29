@@ -53,7 +53,7 @@ export function createDefaultAppSettings(options: DefaultSettingsOptions = {}): 
     wechatAddModeTag: false,
     wechatAtPhones: "",
     wechatAtAll: false,
-    // 空 SMTP 表示通知邮件未配置；Cloudflare 版不会读取 wrangler 部署级 SMTP secrets 作为 fallback。
+    // 空 SMTP 表示通知邮件未配置。
     smtpHost: "",
     smtpPort: "",
     smtpSecure: false,

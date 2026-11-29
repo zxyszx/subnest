@@ -13,11 +13,11 @@ describe('website content links', () => {
     expect(siteLinks.github).toBe('https://github.example.com/acme/renewlet')
     expect(siteLinks.docs).toBe('https://github.example.com/acme/renewlet#readme')
     expect(siteLinks.docsZh).toBe('https://github.example.com/acme/renewlet/blob/main/README.zh-CN.md')
-    expect(siteLinks.cloudflare.zh).toBe(
-      'https://github.example.com/acme/renewlet/blob/main/docs/cloudflare-workers-deploy.zh-CN.md',
+    expect(siteLinks.script).toBe(
+      'https://github.example.com/acme/renewlet/blob/main/README.zh-CN.md#一键安装',
     )
-    expect(siteLinks.cloudflare.en).toBe(
-      'https://github.example.com/acme/renewlet/blob/main/docs/cloudflare-workers-deploy.md',
+    expect(siteLinks.script).toBe(
+      'https://github.example.com/acme/renewlet/blob/main/README.zh-CN.md#一键安装',
     )
     expect(siteLinks.docker).toBe('https://github.example.com/acme/renewlet/blob/main/README.zh-CN.md#快速部署')
     expect(siteLinks.license).toBe('https://github.example.com/acme/renewlet/blob/main/LICENSE')
@@ -34,11 +34,11 @@ describe('website content links', () => {
     expect(options.find((option) => option.key === 'docker')?.href).toBe(
       'https://github.example.com/acme/renewlet/blob/main/README.zh-CN.md#快速部署',
     )
-    expect(localizedUrl(options.find((option) => option.key === 'cloudflare')?.href ?? '', 'zh')).toBe(
-      'https://github.example.com/acme/renewlet/blob/main/docs/cloudflare-workers-deploy.zh-CN.md',
+    expect(localizedUrl(options.find((option) => option.key === 'script')?.href ?? '', 'zh')).toBe(
+      'https://github.example.com/acme/renewlet/blob/main/README.zh-CN.md#一键安装',
     )
-    expect(localizedUrl(options.find((option) => option.key === 'cloudflare')?.href ?? '', 'en')).toBe(
-      'https://github.example.com/acme/renewlet/blob/main/docs/cloudflare-workers-deploy.md',
+    expect(localizedUrl(options.find((option) => option.key === 'script')?.href ?? '', 'en')).toBe(
+      'https://github.example.com/acme/renewlet/blob/main/README.zh-CN.md#一键安装',
     )
   })
 })

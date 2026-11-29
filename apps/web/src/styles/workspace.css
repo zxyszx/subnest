@@ -1,5 +1,6 @@
 .workspace-shell .app-main {
-  max-width: 1600px;
+  width: 100%;
+  max-width: none;
 }
 /* Task windows stay centered, with scrolling owned by their content area. */
 .workspace-detail-panel {
@@ -11,6 +12,11 @@
   max-height: calc(var(--app-viewport-height) - 2rem - env(safe-area-inset-top) - env(safe-area-inset-bottom));
   min-height: 0;
   border-radius: 16px;
+}
+/* Like the reference editor: bounded frame, fixed header/footer, one scroll area. */
+.sharing-move-panel {
+  max-width: 32rem;
+  height: min(34rem, calc(var(--app-viewport-height) - 2rem - env(safe-area-inset-top) - env(safe-area-inset-bottom)));
 }
 .workspace-detail-panel-compact {
   width: min(40rem, calc(100vw - 2rem - env(safe-area-inset-left) - env(safe-area-inset-right)));
@@ -52,7 +58,7 @@
     max-width: 100%;
   }
 }
-@media (max-width: 380px) {
+@media (max-width: 440px) {
   /* Keep account and primary actions reachable on compact phones; the mark still preserves brand context. */
   .workspace-shell [data-header-brand-text] {
     display: none;
@@ -165,4 +171,47 @@
 
 [data-task-picker] {
   max-height: min(24rem, var(--radix-popover-content-available-height, var(--radix-select-content-available-height, var(--radix-dropdown-menu-content-available-height, 24rem))));
+}
+
+/* Equal account sections share a sliding selection indicator. */
+.sharing-section-switch {
+  position: relative;
+  isolation: isolate;
+}
+.sharing-section-switch::before {
+  content: "";
+  position: absolute;
+  top: 0.25rem;
+  bottom: 0.25rem;
+  left: 0.25rem;
+  width: calc(50% - 0.25rem);
+  border-radius: calc(var(--radius) - 2px);
+  background: hsl(var(--background));
+  box-shadow: 0 1px 3px hsl(var(--foreground) / 0.12);
+  transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+}
+.sharing-section-switch[data-section="links"]::before { transform: translateX(100%); }
+.sharing-section-switch [role="tab"] {
+  position: relative;
+  z-index: 1;
+  transition: background-color 220ms ease, color 220ms ease, box-shadow 220ms ease;
+}
+.sharing-section-switch [role="tab"][data-state="active"] {
+  background: transparent;
+  box-shadow: none;
+}
+.sharing-section-content[data-state="active"] {
+  animation: sharing-section-enter 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.sharing-section-family { --sharing-slide-from: -20px; }
+.sharing-section-links { --sharing-slide-from: 20px; }
+@keyframes sharing-section-enter {
+  from { opacity: 0; transform: translateX(var(--sharing-slide-from)); }
+  to { opacity: 1; transform: translateX(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sharing-section-switch::before,
+  .sharing-section-switch [role="tab"] { transition: none; }
+  .sharing-section-content[data-state="active"] { animation: none; }
 }

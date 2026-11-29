@@ -45,22 +45,6 @@ describe("system app schemas", () => {
     expect(systemVersionResponseSchema.safeParse(baseVersionResponse).success).toBe(false);
   });
 
-  it("accepts Cloudflare deploy-only version responses", () => {
-    const parsed = systemVersionResponseSchema.parse(success({
-      ...baseVersionResponse,
-      deployment: "cloudflare",
-      updateMode: "cloudflare-deploy",
-      updateSupported: false,
-      unsupportedReason: "Cloudflare deployments do not support in-app updates.",
-      build: {
-        ...baseVersionResponse.build,
-        buildType: "cloudflare",
-      },
-    })).data;
-
-    expect(parsed.deployment).toBe("cloudflare");
-    expect(parsed.updateSupported).toBe(false);
-  });
 
   it("accepts release info with an empty assets array", () => {
     const parsed = systemVersionResponseSchema.parse(success({

@@ -21,7 +21,6 @@ const LEGACY_OVERSIZED_LIMITS = new Map([
   ["apps/docker-server/cmd/renewlet/app_data_routes.go", 989],
   ["apps/web/src/components/subscription-form-fields.tsx", 878],
   ["apps/web/src/pages/subscriptions.tsx", 835],
-  ["apps/worker/src/notifications.ts", 837],
 ]);
 
 const CHECKED_EXTENSIONS = new Set([
@@ -39,6 +38,11 @@ const CHECKED_EXTENSIONS = new Set([
 ]);
 
 const EXCLUDED_PATHS = [
+  // Upstream comparison snapshots are evidence, not maintained SubNest source.
+  /^migration\/miaomiaowu\//,
+  /^migration\/reference-x\//,
+  // Rebuilt by tools/reference-x/trace-feature-fields.mjs.
+  /^docs\/migration\/feature-field-evidence\.json$/,
   /^pnpm-lock\.yaml$/,
   /(^|\/)go\.sum$/,
   /(^|\/)node_modules\//,
@@ -47,7 +51,6 @@ const EXCLUDED_PATHS = [
   /(^|\/)pb_data\//,
   /^apps\/docker-server\/internal\/static\//,
   /^apps\/web\/src\/i18n\/catalog-keys\.ts$/,
-  /^apps\/worker\/src\/worker-configuration\.d\.ts$/,
   /^docs\/public-api\.openapi\.json$/,
   /^packages\/shared\/data\/currency-region-hints\.json$/,
 ];

@@ -946,7 +946,7 @@ msgstr "Login account"
 #. js-lingui-explicit-id
 #: src/i18n/descriptors/sharing.ts:188
 msgid "sharing.moveSeatHint"
-msgstr "Moving to a vacant seat transfers the member. If the target is occupied, the two members swap seats. Outstanding receivables follow each member; completed payment history stays on the original seat."
+msgstr "Move to a vacant seat or swap with its current member. Membership and current payment status are preserved. Bills and amounts remain with the original account and can be viewed from the new location."
 
 #. js-lingui-explicit-id
 #: src/i18n/descriptors/sharing.ts:179
@@ -1386,3 +1386,162 @@ msgstr "Verification link"
 #: src/i18n/descriptors/sharing.ts:43
 msgid "sharing.totpDefault"
 msgstr "Default link"
+
+
+#. js-lingui-explicit-id
+msgid "sharing.addMember"
+msgstr "Add member"
+
+#. js-lingui-explicit-id
+msgid "sharing.editMember"
+msgstr "Edit member"
+
+
+#. js-lingui-explicit-id
+msgid "sharing.ledgerTitle"
+msgstr "Bills and payments"
+
+#. js-lingui-explicit-id
+msgid "sharing.ledgerReceive"
+msgstr "Receive payment"
+
+#. js-lingui-explicit-id
+msgid "sharing.ledgerRefund"
+msgstr "Record refund"
+
+#. js-lingui-explicit-id
+msgid "sharing.ledgerFee"
+msgstr "Add charge"
+
+#. js-lingui-explicit-id
+msgid "sharing.ledgerVoid"
+msgstr "Void bill"
+
+#. js-lingui-explicit-id
+msgid "sharing.ledgerOpening"
+msgstr "Opening received balance"
+
+#. js-lingui-explicit-id
+msgid "sharing.ledgerPartial"
+msgstr "Partially paid"
+
+#. js-lingui-explicit-id
+msgid "sharing.ledgerWaived"
+msgstr "Waived"
+
+#. js-lingui-explicit-id
+msgid "sharing.ledgerVoided"
+msgstr "Voided"
+
+#. js-lingui-explicit-id
+msgid "sharing.ledgerSaved"
+msgstr "Ledger operation saved"
+
+#. js-lingui-explicit-id
+msgid "sharing.ledgerFailed"
+msgstr "Operation failed. Review the bill and retry."
+
+#. js-lingui-explicit-id
+msgid "sharing.ledgerValidation"
+msgstr "Enter a valid amount and a reason of at least two characters."
+
+#. js-lingui-explicit-id
+msgid "sharing.ledgerAction"
+msgstr "Manage this bill"
+
+#. js-lingui-explicit-id
+msgid "sharing.ledgerVoidHelp"
+msgstr "Only bills without payments, refunds or charges can be voided. Voiding does not record income; review the bill and provide a reason."
+
+#. js-lingui-explicit-id
+msgid "sharing.ledgerReplacement"
+msgstr "Replacement bill ID (optional)"
+
+#. js-lingui-explicit-id
+msgid "sharing.ledgerReplacementHelp"
+msgstr "For duplicate corrections, use a valid bill for the same account, seat and currency. Copy its ID from the bill list."
+
+#. js-lingui-explicit-id
+msgid "sharing.ledgerReason"
+msgstr "Reason or payment reference"
+
+#. js-lingui-explicit-id
+msgid "sharing.ledgerReasonHelp"
+msgstr "A permanent entry is retained. Do not enter passwords or full card details."
+
+#. js-lingui-explicit-id
+msgid "sharing.ledgerRefundHelp"
+msgstr "Refunds return received funds and increase the outstanding balance. They are different from waiving a charge or voiding a duplicate."
+
+#. js-lingui-explicit-id
+msgid "sharing.ledgerConfirm"
+msgstr "Confirm entry"
+
+#. js-lingui-explicit-id
+msgid "sharing.ledgerHelp"
+msgstr "Review each billing period. Overlapping dates do not automatically cancel debt; confirm payments from actual evidence."
+
+#. js-lingui-explicit-id
+msgid "sharing.ledgerLoadFailed"
+msgstr "Could not load bills. Retry."
+
+#. js-lingui-explicit-id
+msgid "sharing.ledgerEmpty"
+msgstr "No bills yet"
+
+#. js-lingui-explicit-id
+msgid "sharing.ledgerHistory"
+msgstr "View audit entries"
+
+#. js-lingui-explicit-id
+msgid "sharing.ledgerLegacy"
+msgstr "This is a legacy balance. Original payment entries have not been fabricated; check the original evidence."
+
+#. js-lingui-explicit-id
+msgid "sharing.ledgerPrevious"
+msgstr "Previous"
+
+#. js-lingui-explicit-id
+msgid "sharing.ledgerNext"
+msgstr "Next"
+
+#. js-lingui-explicit-id
+msgid "sharing.ledgerScope"
+msgstr "Contract and collected totals cover all bills. Collected totals exclude refunds; voided bills are excluded from contract totals."
+
+
+#. js-lingui-explicit-id
+msgid "sharing.ledgerEditHint"
+msgstr "Existing bill amounts and dates are separate from member details. Use bill history for payments, refunds or voiding, and Renew for a new period."
+
+#. js-lingui-explicit-id
+msgid "sharing.ledgerBillId"
+msgstr "Bill ID"
+
+#. js-lingui-explicit-id
+msgid "sharing.ledgerOverdue"
+msgstr "Overdue payment"
+
+#. js-lingui-explicit-id
+msgid "sharing.ledgerRestored"
+msgstr "Restored from backup"
+
+#. js-lingui-explicit-id
+msgid "sharing.ledgerLegacyMember"
+msgstr "Historical member (name not recorded)"
+
+#. js-lingui-explicit-id
+msgid "sharing.ledgerOriginalAccount"
+msgstr "Original account bill · {id} (amounts remain with the original account)"
+
+#. js-lingui-explicit-id
+msgid "sharing.ledgerOtherAccount"
+msgstr "Original account"
+
+#. js-lingui-explicit-id
+msgid "sharing.moveConflict"
+msgstr "The seats have changed. Refresh and review both members before choosing a move again."
+
+#. js-lingui-explicit-id
+msgid "sharing.moveRefresh"
+msgstr "Refresh and choose again"

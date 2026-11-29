@@ -118,7 +118,7 @@ export function recomputePreviewForConflictMode(
   const items = preview.items.map((item) => {
     if (skippedIndexes.has(item.index)) return { ...item, action: "skip" as const };
     if (item.errors.length > 0 || item.action === "error") return { ...item, action: "error" as const };
-    if (item.existingId) return { ...item, action: conflictMode === "replace" ? "replace" as const : "skip" as const };
+    if (item.existingId) return { ...item, action: conflictMode === "replace" && !preview.sharingSummary ? "replace" as const : "skip" as const };
     return { ...item, action: "create" as const };
   });
   return { ...preview, items, summary: summarizePreviewItems(items) };
@@ -201,6 +201,7 @@ function PreviewRow({
             variant={manualSkipped ? "secondary" : "outline"}
             size="sm"
             className="h-9"
+            disabled={Boolean(prepared.payload.sharing?.records.sharing_accounts.length)}
             onClick={() => onSkipChange(item.index, !manualSkipped)}
           >
             {manualSkipped ? <RotateCcw className="h-4 w-4" /> : <Ban className="h-4 w-4" />}

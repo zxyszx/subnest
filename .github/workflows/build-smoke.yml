@@ -44,16 +44,6 @@ jobs:
       - name: Validate deployment config
         run: pnpm check:deploy
 
-      - name: Check Cloudflare build path
-        run: pnpm check:cloudflare
-
-      - name: Build Cloudflare assets
-        env:
-          RENEWLET_VERSION: 0.0.0-dev
-          RENEWLET_COMMIT: ${{ github.sha }}
-        # Cloudflare 冒烟只产出本地静态资产和 Worker bundle，不应用 D1 migration，也不需要账号 secrets。
-        run: pnpm build:cloudflare
-
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v4.2.0
 

@@ -1,5 +1,5 @@
 /**
- * 顶部导航栏（桌面）+ 底部导航栏（移动端）。
+ * 顶部导航栏（桌面）与三横线展开导航（移动端）。
  *
  * 作用：
  * - 提供全局导航（仪表盘/订阅/日历/统计/设置）
@@ -11,14 +11,14 @@
 
 import Link, { NavLink } from '@/components/router-link';
 import { usePathname, useRouter } from '@/lib/router';
-import { LayoutDashboard, List, CalendarDays, BarChart3, Settings, UsersRound, ShieldCheck, Inbox, MoreHorizontal } from 'lucide-react';
-import { lazy, Suspense, useState } from 'react';
+import { LayoutDashboard, List, CalendarDays, BarChart3, Settings, UsersRound, ShieldCheck, Inbox, MoreHorizontal, Menu } from 'lucide-react';
+import { lazy, Suspense, useState, useEffect, useRef } from 'react';
 import type { ReactNode } from 'react';
 import type { SubscriptionFormSubmission } from '@/types/subscription';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { AccountMenu } from '@/components/account-menu';
 import { RenewletBrandMark } from '@/components/brand/renewlet-brand-mark';
-import { getHeaderDesktopNavLinkClass, getHeaderMobileNavLinkClass, headerLayout } from '@/components/header-layout';
+import { getHeaderDesktopNavLinkClass, headerLayout } from '@/components/header-layout';
 import { authClient } from '@/lib/auth-client';
 import { SystemUpdateDialog } from '@/components/system-update-dialog';
 import { useI18n } from '@/i18n/I18nProvider';
@@ -57,7 +57,6 @@ const navItems: NavItem[] = [
   { path: '/statistics', labelKey: 'nav.statistics', icon: "statistics" },
   { path: '/settings', labelKey: 'nav.settings', icon: "settings" },
 ];
-const mobilePrimaryPaths = new Set(["/", "/subscriptions", "/sharing", "/online-2fa"]);
 const desktopPrimaryPaths = new Set(["/", "/subscriptions", "/sharing", "/statistics"]);
 
 function renderNavIcon(icon: NavIconKey, className: string) {
@@ -88,14 +87,23 @@ export function Header({ onAddSubscription, availableTags, platformSuggestions, 
   const { t } = useI18n();
   const { data: sessionData } = authClient.useSession();
   const [systemDialogOpen, setSystemDialogOpen] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const mobileMenuTrigger = useRef<HTMLButtonElement>(null);
+  useEffect(() => { setMobileMenuOpen(false); }, [pathname]);
+  useEffect(() => {
+    if (!mobileMenuOpen) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") { setMobileMenuOpen(false); mobileMenuTrigger.current?.focus(); }
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [mobileMenuOpen]);
   const isAuthenticated = Boolean(sessionData?.user);
   const visibleNavItems = navItems.filter((item) => !item.adminOnly || sessionData?.user.role === "admin");
   const desktopPrimaryItems = visibleNavItems.filter((item) => desktopPrimaryPaths.has(item.path));
   const desktopMoreItems = visibleNavItems.filter((item) => !desktopPrimaryPaths.has(item.path) && item.path !== "/settings");
   const desktopMoreActive = desktopMoreItems.some((item) => pathname === item.path || pathname.startsWith(`${item.path}/`));
-  const mobilePrimaryItems = visibleNavItems.filter((item) => mobilePrimaryPaths.has(item.path));
-  const mobileMoreItems = visibleNavItems.filter((item) => !mobilePrimaryPaths.has(item.path) && item.path !== "/settings");
-  const mobileMoreActive = mobileMoreItems.some((item) => pathname === item.path || pathname.startsWith(`${item.path}/`));
+
 
   return (
     <>
@@ -103,6 +111,9 @@ export function Header({ onAddSubscription, availableTags, platformSuggestions, 
       <RouteProgress />
       <div className={headerLayout.inner} data-testid="app-header-inner">
         <div className={headerLayout.primaryCluster}>
+          <button ref={mobileMenuTrigger} type="button" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg hover:bg-secondary focus-visible:ring-2 focus-visible:ring-ring lg:hidden" aria-label={t("nav.more")} aria-expanded={mobileMenuOpen} aria-controls="mobile-primary-navigation" onClick={() => setMobileMenuOpen((value) => !value)} data-testid="app-header-mobile-menu">
+            <Menu className="h-5 w-5" />
+          </button>
           <div className={headerLayout.brandCluster} data-header-brand>
             <RenewletBrandMark size="sm" href="/" data-testid="app-header-brand-mark" />
             <div className={headerLayout.brandTextGroup} data-header-brand-text>
@@ -139,7 +150,6 @@ export function Header({ onAddSubscription, availableTags, platformSuggestions, 
                     aria-current={desktopMoreActive ? "page" : undefined}
                   >
                     <MoreHorizontal className={headerLayout.desktopNavIcon} />
-                    <span className={headerLayout.desktopNavLabel}>{t("nav.more")}</span>
                   </button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="start" aria-label={t("nav.moreDescription")}>
@@ -184,50 +194,13 @@ export function Header({ onAddSubscription, availableTags, platformSuggestions, 
         </div>
       </div>
 
+      {mobileMenuOpen ? <nav id="mobile-primary-navigation" aria-label={t("nav.moreDescription")} className="max-h-[calc(var(--app-viewport-height)-4rem)] overflow-y-auto border-t bg-card p-3 lg:hidden" data-testid="app-header-mobile-nav">
+        {visibleNavItems.map((item) => <NavLink key={item.path} href={item.path} end={item.path === "/"} onClick={() => setMobileMenuOpen(false)} className={({ isActive }) => `flex min-h-11 items-center gap-3 rounded-lg px-3 py-2 text-sm ${isActive ? "bg-primary/10 font-semibold text-primary" : "text-muted-foreground hover:bg-secondary"}`}>
+          {renderNavIcon(item.icon, "h-5 w-5 shrink-0")}{t(item.labelKey)}
+        </NavLink>)}
+      </nav> : null}
     </header>
-      {/* Keep fixed navigation outside the blurred header: backdrop-filter creates a fixed containing block. */}
-      <nav className={headerLayout.mobileNav} data-testid="app-header-mobile-nav">
-        {mobilePrimaryItems.map((item) => (
-          <NavLink
-            key={item.path}
-            href={item.path}
-            end={item.path === "/"}
-            className={({ isActive }) => getHeaderMobileNavLinkClass(isActive)}
-          >
-            {renderNavIcon(item.icon, headerLayout.mobileNavIcon)}
-            {t(item.labelKey)}
-          </NavLink>
-        ))}
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <button
-              type="button"
-              className={getHeaderMobileNavLinkClass(mobileMoreActive)}
-              aria-label={t("nav.more")}
-              aria-current={mobileMoreActive ? "page" : undefined}
-            >
-              <MoreHorizontal className={headerLayout.mobileNavIcon} />
-              <span>{t("nav.more")}</span>
-            </button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent
-            align="end"
-            mobileTitle={t("nav.more")}
-            aria-label={t("nav.moreDescription")}
-          >
-            {mobileMoreItems.map((item) => (
-              <DropdownMenuItem
-                key={item.path}
-                className={pathname === item.path || pathname.startsWith(`${item.path}/`) ? "text-primary" : undefined}
-                onSelect={() => router.push(item.path)}
-              >
-                {renderNavIcon(item.icon, "mr-3 h-5 w-5 shrink-0")}
-                <span>{t(item.labelKey)}</span>
-              </DropdownMenuItem>
-            ))}
-          </DropdownMenuContent>
-        </DropdownMenu>
-      </nav>
+
     </>
   );
 }

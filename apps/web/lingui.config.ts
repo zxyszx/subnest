@@ -24,6 +24,6 @@ export default defineConfig({
   fallbackLocales: { default: FALLBACK_LOCALE },
   catalogs: catalogDomains.map((domain) => ({
     path: `src/i18n/catalogs/{locale}/${domain}`,
-    include: [`src/i18n/descriptors/${domain}.ts`],
+    include: [`src/i18n/descriptors/${domain}.ts`, `src/i18n/descriptors/${domain}/**/*.ts`],
   })),
 });

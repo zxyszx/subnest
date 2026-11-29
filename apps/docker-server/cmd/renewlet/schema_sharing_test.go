@@ -12,6 +12,7 @@ func TestEnsureSharingCollectionsCreatesPrivateDomainSchema(t *testing.T) {
 		"sharing_accounts":    {"user", "subscription", "accountNumber", "loginAccount", "encryptedCredentials", "verificationLink", "monthlyCost", "nextBillingDate", "capacity", "status"},
 		"sharing_seats":       {"user", "sharingAccount", "seatNumber", "memberName", "monthlyPrice", "billingMonths", "expiresAt", "status"},
 		"sharing_receivables": {"user", "sharingAccount", "seat", "dueDate", "amount", "paidAmount", "feeAmount", "refundAmount", "status"},
+		"sharing_ledger_events": {"user", "receivable", "requestId", "action", "amount", "reason", "commandHash"},
 		"sharing_expenses":    {"user", "sharingAccount", "dueDate", "amount", "status"},
 	}
 

@@ -2,7 +2,7 @@
   "name": "@renewlet/shared",
   "private": true,
   "license": "MIT",
-  "version": "0.3.132",
+  "version": "0.3.133",
   "type": "module",
   "exports": {
     "./schemas/api": "./src/schemas/api.ts",
@@ -27,6 +27,7 @@
     "./schemas/secrets": "./src/schemas/secrets.ts",
     "./schemas/settings": "./src/schemas/settings.ts",
     "./schemas/sharing": "./src/schemas/sharing.ts",
+    "./schemas/sharing-backup": "./src/schemas/sharing-backup.ts",
     "./schemas/subscriptions": "./src/schemas/subscriptions.ts",
     "./schemas/telegram-bot": "./src/schemas/telegram-bot.ts",
     "./schemas/upstream": "./src/schemas/upstream.ts",

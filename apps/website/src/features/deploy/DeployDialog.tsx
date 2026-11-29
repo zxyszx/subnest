@@ -42,8 +42,8 @@ export function DeployDialog({ locale, onOpenChange, open }: DeployDialogProps) 
   const title = locale === 'zh' ? '选择 Renewlet 部署方式' : 'Choose how to deploy Renewlet'
   const description =
     locale === 'zh'
-      ? '按你的运行环境选择 Docker 单容器，或者部署到 Cloudflare Workers。'
-      : 'Choose the single Docker container, or deploy the Cloudflare Workers runtime.'
+      ? '选择 Docker Compose 手动安装，或使用一键安装脚本。'
+      : 'Choose Docker Compose or the one-command installer.'
 
   return (
     <Dialog.Root onOpenChange={onOpenChange} open={open}>

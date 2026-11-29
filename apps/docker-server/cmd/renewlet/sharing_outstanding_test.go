@@ -6,7 +6,7 @@ import (
 	"github.com/pocketbase/pocketbase/core"
 )
 
-func TestSharingOutstandingExcludesCorrectedDraftAndPreservesHistoricalDebt(t *testing.T) {
+func TestSharingMetadataPreservesHistoricalMoneyFacts(t *testing.T) {
 	app := newSchemaTestApp(t)
 	if err := ensureSchema(app); err != nil {
 		t.Fatal(err)
@@ -40,46 +40,33 @@ func TestSharingOutstandingExcludesCorrectedDraftAndPreservesHistoricalDebt(t *t
 		}
 		return bill
 	}
-	old := addBill("2099-01-01", "2099-04-01", "45", "0", "pending")
-	addBill("2099-01-01", "2099-02-01", "15", "15", "paid")
-	_, _, pending, currencies, err := sharingAccountFinancialUnits(app, account)
-	if err != nil || pending != 0 || len(currencies) != 0 {
-		t.Fatalf("corrected draft still counted: %d %#v %v", pending, currencies, err)
-	}
-	seat.Set("startDate", "2099-02-01")
-	seat.Set("expiresAt", "2099-03-01")
-	if err := app.Save(seat); err != nil {
-		t.Fatal(err)
-	}
-	addBill("2099-02-01", "2099-03-01", "15", "15", "paid")
-	_, _, pending, currencies, err = sharingAccountFinancialUnits(app, account)
-	if err != nil || pending != 0 || len(currencies) != 0 {
-		t.Fatalf("corrected draft returned after renewal: %d %#v %v", pending, currencies, err)
-	}
-	old.Set("feeAmount", "1")
-	if err := app.Save(old); err != nil {
-		t.Fatal(err)
-	}
-	_, _, _, currencies, err = sharingAccountFinancialUnits(app, account)
-	if err != nil || currencies["CNY"] != "46" {
-		t.Fatalf("bill with a fee was discarded: %#v %v", currencies, err)
-	}
-	old.Set("feeAmount", "0")
-	if err := app.Save(old); err != nil {
-		t.Fatal(err)
-	}
-	addBill("2098-12-01", "2099-01-01", "15", "0", "pending")
-	_, _, pending, currencies, err = sharingAccountFinancialUnits(app, account)
-	if err != nil || moneyUnitsToString(pending) != "15" || currencies["CNY"] != "15" {
-		t.Fatalf("historical CNY debt lost: %d %#v %v", pending, currencies, err)
-	}
-	old.Set("paidAmount", "5")
-	old.Set("status", "partial")
-	if err := app.Save(old); err != nil {
-		t.Fatal(err)
-	}
-	_, _, pending, currencies, err = sharingAccountFinancialUnits(app, account)
-	if err != nil || currencies["CNY"] != "55" {
-		t.Fatalf("partially collected bill lost: %d %#v %v", pending, currencies, err)
+	for _, status := range []string{"partial", "overdue", "waived", "paid", "void"} {
+		bill := addBill("2099-01-01", "2099-02-01", "15", "5", status)
+		bill.Set("feeAmount", "1")
+		bill.Set("refundAmount", "2")
+		bill.Set("paidAt", "2026-10-10T00:00:00Z")
+		if err := app.Save(bill); err != nil {
+			t.Fatal(err)
+		}
+		paymentStatus := "pending"
+		if sharingReceivableAPIFromRecord(bill).Status == "paid" {
+			paymentStatus = "paid"
+		}
+		err := upsertSharingReceivable(app, user.Id, seat, sharingSeatUpdateRequest{MonthlyPrice: "15", BillingAmount: "15.00", BillingMonths: 1, Currency: "CNY", StartDate: "2099-01-01", ExpiresAt: "2099-02-01", PaymentStatus: paymentStatus})
+		if err != nil {
+			t.Fatal(err)
+		}
+		saved, err := app.FindRecordById("sharing_receivables", bill.Id)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for key, want := range map[string]string{"status": status, "paidAmount": "5", "feeAmount": "1", "refundAmount": "2", "paidAt": "2026-10-10T00:00:00Z"} {
+			if got := saved.GetString(key); got != want {
+				t.Fatalf("metadata save changed %s: %s != %s", key, got, want)
+			}
+		}
+		if err := app.Delete(bill); err != nil {
+			t.Fatal(err)
+		}
 	}
 }

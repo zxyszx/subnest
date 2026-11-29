@@ -35,11 +35,11 @@
 
   @media (max-width: 1023px) {
     .app-page {
-      padding-bottom: calc(4rem + env(safe-area-inset-bottom));
+      padding-bottom: env(safe-area-inset-bottom);
     }
 
     .h5-bottom-bar {
-      bottom: calc(4rem + env(safe-area-inset-bottom));
+      bottom: env(safe-area-inset-bottom);
     }
   }
 

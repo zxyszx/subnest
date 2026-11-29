@@ -1,3 +1,7 @@
+import { ApiError } from "@/lib/api-client";
+import { SharingLedgerDialog } from "@/components/sharing-ledger-dialog";
+import { EmbeddedSharingLinksContext } from "@/components/sharing-links-surface";
+import { SharingInboxLinksDialog } from "@/components/sharing-inbox-links-dialog";
 import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { ArrowRightLeft, CalendarClock, CircleDollarSign, Copy, Eye, EyeOff, KeyRound, Link2, Loader2, MessageCircle, MessageSquare, Pencil, ReceiptText, RotateCw, Send, ShoppingBag, TriangleAlert, UserRound } from "lucide-react";
 
@@ -31,7 +35,7 @@ import { divideMoney } from "@renewlet/shared/money";
 import { getDisplayErrorMessage } from "@/lib/display-error";
 import { daysBetweenDateOnly, type DateOnly } from "@/lib/time/date-only";
 import { matchesSearchableOption } from "@/lib/searchable-options";
-import { sharingOutstandingAmount } from "@/lib/sharing-financials";
+import { sharingMonthlyRevenue, sharingOutstandingAmount } from "@/lib/sharing-financials";
 
 const inboxCopy = { copy: "复制验证码链接", copied: "验证码链接已复制", failed: "复制验证码链接失败" };
 
@@ -43,7 +47,6 @@ interface SharingAccountDetailDialogProps {
   onOpenChange: (open: boolean) => void;
   mode?: SharingAccountDetailMode;
   onEditAccount?: () => void;
-  onLinks?: () => void;
 }
 
 const contactTypes = ["wechat", "telegram", "ns", "xianyu"] as const;
@@ -81,9 +84,14 @@ function ContactTypeIcon({ type, contact }: { type: string | null | undefined; c
   return <MessageSquare className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />;
 }
 
-function statusVariant(status: SharingSeat["status"] | "pending" | "paid") {
+const receivableLabels: Record<NonNullable<SharingSeat["currentReceivable"]>["status"], MessageKey> = {
+  pending: "sharing.pending", paid: "sharing.paid", partial: "sharing.ledgerPartial",
+  overdue: "sharing.ledgerOverdue", waived: "sharing.ledgerWaived", void: "sharing.ledgerVoided",
+};
+
+function statusVariant(status: SharingSeat["status"] | NonNullable<SharingSeat["currentReceivable"]>["status"]) {
   if (status === "active" || status === "paid") return "default" as const;
-  if (status === "pending") return "destructive" as const;
+  if (status === "pending" || status === "partial" || status === "overdue") return "destructive" as const;
   return "secondary" as const;
 }
 
@@ -129,17 +137,24 @@ function SeatExpiry({ expiresAt, today }: { expiresAt: SharingSeat["expiresAt"];
   );
 }
 
-export function SharingAccountDetailDialog({ account, open, onOpenChange, mode = "account", onEditAccount, onLinks }: SharingAccountDetailDialogProps) {
+export function SharingAccountDetailDialog({ account, open, onOpenChange, mode = "account", onEditAccount }: SharingAccountDetailDialogProps) {
   const { t, formatCurrency } = useI18n();
   const detailQuery = useSharingAccountDetail(open ? account?.id ?? null : null);
   const settingsQuery = useSettingsEnvelope();
   const { convert } = useExchangeRates(settingsQuery.data?.settings.exchangeRateProvider);
   const defaultCurrency = settingsQuery.data?.settings.defaultCurrency ?? "CNY";
   const today = useZonedToday(settingsQuery.data?.settings.timezone ?? "UTC");
+  const [section, setSection] = useState("family");
+  const [ledgerOpen, setLedgerOpen] = useState(false);
+  useEffect(() => { setSection("family"); }, [account?.id, open]);
   const [selectedSeat, setSelectedSeat] = useState<SharingSeat | null>(null);
   const [movingSeat, setMovingSeat] = useState<SharingSeat | null>(null);
   const [targetAccountId, setTargetAccountId] = useState("");
   const [targetSeatId, setTargetSeatId] = useState("");
+  const [targetSeatVersion, setTargetSeatVersion] = useState("");
+  const movingInFlight = useRef(false);
+  const [moveConflict, setMoveConflict] = useState(false);
+  const [moveRefreshing, setMoveRefreshing] = useState(false);
   const [seatDialogMode, setSeatDialogMode] = useState<"edit" | "renew">("edit");
   const [password, setPassword] = useState<string | null>(null);
   const [passwordVisible, setPasswordVisible] = useState(false);
@@ -176,8 +191,14 @@ export function SharingAccountDetailDialog({ account, open, onOpenChange, mode =
     setPasswordLoading(false);
   }, [account?.id, open]);
   useEffect(() => {
+    // Feedback from the completed task must not cover the next task's footer.
+    if (movingSeat?.id) for (const notification of toast.getHistory()) {
+      if ("type" in notification && notification.type === "success") toast.dismiss(notification.id);
+    }
     setTargetAccountId("");
     setTargetSeatId("");
+    setTargetSeatVersion("");
+    setMoveConflict(false);
   }, [movingSeat?.id]);
 
   const copyValue = async (value: string) => {
@@ -219,19 +240,15 @@ export function SharingAccountDetailDialog({ account, open, onOpenChange, mode =
   const convertedTotals = useMemo(() => {
     if (!detail) return null;
     const accountCurrency = detail.account.currency;
-    const activeSeats = detail.seats.filter((seat) => (seat.status === "active" || seat.status === "paused") && seat.monthlyPrice && seat.currency);
-    const monthlyRevenue = activeSeats.reduce(
-      (total, seat) => total + convert(Number(seat.monthlyPrice), seat.currency ?? accountCurrency, defaultCurrency),
-      0,
-    );
+    const monthlyRevenue = sharingMonthlyRevenue(detail.account, defaultCurrency, convert);
     const receivables = detail.seats.map((seat) => ({ seat, receivable: seat.currentReceivable })).filter(
       (item): item is { seat: SharingSeat; receivable: NonNullable<SharingSeat["currentReceivable"]> } => Boolean(item.receivable),
     );
-    const contractedRevenue = receivables.reduce(
+    const contractedRevenue = detail.totals.contractedRevenueByCurrency ? Object.entries(detail.totals.contractedRevenueByCurrency).reduce((sum, [currency, amount]) => sum + convert(amount, currency, defaultCurrency), 0) : receivables.reduce(
       (total, { receivable }) => total + convert(Number(receivable.amount), receivable.currency, defaultCurrency),
       0,
     );
-    const collectedRevenue = receivables.reduce(
+    const collectedRevenue = detail.totals.collectedRevenueByCurrency ? Object.entries(detail.totals.collectedRevenueByCurrency).reduce((sum, [currency, amount]) => sum + convert(amount, currency, defaultCurrency), 0) : receivables.reduce(
       (total, { receivable }) => total + convert(Number(receivable.paidAmount), receivable.currency, defaultCurrency),
       0,
     );
@@ -255,10 +272,21 @@ export function SharingAccountDetailDialog({ account, open, onOpenChange, mode =
           <DialogHeader className="shrink-0 pr-10">
             <DialogTitle>{t(mode === "seats" ? "sharing.manageMembers" : "sharing.accountDetails")}</DialogTitle>
             <DialogDescription className="break-all">{account ? `${account.subscription.name} #${account.accountNumber} · ${account.loginAccount}` : t("sharing.accountSummary")}</DialogDescription>
-            <div className="flex flex-wrap gap-2">{onLinks ? <Button type="button" variant="outline" size="sm" onClick={onLinks}><Link2 className="h-4 w-4" />{t("sharing.verificationLinks")}</Button> : null}
-            {onEditAccount ? <Button type="button" variant="outline" size="sm" className="w-fit" onClick={onEditAccount}>{t("sharing.editAccount")}</Button> : null}</div>
+
           </DialogHeader>
 
+          <Tabs value={section} onValueChange={setSection} className="flex min-h-0 flex-1 flex-col overflow-hidden">
+            <TabsList className="sharing-section-switch grid h-auto w-full shrink-0 grid-cols-2" data-section={section} aria-label={t("subscription.familySharing.title")}>
+              <TabsTrigger value="family" className="min-h-12 min-w-0 whitespace-normal px-2 text-sm sm:text-base">{t("subscription.familySharing.title")}</TabsTrigger>
+              <TabsTrigger value="links" className="min-h-12 min-w-0 whitespace-normal px-2 text-sm sm:text-base">{t("sharing.verificationLinks")}</TabsTrigger>
+            </TabsList>
+            <TabsContent value="links" data-seat-links-scroll className="sharing-section-content sharing-section-links m-0 min-h-0 flex-1 overflow-y-auto overscroll-contain pt-3">
+              <EmbeddedSharingLinksContext.Provider value={true}>
+                {account ? <SharingInboxLinksDialog account={detail?.account ?? account} onClose={() => setSection("family")} /> : null}
+              </EmbeddedSharingLinksContext.Provider>
+            </TabsContent>
+            <TabsContent value="family" className="sharing-section-content sharing-section-family m-0 flex min-h-0 flex-1 flex-col gap-3 overflow-hidden data-[state=inactive]:hidden">
+              {onEditAccount ? <Button type="button" variant="outline" className="w-fit" onClick={onEditAccount}>{t("sharing.editAccount")}</Button> : null}
           {detailQuery.isPending ? (
             <div className="grid min-h-64 place-items-center text-sm text-muted-foreground">{t("common.loading")}</div>
           ) : detailQuery.isError || !detail ? (
@@ -273,6 +301,7 @@ export function SharingAccountDetailDialog({ account, open, onOpenChange, mode =
                 <TabsTrigger value="financial" className="min-h-11 px-2 text-xs sm:text-sm">{t("sharing.accountSummary")}</TabsTrigger>
               </TabsList>
               <TabsContent value="financial" className="m-0 shrink-0 rounded-xl border bg-card" data-testid="sharing-financial-details">
+              <div className="border-b p-3"><Button variant="outline" className="min-h-11 w-full sm:w-auto" onClick={() => setLedgerOpen(true)}>{t("sharing.ledgerTitle")}</Button><p className="mt-2 text-xs text-muted-foreground">{t("sharing.ledgerScope")}</p></div>
               <section aria-label={t("sharing.accountSummary")} className="grid overflow-hidden border-t sm:grid-cols-2 lg:grid-cols-5">
                 <SummaryMetric label={t("sharing.monthlyRevenue")} value={formatCurrency(convertedTotals?.monthlyRevenue ?? 0, defaultCurrency)} icon={<CircleDollarSign />} />
                 <SummaryMetric label={t("sharing.monthlyProfit")} value={formatCurrency(convertedTotals?.monthlyProfit ?? 0, defaultCurrency)} icon={<ReceiptText />} emphasis={(convertedTotals?.monthlyProfit ?? 0) >= 0 ? "positive" : "negative"} />
@@ -343,7 +372,7 @@ export function SharingAccountDetailDialog({ account, open, onOpenChange, mode =
                     </div>
                   </div>
                 ) : null}
-                <div className="hidden max-h-[min(24rem,45vh)] overflow-auto rounded-md border sm:block">
+                <div className="hidden overflow-x-auto rounded-md border lg:block">
                   <table className="w-full min-w-200 text-left text-sm">
                     <thead className="border-b bg-muted/40 text-xs text-muted-foreground">
                       <tr>
@@ -368,25 +397,25 @@ export function SharingAccountDetailDialog({ account, open, onOpenChange, mode =
                           <td className="px-3 py-2 tabular-nums">{seat.monthlyPrice && seat.currency ? formatCurrency(Number(seat.monthlyPrice), seat.currency) : "-"}</td>
                           <td className="px-3 py-2"><SeatExpiry expiresAt={seat.expiresAt} today={today} /></td>
                           <td className="px-3 py-2">
-                            {seat.currentReceivable ? <Badge variant={statusVariant(seat.currentReceivable.status === "paid" ? "paid" : "pending")}>{t(seat.currentReceivable.status === "paid" ? "sharing.paid" : "sharing.pending")}</Badge> : "-"}
+                            {seat.currentReceivable ? <Badge variant={statusVariant(seat.currentReceivable.status)}>{t(receivableLabels[seat.currentReceivable.status])}</Badge> : "-"}
                           </td>
                           <td className="px-3 py-2 text-right"><div className="flex justify-end gap-2">
                             {(seat.status === "active" || seat.status === "paused") && seat.memberName ? <Button type="button" size="sm" variant="outline" onClick={() => { setSeatDialogMode("renew"); setSelectedSeat(seat); }}><RotateCw />{t("sharing.renewSeat")}</Button> : null}
                             {seat.memberName && seat.status !== "vacant" && seat.status !== "archived" ? <Button type="button" size="sm" variant="outline" onClick={() => setMovingSeat(seat)}><ArrowRightLeft />{t("sharing.moveSeat")}</Button> : null}
-                            <Button type="button" size="sm" variant="outline" onClick={() => { setSeatDialogMode("edit"); setSelectedSeat(seat); }}><Pencil />{t("sharing.editSeat")}</Button>
+                            <Button type="button" size="sm" variant="outline" onClick={() => { setSeatDialogMode("edit"); setSelectedSeat(seat); }}><Pencil />{t(!seat.memberName || seat.status === "vacant" ? "sharing.addMember" : "sharing.editSeat")}</Button>
                           </div></td>
                         </tr>
                       ))}
                     </tbody>
                   </table>
                 </div>
-                <div className="divide-y rounded-md border sm:hidden" data-testid="sharing-seat-mobile-list">
+                <div className="divide-y rounded-md border lg:hidden" data-testid="sharing-seat-mobile-list">
                   {detail.seats.map((seat) => (
                     seat.status === "vacant" && !seat.memberName ? (
                       <article key={seat.id} className="flex min-h-16 items-center gap-3 bg-card px-4 py-2">
                         <span aria-label={`${t("sharing.seatNumber")} ${seat.seatNumber}`} className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-muted font-semibold tabular-nums text-muted-foreground">{seat.seatNumber}</span>
                         <span className="min-w-0 flex-1 text-sm text-muted-foreground">{t("sharing.vacant")}</span>
-                        <Button type="button" className="min-h-11 shrink-0 px-3" variant="outline" onClick={() => { setSeatDialogMode("edit"); setSelectedSeat(seat); }}><Pencil />{t("sharing.editSeat")}</Button>
+                        <Button type="button" className="min-h-11 shrink-0 px-3" variant="outline" onClick={() => { setSeatDialogMode("edit"); setSelectedSeat(seat); }}><Pencil />{t(!seat.memberName || seat.status === "vacant" ? "sharing.addMember" : "sharing.editSeat")}</Button>
                       </article>
                     ) : (
                     <article key={seat.id} className={seat.status === "paused" ? "space-y-3 border-l-2 border-l-amber-400 bg-amber-50/40 p-4 dark:bg-amber-950/10" : "space-y-3 border-l-2 border-l-primary/35 bg-card p-4"}>
@@ -399,12 +428,12 @@ export function SharingAccountDetailDialog({ account, open, onOpenChange, mode =
                         <Badge variant={statusVariant(seat.status)} className={seatStatusClassName(seat.status)}>{t(seatStatusLabelKeys[seat.status])}</Badge>
                       </div>
                       {seat.memberName || seat.monthlyPrice || seat.expiresAt ? <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-xs">
-                        <div><dt className="text-muted-foreground">{t("sharing.monthlyPrice")}</dt><dd className="mt-0.5 flex flex-wrap items-center gap-2 font-medium tabular-nums text-foreground">{seat.monthlyPrice && seat.currency ? formatCurrency(Number(seat.monthlyPrice), seat.currency) : "-"}{seat.currentReceivable ? <Badge variant={statusVariant(seat.currentReceivable.status === "paid" ? "paid" : "pending")}>{t(seat.currentReceivable.status === "paid" ? "sharing.paid" : "sharing.pending")}</Badge> : null}</dd></div>
+                        <div><dt className="text-muted-foreground">{t("sharing.monthlyPrice")}</dt><dd className="mt-0.5 flex flex-wrap items-center gap-2 font-medium tabular-nums text-foreground">{seat.monthlyPrice && seat.currency ? formatCurrency(Number(seat.monthlyPrice), seat.currency) : "-"}{seat.currentReceivable ? <Badge variant={statusVariant(seat.currentReceivable.status)}>{t(receivableLabels[seat.currentReceivable.status])}</Badge> : null}</dd></div>
                         <div><dt className="text-muted-foreground">{t("sharing.expiresAt")}</dt><dd className="mt-0.5"><SeatExpiry expiresAt={seat.expiresAt} today={today} /></dd></div>
                       </dl> : null}
                       <div className="flex gap-2" data-testid="sharing-seat-mobile-actions">
                         {(seat.status === "active" || seat.status === "paused") && seat.memberName ? <Button type="button" className="min-h-11 min-w-0 flex-1 px-2" onClick={() => { setSeatDialogMode("renew"); setSelectedSeat(seat); }}><RotateCw />{t("sharing.renewSeat")}</Button> : null}
-                        <Button type="button" className="min-h-11 min-w-0 flex-1 px-2" variant="outline" onClick={() => { setSeatDialogMode("edit"); setSelectedSeat(seat); }}><Pencil />{t("sharing.editSeat")}</Button>
+                        <Button type="button" className="min-h-11 min-w-0 flex-1 px-2" variant="outline" onClick={() => { setSeatDialogMode("edit"); setSelectedSeat(seat); }}><Pencil />{t(!seat.memberName || seat.status === "vacant" ? "sharing.addMember" : "sharing.editSeat")}</Button>
                         {seat.memberName && seat.status !== "vacant" && seat.status !== "archived" ? <Button type="button" className="h-11 w-11 shrink-0" size="icon" variant="outline" aria-label={t("sharing.moveSeat")} title={t("sharing.moveSeat")} onClick={() => setMovingSeat(seat)}><ArrowRightLeft /></Button> : null}
                       </div>
                     </article>
@@ -414,19 +443,22 @@ export function SharingAccountDetailDialog({ account, open, onOpenChange, mode =
               </TabsContent>
             </Tabs>
           )}
+            </TabsContent>
+          </Tabs>
         </DialogContent>
       </Dialog>
 
+      {account && ledgerOpen ? <SharingLedgerDialog account={account} onClose={() => setLedgerOpen(false)} /> : null}
       {account ? <SharingSeatDialog account={account} seat={selectedSeat} mode={seatDialogMode} open={Boolean(selectedSeat)} onOpenChange={(nextOpen) => !nextOpen && setSelectedSeat(null)} /> : null}
-      <Dialog open={Boolean(movingSeat)} onOpenChange={(nextOpen) => !nextOpen && setMovingSeat(null)}>
-        <DialogContent className="max-w-lg" closeLabel={t("sharing.cancel")} dismissMode="explicit">
-          <DialogHeader>
+      <Dialog open={Boolean(movingSeat)} onOpenChange={(nextOpen) => !nextOpen && !movingInFlight.current && setMovingSeat(null)}>
+        <DialogContent layout="frame" className="workspace-detail-panel sharing-move-panel gap-0 p-0" closeLabel={t("sharing.cancel")} dismissMode="explicit">
+          <DialogHeader className="shrink-0 border-b px-4 py-4 pr-12 text-left sm:px-6">
             <DialogTitle>{t("sharing.samePlatformMoveSeat")}</DialogTitle>
-            <DialogDescription>
+            <DialogDescription className="wrap-break-word">
               {movingSeat ? `${movingSeat.memberName ?? ""} · ${account?.subscription.platformName ?? ""} #${account?.accountNumber ?? ""} · ${t("sharing.seatNumber")} ${movingSeat.seatNumber}` : ""}
             </DialogDescription>
           </DialogHeader>
-          <div className="grid gap-4">
+          <div data-testid="sharing-move-scroll" className="grid min-h-0 flex-1 content-start gap-4 overflow-y-auto overscroll-contain px-4 py-4 sm:px-6">
             <div className="grid gap-2">
               <Label htmlFor="sharing-target-account">{t("sharing.targetAccount")}</Label>
               <SearchableSelect
@@ -435,13 +467,14 @@ export function SharingAccountDetailDialog({ account, open, onOpenChange, mode =
                 onValueChange={(value) => {
                   setTargetAccountId(value);
                   setTargetSeatId("");
+                  setTargetSeatVersion("");
                 }}
                 options={targetAccountOptions}
                 filterOption={matchesTargetAccountOption}
                 placeholder={t("sharing.selectTargetAccount")}
                 searchPlaceholder={t("sharing.searchTargetAccount")}
                 emptyMessage={t("sharing.noTargetAccounts")}
-                disabled={candidateDetailsPending || targetAccountOptions.length === 0}
+                disabled={candidateDetailsPending || targetAccountOptions.length === 0 || moveSeat.isPending}
                 className="min-h-11 bg-secondary"
                 aria-label={t("sharing.targetAccount")}
               />
@@ -449,7 +482,7 @@ export function SharingAccountDetailDialog({ account, open, onOpenChange, mode =
             </div>
             {targetAccountId ? <div className="grid gap-2">
               <Label htmlFor="sharing-target-seat">{t("sharing.targetSeat")}</Label>
-              <Select value={targetSeatId} onValueChange={setTargetSeatId} disabled={Boolean(selectedTargetAccountQuery?.isPending)}>
+              <Select value={targetSeatId} onValueChange={(id) => { setTargetSeatId(id); setTargetSeatVersion(selectedTargetAccountQuery?.data?.seats.find((seat) => seat.id === id)?.version ?? ""); }} disabled={Boolean(selectedTargetAccountQuery?.isPending) || moveSeat.isPending}>
                 <SelectTrigger id="sharing-target-seat" className="min-h-11 bg-secondary" aria-label={t("sharing.targetSeat")}><SelectValue placeholder={t("sharing.selectTargetSeat")} /></SelectTrigger>
                 <SelectContent mobileTitle={t("sharing.targetSeat")}>
                   {targetSeatOptions.map((option) => <SelectItem key={option.id} value={option.id}>{option.label}</SelectItem>)}
@@ -458,21 +491,36 @@ export function SharingAccountDetailDialog({ account, open, onOpenChange, mode =
               {!selectedTargetAccountQuery?.isPending && targetSeatOptions.length === 0 ? <p className="text-sm text-muted-foreground">{t("sharing.noTargetSeats")}</p> : null}
             </div> : <p className="text-sm text-muted-foreground">{t("sharing.selectAccountBeforeSeat")}</p>}
             <p className="text-xs leading-5 text-muted-foreground">{t("sharing.moveSeatHint")}</p>
-          </div>
-          <DialogFooter>
-            <DialogClose asChild><Button type="button" variant="outline">{t("sharing.cancel")}</Button></DialogClose>
-            <Button
-              type="button"
-              disabled={!movingSeat || !targetSeatId || moveSeat.isPending}
-              onClick={async () => {
-                if (!movingSeat || !targetSeatId) return;
+            {moveConflict ? <div role="alert" className="grid gap-2 rounded-lg border border-border bg-secondary/30 p-3">
+              <p className="text-sm">{t("sharing.moveConflict")}</p>
+              <Button type="button" variant="outline" className="min-h-11" disabled={moveRefreshing} aria-busy={moveRefreshing} onClick={async () => {
+                setMoveRefreshing(true);
                 try {
-                  await moveSeat.mutateAsync({ seatId: movingSeat.id, input: { targetSeatId } });
+                  const results = await Promise.all([detailQuery.refetch(), ...candidateDetailQueries.map((query) => query.refetch())]);
+                  if (results.some((result) => result.isError)) throw new Error(t("sharing.loadFailed"));
+                  setMovingSeat(null);
+                } catch (error) { toast.error(getDisplayErrorMessage(error, t("sharing.loadFailed"))); }
+                finally { setMoveRefreshing(false); }
+              }}>{t("sharing.moveRefresh")}</Button>
+            </div> : null}
+          </div>
+          <DialogFooter className="shrink-0 border-t px-4 py-3 sm:px-6">
+            <DialogClose asChild><Button type="button" variant="outline" className="min-h-11" disabled={moveSeat.isPending}>{t("sharing.cancel")}</Button></DialogClose>
+            <Button
+              className="min-h-11"
+              type="button"
+              disabled={!movingSeat?.version || !targetSeatId || !targetSeatVersion || moveSeat.isPending || moveConflict}
+              onClick={async () => {
+                if (!movingSeat?.version || !targetSeatId || !targetSeatVersion || movingInFlight.current) return;
+                movingInFlight.current = true;
+                try {
+                  await moveSeat.mutateAsync({ seatId: movingSeat.id, input: { targetSeatId, expectedSourceVersion: movingSeat.version, expectedTargetVersion: targetSeatVersion } });
                   toast.success(t("sharing.moveSeatSuccess"));
                   setMovingSeat(null);
                 } catch (error) {
+                  if (error instanceof ApiError && error.status === 409) setMoveConflict(true);
                   toast.error(getDisplayErrorMessage(error, t("sharing.moveSeatFailed")));
-                }
+                } finally { movingInFlight.current = false; }
               }}
             >
               {moveSeat.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <ArrowRightLeft className="h-4 w-4" />}
@@ -633,10 +681,10 @@ function SharingSeatDialog({ account, seat, mode, open, onOpenChange }: { accoun
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent layout="frame" overlayClassName="bg-black/40" className="workspace-detail-panel workspace-detail-panel-compact gap-0 overflow-hidden bg-card p-0" dismissMode="explicit" closeLabel={t("sharing.cancel")} onOpenAutoFocus={(event) => { event.preventDefault(); titleRef.current?.focus(); }}>
-        <form onSubmit={submit} className="flex min-h-0 flex-1 flex-col overflow-hidden" autoComplete="off">
+        <form onSubmit={submit} aria-busy={updateSeat.isPending} className="flex min-h-0 flex-1 flex-col overflow-hidden" autoComplete="off">
           <DialogHeader className="shrink-0 border-b px-4 py-4 pr-14 text-left sm:px-5">
-            <DialogTitle ref={titleRef} tabIndex={-1} className="outline-none">{t(mode === "renew" ? "sharing.renewSeat" : "sharing.editSeat")} #{seat.seatNumber}</DialogTitle>
-            <DialogDescription>{mode === "renew" ? t("sharing.renewSeatDescription") : account.name}</DialogDescription>
+            <DialogTitle ref={titleRef} tabIndex={-1} className="outline-none">{t(mode === "renew" ? "sharing.renewSeat" : !seat.memberName || seat.status === "vacant" ? "sharing.addMember" : "sharing.editMember")} #{seat.seatNumber}</DialogTitle>
+            <DialogDescription className="break-all">{account.subscription.name} #{account.accountNumber} · {account.loginAccount}{mode === "renew" ? ` · ${t("sharing.renewSeatDescription")}` : ""}</DialogDescription>
           </DialogHeader>
           <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain px-4 py-4 sm:px-5">
           {mode === "edit" ? <FormField id="sharing-seat-status" label={t("sharing.status")} description={draft.status === "vacant" ? t("sharing.vacantClearsSeat") : undefined}>
@@ -655,7 +703,8 @@ function SharingSeatDialog({ account, seat, mode, open, onOpenChange }: { accoun
             </FormFieldRow>
           </section> : null}
 
-          <section className="space-y-3">
+          <fieldset disabled={mode === "edit" && Boolean(seat.currentReceivable)} className="space-y-3">
+            {mode === "edit" && seat.currentReceivable ? <p className="rounded-lg bg-muted p-3 text-sm text-muted-foreground">{t("sharing.ledgerEditHint")}</p> : null}
             <div className="flex items-center gap-2 text-sm font-semibold"><ReceiptText className="h-4 w-4" />{t("sharing.billingDetails")}</div>
             <FormFieldRow alignAt="sm" rowClassName="sm:grid-cols-2">
               <FormField id="sharing-seat-price" label={t("sharing.periodCharge")} error={validationErrors.amount} description={draft.billingAmount ? `${t("sharing.monthlyEquivalent")} ${formatCurrency(Number(divideMoney(draft.billingAmount, draft.billingMonths)), draft.currency)}` : undefined}>{(field) => <Input className="bg-secondary" id={field.id} aria-describedby={field.describedBy} aria-invalid={field.invalid} type="text" inputMode="decimal" value={draft.billingAmount} placeholder={t("sharing.periodChargePlaceholder")} onChange={(event) => update("billingAmount", event.target.value)} />}</FormField>
@@ -708,9 +757,9 @@ function SharingSeatDialog({ account, seat, mode, open, onOpenChange }: { accoun
               <FormField id="sharing-seat-start" label={t("sharing.startDate")}>{(field) => <DateOnlyPickerField id={field.id} value={draft.startDate || undefined} onChange={(value) => updateStartDate(value ?? "")} placeholder={t("sharing.startDate")} describedBy={field.describedBy} buttonClassName="bg-secondary" />}</FormField>
               <FormField id="sharing-seat-expiry" label={t("sharing.expiresAt")} description={t("sharing.expiryAutoHint")}>{(field) => <DateOnlyPickerField id={field.id} value={draft.expiresAt || undefined} onChange={(value) => update("expiresAt", value ?? "")} placeholder={t("sharing.expiresAt")} describedBy={field.describedBy} defaultMonth={draft.startDate || undefined} buttonClassName="bg-secondary" />}</FormField>
             </FormFieldRow>
-            <FormField id="sharing-seat-payment" label={t("sharing.paymentStatus")}>{(field) => <Select value={draft.paymentStatus} onValueChange={(value) => update("paymentStatus", value as SharingSeatUpdate["paymentStatus"])}><SelectTrigger className="bg-secondary" id={field.id} aria-describedby={field.describedBy}><SelectValue /></SelectTrigger><SelectContent><SelectItem value="pending">{t("sharing.pending")}</SelectItem><SelectItem value="paid">{t("sharing.paid")}</SelectItem></SelectContent></Select>}</FormField>
+            <FormField id="sharing-seat-payment" label={t("sharing.paymentStatus")}>{(field) => <Select value={draft.paymentStatus} onValueChange={(value) => update("paymentStatus", value as SharingSeatUpdate["paymentStatus"])}><SelectTrigger className="bg-secondary" id={field.id} aria-describedby={field.describedBy}><SelectValue /></SelectTrigger><SelectContent><SelectItem value="pending">{t(mode === "edit" && seat.currentReceivable ? receivableLabels[seat.currentReceivable.status] : "sharing.pending")}</SelectItem><SelectItem value="paid">{t("sharing.paid")}</SelectItem></SelectContent></Select>}</FormField>
             <div className="flex items-center justify-between rounded-md bg-muted/50 px-4 py-3 text-sm"><span className="text-muted-foreground">{t("sharing.calculatedReceivable")}</span><strong className="tabular-nums">{formatCurrency(calculatedReceivable, draft.currency)}</strong></div>
-          </section>
+          </fieldset>
           </> : null}
 
           {mode === "edit" ? <FormField id="sharing-seat-notes" label={t("sharing.notes")}>{(field) => <Textarea className="bg-secondary" id={field.id} aria-describedby={field.describedBy} value={draft.notes} onChange={(event) => update("notes", event.target.value)} />}</FormField> : null}

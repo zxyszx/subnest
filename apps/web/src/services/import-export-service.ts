@@ -46,7 +46,7 @@ export const importExportService = {
       return result;
     }
 
-    // Docker 与 Cloudflare 共享 200 条 apply 上限；顺序切包靠 extra.import 幂等键支持失败后重试收敛。
+    // 每批200条；顺序切包靠 extra.import 幂等键支持失败后重试收敛。
     const chunks = chunkSubscriptions(payload.subscriptions, IMPORT_APPLY_SUBSCRIPTION_LIMIT);
     if (chunks.length === 0) {
       return await applyImportPayload(payload, conflictMode);
@@ -65,11 +65,12 @@ export const importExportService = {
         ...(index === chunks.length - 1 && payload.settings ? { settings: payload.settings } : {}),
         ...(index === chunks.length - 1 && payload.customConfig ? { customConfig: payload.customConfig } : {}),
         ...(index === chunks.length - 1 && payload.exchangeRateSnapshots ? { exchangeRateSnapshots: payload.exchangeRateSnapshots } : {}),
+        ...(index === chunks.length - 1 && payload.sharing ? { sharing: payload.sharing } : {}),
       };
       const chunkSkipIndexes = skipIndexes
         .filter((itemIndex) => itemIndex >= offset && itemIndex < offset + chunk.length)
         .map((itemIndex) => itemIndex - offset);
-      const result = await applyImportPayload(chunkPayload, conflictMode, chunkSkipIndexes);
+      const result = await applyImportPayload(chunkPayload, payload.sharing ? "skip" : conflictMode, chunkSkipIndexes);
       summary.total += result.summary.total;
       summary.creates += result.summary.creates;
       summary.replaces += result.summary.replaces;
@@ -84,6 +85,11 @@ export const importExportService = {
     return importApplyPayloadSchema.parse({
       summary,
       items,
+      ...(payload.sharing ? { sharingSummary: {
+        accounts: payload.sharing.records.sharing_accounts.length, seats: payload.sharing.records.sharing_seats.length,
+        receivables: payload.sharing.records.sharing_receivables.length, expenses: payload.sharing.records.sharing_expenses.length,
+        events: payload.sharing.records.sharing_ledger_events.length, includesCredentials: payload.sharing.includesCredentials,
+      } } : {}),
       includesSettings: Boolean(payload.settings),
       includesCustomConfig: Boolean(payload.customConfig),
       includesExchangeRateSnapshots: Boolean(payload.exchangeRateSnapshots?.length),

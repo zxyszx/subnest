@@ -1,3 +1,4 @@
+import { sharingService } from "@/services/sharing-service";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { CostSharingCurrencyConverter } from "@renewlet/shared/cost-sharing";
 import { toast } from "@/components/ui/sonner";
@@ -53,9 +54,9 @@ export function useSubscriptionExport(
     setExporting(true);
     try {
       await operation(controller.signal);
-    } catch {
+    } catch (error) {
       if (!controller.signal.aborted) {
-        toast.error(translate(locale, "subscriptions.exportFailed"));
+        toast.error(translate(locale, error instanceof Error && error.message === "BACKUP_RESTORE_LIMIT_EXCEEDED" ? "subscriptions.exportTooLarge" : "subscriptions.exportFailed"));
       }
     } finally {
       if (exportAbortRef.current === controller) {
@@ -68,10 +69,11 @@ export function useSubscriptionExport(
   const exportBackup = useCallback((includeSecrets: boolean) => {
     void runExport(async (signal) => {
       // 序列化模块和两个读取互不依赖；显式导出时并行启动，避免代码拆分产生新的请求瀑布。
-      const [exportModule, subscriptions, exchangeRateSnapshots] = await Promise.all([
+      const [exportModule, subscriptions, exchangeRateSnapshots, sharing] = await Promise.all([
         import("@/modules/import-export/domain/renewlet-export"),
         subscriptionService.exportAll(signal),
         loadExchangeRateSnapshotsForExport(signal),
+        sharingService.backup(includeSecrets, signal),
       ]);
       await exportModule.exportRenewletBackup({
         subscriptions,
@@ -79,6 +81,7 @@ export function useSubscriptionExport(
         customConfig: config,
         includeSecrets,
         exchangeRateSnapshots,
+        sharing,
       }, { signal });
     });
   }, [config, runExport, settings]);

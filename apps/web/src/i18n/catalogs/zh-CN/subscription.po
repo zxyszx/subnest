@@ -1484,7 +1484,7 @@ msgstr "导出备份 ZIP"
 #. js-lingui-explicit-id
 #: src/i18n/descriptors/subscription.ts:315
 msgid "subscriptions.exportJsonWithSecrets"
-msgstr "导出备份 ZIP（含通知密钥）"
+msgstr "导出备份 ZIP（含通知密钥和共享密码）"
 
 #. js-lingui-explicit-id
 #: src/i18n/descriptors/subscription.ts:317
@@ -4039,3 +4039,24 @@ msgstr "切换到列表"
 #. js-lingui-explicit-id
 msgid "subscriptions.showCards"
 msgstr "切换到卡片"
+
+
+#. js-lingui-explicit-id
+msgid "import.sharingCounts"
+msgstr "共享账号 {accounts} · 成员车位 {seats} · 账单 {receivables} · 支出 {expenses} · 审计记录 {events}"
+
+#. js-lingui-explicit-id
+msgid "import.sharingRestoreHint"
+msgstr "共享账本按完整关系恢复，不支持跳过部分订阅，也不会覆盖目标已有共享账务。请使用空白账号或新安装；验证码授权需重新配置。"
+
+#. js-lingui-explicit-id
+msgid "import.sharingCredentialsHint"
+msgstr "此文件包含明文共享账号凭据，请妥善保管。凭据将在目标环境重新加密。"
+
+#. js-lingui-explicit-id
+msgid "import.sharingNoCredentialsHint"
+msgstr "此备份未包含共享密码；恢复后需要重新填写密码。完整数据库备份与业务 ZIP 的恢复范围不同。"
+
+#. js-lingui-explicit-id
+msgid "subscriptions.exportTooLarge"
+msgstr "备份超过当前恢复上限（1000 个订阅或 8 MiB）。请使用完整数据库备份。"

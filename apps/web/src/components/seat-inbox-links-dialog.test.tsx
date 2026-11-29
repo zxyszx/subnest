@@ -77,9 +77,9 @@ describe("SeatInboxLinksDialog", () => {
     await user.click(await screen.findByRole("menuitem", { name: "重置" }));
     expect(mocks.revoke).not.toHaveBeenCalled();
     await user.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "确认" }));
-    await waitFor(() => expect(mocks.revoke).toHaveBeenCalledWith("link1"));
-    expect(mocks.revoke).toHaveBeenCalledTimes(1);
-    expect(mocks.create).toHaveBeenCalledWith({ seatId: "seat1", mailboxId: "mailbox", folderIds: ["private-folder"], windowMinutes: 60 });
+    await waitFor(() => expect(mocks.create).toHaveBeenCalled());
+    expect(mocks.revoke).not.toHaveBeenCalled();
+    expect(mocks.create).toHaveBeenCalledWith({ replaceLinkId: "link1", seatId: "seat1", mailboxId: "mailbox", folderIds: ["private-folder"], windowMinutes: 60 });
   });
   it("does not offer an expired link for copying", async () => {
     const user = userEvent.setup();
@@ -90,7 +90,7 @@ describe("SeatInboxLinksDialog", () => {
     expect(screen.getByRole("menuitem", { name: "重置" })).toBeEnabled();
     expect(screen.getByRole("menuitem", { name: "撤销" })).toBeEnabled();
   });
-  it("refreshes and removes the revoked link if replacement creation fails", async () => {
+  it("keeps the original link usable if replacement creation fails", async () => {
     const user = userEvent.setup();
     mocks.create.mockRejectedValue(new Error("creation failed"));
     renderDialog([link]);
@@ -98,8 +98,8 @@ describe("SeatInboxLinksDialog", () => {
     await user.click(await screen.findByRole("menuitem", { name: "重置" }));
     await user.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "确认" }));
     await waitFor(() => expect(mocks.changed).toHaveBeenCalled());
-    expect(screen.queryByRole("button", { name: "复制链接" })).not.toBeInTheDocument();
-    expect(screen.getAllByRole("button", { name: "生成链接" })).toHaveLength(4);
+    expect(mocks.revoke).not.toHaveBeenCalled();
+    expect(screen.getAllByRole("button", { name: "复制链接" }).length).toBeGreaterThan(0);
   });
   it("binds the membership entry to its account without loading other accounts", async () => {
     render(<SeatInboxLinksDialog boundAccount={account} mailbox={{ id: "mailbox", address: "shared@example.test" }} links={[]} onClose={vi.fn()} onChanged={mocks.changed} />);

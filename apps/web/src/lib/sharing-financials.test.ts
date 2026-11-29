@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { assertDateOnly } from "@/lib/time/date-only";
-import { sharingSubscriptionExpiryDays, sharingOutstandingAmount, sharingNearestSeatExpiry, sharingUpcomingRenewalCount, sharingUpcomingSeatRenewals, sortSharingAccountsByNearestSeatExpiry } from "@/lib/sharing-financials";
+import { sharingAccountMatchesExpiry, sharingSubscriptionExpiryDays, sharingOutstandingAmount, sharingNearestSeatExpiry, sharingUpcomingRenewalCount, sharingUpcomingSeatRenewals, sortSharingAccountsByNearestSeatExpiry } from "@/lib/sharing-financials";
 import type { SharingAccount, SharingAccountDetail } from "@renewlet/shared/schemas/sharing";
 
 describe("outstanding bill currencies", () => {
@@ -136,5 +136,19 @@ describe("sortSharingAccountsByNearestSeatExpiry", () => {
       "expired",
       "missing",
     ]);
+  });
+});
+
+describe("mixed member expiry filters", () => {
+  it("includes an account in both filters when different members are overdue and due soon", () => {
+    const account = { nextBillingDate: "2099-01-01", subscription: { status: "active", billingCycle: "monthly" } } as SharingAccount;
+    const detail = { seats: [
+      { memberName: "Overdue", status: "active", expiresAt: "2026-11-28" },
+      { memberName: "Due soon", status: "active", expiresAt: "2026-12-02" },
+    ] } as SharingAccountDetail;
+    const today = assertDateOnly("2026-11-29");
+    expect(sharingAccountMatchesExpiry(account, detail, today, "overdue")).toBe(true);
+    expect(sharingAccountMatchesExpiry(account, detail, today, "expiring")).toBe(true);
+    expect(sharingAccountMatchesExpiry(account, { ...detail, seats: detail.seats.slice(0, 1) }, today, "expiring")).toBe(false);
   });
 });

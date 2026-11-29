@@ -31,10 +31,12 @@ services:
       NOTIFICATION_STALE_SENDING_MINUTES: ${NOTIFICATION_STALE_SENDING_MINUTES:-15}
     volumes:
       # 绑定挂载便于一键部署用户直接备份 ./data；不要在升级时删除这个目录。
-      - ./data:/pb_data
+      - type: bind
+        source: ${RENEWLET_DATA_DIR:-./data}
+        target: /pb_data
     ports:
       # 反向代理部署可把 PORT 改到内网端口，容器内服务仍固定为 3000。
-      - "${PORT:-3000}:3000"
+      - "${BIND_IP:-0.0.0.0}:${PORT:-3000}:3000"
     healthcheck:
       test: [ "CMD", "/renewlet", "healthcheck" ]
       interval: 30s

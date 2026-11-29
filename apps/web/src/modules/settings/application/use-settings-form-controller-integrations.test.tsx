@@ -216,9 +216,6 @@ vi.mock("@/contexts/CustomConfigContext", () => ({
   useCustomConfigActions: () => ({ saveConfig: mocks.saveConfig }),
 }));
 
-vi.mock("@/services/runtime", () => ({
-  isCloudflareRuntime: () => mocks.isCloudflareRuntime,
-}));
 
 vi.mock("@/i18n/I18nProvider", () => ({
   useI18n: () => ({

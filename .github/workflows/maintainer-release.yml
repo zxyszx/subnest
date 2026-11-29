@@ -226,7 +226,7 @@ jobs:
           - [ ] The \`${RELEASE_BRANCH}\` -> \`main\` PR checks are green
           - [ ] \`${RC_TAG}\` Docker and GHCR images have been tested
           - [ ] Docker deployment package has been checked
-          - [ ] Cloudflare release build has passed
+          - [ ] Linux binary archives and installation script have been checked
           EOF
 
           # main PR 只在已验证 RC 存在后创建，避免未测试候选版提前进入稳定合并队列。

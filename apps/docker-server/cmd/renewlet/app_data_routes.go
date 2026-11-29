@@ -412,12 +412,16 @@ func deleteSharingProjectionForSubscription(app core.App, subscription *core.Rec
 	}
 	for _, account := range accounts {
 		accountID := account.Id
-		for _, collection := range []string{"sharing_receivables", "sharing_expenses", "sharing_seats"} {
+		for _, collection := range []string{"sharing_ledger_events", "sharing_receivables", "sharing_expenses", "sharing_seats"} {
+			filter := "user = {:user} && sharingAccount = {:account}"
+			if collection == "sharing_ledger_events" {
+				filter = "user = {:user} && receivable.sharingAccount = {:account}"
+			}
 			rows, err := app.FindRecordsByFilter(
 				collection,
-				"user = {:user} && sharingAccount = {:account}",
+				filter,
 				"",
-				5000,
+				0,
 				0,
 				dbx.Params{"user": subscription.GetString("user"), "account": accountID},
 			)

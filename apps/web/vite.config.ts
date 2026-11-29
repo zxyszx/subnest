@@ -84,9 +84,8 @@ const coreChunkGroups = [
 export default defineConfig(async ({ command, mode }) => {
   const env = loadEnv(mode, repoRoot, "");
   const devProxyTarget = process.env["VITE_DEV_PROXY_TARGET"] ?? env["VITE_DEV_PROXY_TARGET"] ?? "http://127.0.0.1:3000";
-  const renewletRuntime = process.env["VITE_RENEWLET_RUNTIME"] ?? env["VITE_RENEWLET_RUNTIME"];
   const clientBuildVersion = resolveClientBuildVersion(repoRoot, { ...env, ...process.env });
-  const shouldInjectCustomHeadHTML = command === "serve" || renewletRuntime === "cloudflare";
+  const shouldInjectCustomHeadHTML = command === "serve";
   // Docker 在进程启动时冻结配置，Cloudflare Static Assets 则只能在构建期注入；修改 Cloudflare 变量后必须重新构建部署。
   const customHeadHTML = shouldInjectCustomHeadHTML
     ? parseCustomHeadHTML(process.env[customHeadHTMLEnvName] ?? env[customHeadHTMLEnvName])
@@ -94,7 +93,7 @@ export default defineConfig(async ({ command, mode }) => {
 
   const plugins: PluginOption[] = [
     customHeadHTMLPlugin(customHeadHTML, {
-      updateStaticHeaders: command === "build" && renewletRuntime === "cloudflare",
+      updateStaticHeaders: false,
     }),
     lingui({ failOnCompileError: true }),
     tailwindcss(),

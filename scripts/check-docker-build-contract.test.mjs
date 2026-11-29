@@ -73,7 +73,7 @@ function createFixture() {
   writeFixtureFile(
     root,
     ".github/workflows/ci.yml",
-    "run: pnpm check:i18n\nrun: pnpm build:all\nrun: pnpm check:route-parity\nrun: pnpm test:perf\n",
+    "run: pnpm check:i18n\nrun: pnpm build:all\nrun: pnpm test:perf\n",
   );
   writeFixtureFile(
     root,

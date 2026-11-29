@@ -1,3 +1,4 @@
+import type { SharingBackup } from "@renewlet/shared/schemas/sharing-backup";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { renewletExportManifestV1Schema, renewletExportV1Schema } from "@/lib/api/schemas/import-export";
 import { assertDateOnly } from "@/lib/time/date-only";
@@ -122,6 +123,32 @@ describe("exportRenewletBackup", () => {
       expect.stringMatching(/^renewlet-export-v1-\d{4}-\d{2}-\d{2}\.zip$/),
     );
   });
+  it("refuses to offer a ZIP exceeding the restore subscription limit", async () => {
+    await expect(exportRenewletBackup({ subscriptions: Array.from({ length: 1001 }, (_, i) => subscriptionFixture({ id: `sub-${i}` })), settings: DEFAULT_SETTINGS, customConfig: DEFAULT_CUSTOM_CONFIG, includeSecrets: false })).rejects.toThrow("BACKUP_RESTORE_LIMIT_EXCEEDED");
+    expect(exportMocks.downloadFile).not.toHaveBeenCalled();
+    expect(exportMocks.runWorkerJob).not.toHaveBeenCalled();
+  });
+
+  it("refuses to download an archive larger than the import file limit", async () => {
+    exportMocks.runWorkerJob.mockResolvedValueOnce({ buffer: new ArrayBuffer(8 * 1024 * 1024 + 1) });
+    await expect(exportRenewletBackup({ subscriptions: [subscriptionFixture()], settings: DEFAULT_SETTINGS, customConfig: DEFAULT_CUSTOM_CONFIG, includeSecrets: false })).rejects.toThrow("BACKUP_RESTORE_LIMIT_EXCEEDED");
+    expect(exportMocks.downloadFile).not.toHaveBeenCalled();
+  });
+
+  it.each([false, true])("keeps the business snapshot while enforcing includeSecrets=%s", async (includeSecrets) => {
+    const sharing: SharingBackup = { version: 1, includesCredentials: true, records: {
+      sharing_accounts: [{ id: "account-source", fields: { subscription: "sub_1" }, credentials: "secret-fixture" }],
+      sharing_seats: [], sharing_receivables: [], sharing_expenses: [], sharing_ledger_events: [],
+    } };
+    await exportRenewletBackup({ subscriptions: [subscriptionFixture({ extra: { familyVerification: { mode: "email", mailboxId: "source-mailbox-id" }, businessNote: "keep" } })], settings: DEFAULT_SETTINGS, customConfig: DEFAULT_CUSTOM_CONFIG, includeSecrets, sharing });
+    expect(readWorkerEntries().data.data.subscriptions[0]?.extra).toEqual({ familyVerification: { mode: "none" }, businessNote: "keep" });
+    const exported = readWorkerEntries().data.data.sharing;
+    expect(exported?.records.sharing_accounts).toHaveLength(1);
+    expect(exported?.includesCredentials).toBe(includeSecrets);
+    expect(exported?.records.sharing_accounts[0]?.credentials).toBe(includeSecrets ? "secret-fixture" : undefined);
+    expect(sharing.records.sharing_accounts[0]!.credentials).toBe("secret-fixture");
+  });
+
 });
 
 function readWorkerEntries() {

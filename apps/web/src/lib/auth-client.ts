@@ -22,7 +22,6 @@ import {
   type ProductSessionRecord,
 } from "@/services/product-session";
 import { passkeyService } from "@/services/passkey-service";
-import { isCloudflareRuntime } from "@/services/runtime";
 import {
   loginResponseSchema,
   mfaVerifyBodySchema,
@@ -50,7 +49,6 @@ interface VerifyMfaOptions {
 
 const SESSION_QUERY_KEY = ["auth-session"] as const;
 const SESSION_STALE_TIME_MS = 60_000;
-const CLOUDFLARE_PASSWORD_RESET_DISABLED = "Email password reset is not enabled for this deployment.";
 
 async function fetchAuthJson(input: RequestInfo, init?: RequestInit): Promise<unknown> {
   const headers = new Headers(init?.headers);
@@ -251,19 +249,10 @@ export const authClient = {
   },
 
   async requestPasswordReset(email: string) {
-    if (isCloudflareRuntime) {
-      void email;
-      throw new Error(CLOUDFLARE_PASSWORD_RESET_DISABLED);
-    }
     await pb.collection("users").requestPasswordReset(email);
   },
 
   async confirmPasswordReset(token: string, password: string) {
-    if (isCloudflareRuntime) {
-      void token;
-      void password;
-      throw new Error(CLOUDFLARE_PASSWORD_RESET_DISABLED);
-    }
     await pb.collection("users").confirmPasswordReset(token, password, password);
   },
 };

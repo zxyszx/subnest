@@ -25,7 +25,7 @@ export function SharingAccountCard({ account, nearest, seatStates, seatTones, va
   const outstanding = Number(account.outstandingAmount) > 0;
   const overdue = nearest !== null && nearest.daysUntilExpiry < 0;
   const expiring = nearest !== null && nearest.daysUntilExpiry >= 0 && nearest.daysUntilExpiry <= 7;
-  const available = Math.max(0, account.capacity - account.occupiedSeats);
+  const available = seatStates.length === account.capacity ? seatStates.filter((state) => state === "vacant").length : Math.max(0, account.capacity - account.occupiedSeats);
   const health = overdue ? t("sharing.hasOverdue") : outstanding ? t("sharing.hasOutstanding") : expiring ? t("sharing.expiringWithinSevenDays") : vacancy ? t("sharing.vacantSeatsCount", { count: available }) : t("sharing.accountFull");
   return (
     <article data-testid="sharing-mobile-account" className="relative flex min-w-0 flex-col rounded-2xl border border-border bg-card p-4 shadow-card transition-colors hover:border-primary/30">

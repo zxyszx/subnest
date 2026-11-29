@@ -308,15 +308,13 @@ describe("Header system version entry", () => {
 
     expect(screen.getByTestId("app-header")).toHaveClass("sticky", "top-0", "z-50", "bg-card", "lg:bg-card/80", "lg:backdrop-blur-xl");
     expect(screen.getByTestId("app-header")).not.toHaveClass("lg:fixed", "lg:w-64", "lg:border-r");
-    expect(screen.getByTestId("app-header-inner")).toHaveClass("max-w-[120rem]", "justify-between", "gap-3");
+    expect(screen.getByTestId("app-header-inner")).toHaveClass("w-full", "justify-between", "gap-3");
     expect(screen.getByTestId("app-header-actions")).toHaveClass("min-w-0", "shrink-0", "justify-end");
 
     const desktopNav = screen.getByTestId("app-header-desktop-nav");
-    const mobileNav = screen.getByTestId("app-header-mobile-nav");
     expect(desktopNav).toHaveClass("hidden", "min-w-0", "lg:flex", "items-center", "gap-1");
-    expect(mobileNav).toHaveClass("fixed", "inset-x-0", "bottom-0", "grid", "grid-cols-5", "border-t", "lg:hidden");
-    expect(within(mobileNav).getAllByRole("link")).toHaveLength(4);
-    expect(within(mobileNav).getByRole("button", { name: "更多" })).toBeInTheDocument();
+    expect(screen.queryByTestId("app-header-mobile-nav")).not.toBeInTheDocument();
+    expect(screen.getByTestId("app-header-mobile-menu")).toHaveAttribute("aria-expanded", "false");
 
     const subscriptionLink = within(desktopNav).getByRole("link", { name: "订阅" });
     expect(subscriptionLink).toHaveAttribute("title", "订阅");
@@ -332,6 +330,25 @@ describe("Header system version entry", () => {
     expect(screen.getByTestId("account-menu-trigger")).not.toHaveClass("lg:hidden");
   });
 
+
+  it("expands every mobile destination at the top and closes after navigation or Escape", async () => {
+    mocks.useSession.mockReturnValue(adminSession("user"));
+    const user = userEvent.setup();
+    renderHeader();
+    const trigger = screen.getByTestId("app-header-mobile-menu");
+    await user.click(trigger);
+    const nav = screen.getByTestId("app-header-mobile-nav");
+    expect(nav).not.toHaveClass("fixed", "bottom-0");
+    expect(within(nav).getByRole("link", { name: "会员共享" })).toBeInTheDocument();
+    expect(within(nav).getByRole("link", { name: "设置" })).toBeInTheDocument();
+    expect(within(nav).queryByRole("link", { name: "共享收件箱" })).not.toBeInTheDocument();
+    await user.keyboard("{Escape}");
+    expect(trigger).toHaveFocus();
+    expect(trigger).toHaveAttribute("aria-expanded", "false");
+    await user.click(trigger);
+    await user.click(within(screen.getByTestId("app-header-mobile-nav")).getByRole("link", { name: "会员共享" }));
+    expect(screen.queryByTestId("app-header-mobile-nav")).not.toBeInTheDocument();
+  });
   it("groups settings and logout in the account menu and supports Escape", async () => {
     mocks.useSession.mockReturnValue(adminSession("user"));
     const user = userEvent.setup();

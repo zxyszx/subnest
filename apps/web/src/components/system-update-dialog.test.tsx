@@ -39,7 +39,6 @@ vi.mock("@/i18n/I18nProvider", () => ({
         "system.latestVersion": "最新版本",
         "system.noUpdateTitle": "已是最新版本",
         "system.openUpdateDialog": "打开系统更新",
-        "system.cloudflareDeployGuide": "Cloudflare 部署说明",
         "system.recheck": "重新检查",
         "system.releaseLink": "发布页",
         "system.restartNow": "立即重启",
@@ -52,7 +51,6 @@ vi.mock("@/i18n/I18nProvider", () => ({
         "system.retry": "重试",
         "system.runtime": "运行面",
         "system.runtime.docker": "Docker",
-        "system.runtime.cloudflare": "Cloudflare",
         "system.runtime.source": "源码/手动部署",
         "system.unsupportedDescription": "请使用原部署方式升级。",
         "system.unsupportedTitle": "当前部署不支持一键更新",
@@ -442,148 +440,9 @@ describe("SystemUpdateDialog", () => {
     expect(screen.queryByText("源码构建")).not.toBeInTheDocument();
   });
 
-  it("shows Cloudflare available release without in-app update actions", async () => {
-    mockVersionEndpoint({
-      latestVersion: "1.1.0",
-      hasUpdate: true,
-      checkSucceeded: true,
-      deployment: "cloudflare",
-      updateMode: "cloudflare-deploy",
-      updateSupported: false,
-      unsupportedReason: "Cloudflare 需要通过部署流程升级",
-      releaseInfo: {
-        tagName: "v1.1.0",
-        version: "1.1.0",
-        name: "Renewlet 1.1.0",
-        body: "",
-        publishedAt: "2026-05-26T00:00:00Z",
-        htmlUrl: "https://github.com/zxyszx/subnest/releases/tag/v1.1.0",
-        assets: [],
-      },
-      build: {
-        version: "1.0.0",
-        commit: "abc",
-        buildTime: "2026-05-26T00:00:00Z",
-        buildType: "cloudflare",
-      },
-    });
 
-    const user = userEvent.setup();
-    renderWithQuery(<SystemUpdateHarness />);
 
-    await user.click(await screen.findByRole("button", { name: "打开系统更新" }));
 
-    expect(await screen.findByText("发现新版本")).toBeInTheDocument();
-    expect(screen.getByText("可以更新到 v1.1.0。请通过部署流程升级。")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Cloudflare 部署说明" })).toHaveAttribute("href", expect.stringContaining("docs/cloudflare-workers-deploy.md"));
-    expect(screen.getByRole("link", { name: "发布页" })).toHaveAttribute("href", "https://github.com/zxyszx/subnest/releases/tag/v1.1.0");
-    expect(screen.queryByText("页面内更新不可用")).not.toBeInTheDocument();
-    expect(screen.queryByText("源码构建")).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "立即更新" })).not.toBeInTheDocument();
-  });
-
-  it("shows Cloudflare deploy button stable versions without a dev suffix", async () => {
-    mockVersionEndpoint({
-      currentVersion: "0.1.1",
-      latestVersion: "0.1.1",
-      hasUpdate: false,
-      checkSucceeded: true,
-      deployment: "cloudflare",
-      updateMode: "cloudflare-deploy",
-      updateSupported: false,
-      unsupportedReason: "Cloudflare 需要通过部署流程升级",
-      releaseInfo: {
-        tagName: "v0.1.1",
-        version: "0.1.1",
-        name: "Renewlet 0.1.1",
-        body: "",
-        publishedAt: "2026-06-09T00:00:00Z",
-        htmlUrl: "https://github.com/zxyszx/subnest/releases/tag/v0.1.1",
-        assets: [],
-      },
-      build: {
-        version: "0.1.1",
-        commit: "",
-        buildTime: "",
-        buildType: "cloudflare",
-      },
-    });
-
-    const user = userEvent.setup();
-    renderWithQuery(<SystemUpdateHarness />);
-
-    await user.click(await screen.findByRole("button", { name: "打开系统更新" }));
-
-    expect(await screen.findByText("已是最新版本")).toBeInTheDocument();
-    expect(screen.getAllByText("v0.1.1").length).toBeGreaterThan(0);
-    expect(screen.queryByText("v0.1.1-dev")).not.toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "发布页" })).toHaveAttribute("href", "https://github.com/zxyszx/subnest/releases/tag/v0.1.1");
-    expect(screen.queryByRole("button", { name: "立即更新" })).not.toBeInTheDocument();
-  });
-
-  it("shows Cloudflare dev deploys as up to date with commit link", async () => {
-    mockVersionEndpoint({
-      currentVersion: "0.1.0-dev+504c168",
-      latestVersion: "0.1.0",
-      hasUpdate: false,
-      checkSucceeded: true,
-      deployment: "cloudflare",
-      updateMode: "cloudflare-deploy",
-      updateSupported: false,
-      unsupportedReason: "Cloudflare 需要通过部署流程升级",
-      releaseInfo: null,
-      build: {
-        version: "0.1.0-dev+504c168",
-        commit: "504c1681822ac60f0caafdb0b1ba731853c9169d",
-        buildTime: "2026-06-04T17:46:43Z",
-        buildType: "cloudflare",
-      },
-    });
-
-    const user = userEvent.setup();
-    renderWithQuery(<SystemUpdateHarness />);
-
-    await user.click(await screen.findByRole("button", { name: "打开系统更新" }));
-
-    expect(await screen.findByText("已是最新版本")).toBeInTheDocument();
-    expect(screen.queryByText("无需操作。")).not.toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "提交" })).toHaveAttribute("href", "https://github.com/zxyszx/subnest/commit/504c1681822ac60f0caafdb0b1ba731853c9169d");
-    expect(screen.queryByText("页面内更新不可用")).not.toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: "Cloudflare 部署说明" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: "发布页" })).not.toBeInTheDocument();
-    expect(screen.queryByText("暂时无法检查更新")).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "立即更新" })).not.toBeInTheDocument();
-  });
-
-  it("keeps Cloudflare commit link when release checks are deferred", async () => {
-    mockVersionEndpoint({
-      currentVersion: "0.1.0-dev+504c168",
-      latestVersion: "0.1.0-dev+504c168",
-      hasUpdate: false,
-      checkSucceeded: false,
-      deployment: "cloudflare",
-      updateMode: "cloudflare-deploy",
-      updateSupported: false,
-      warning: "GitHub Release 暂时不可用",
-      releaseInfo: null,
-      build: {
-        version: "0.1.0-dev+504c168",
-        commit: "504c1681822ac60f0caafdb0b1ba731853c9169d",
-        buildTime: "2026-06-04T17:46:43Z",
-        buildType: "cloudflare",
-      },
-    });
-
-    const user = userEvent.setup();
-    renderWithQuery(<SystemUpdateHarness />);
-
-    await user.click(await screen.findByRole("button", { name: "打开系统更新" }));
-
-    expect(await screen.findByText("GitHub Release 暂时不可用")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "提交" })).toHaveAttribute("href", "https://github.com/zxyszx/subnest/commit/504c1681822ac60f0caafdb0b1ba731853c9169d");
-    expect(screen.queryByText("已是最新版本")).not.toBeInTheDocument();
-    expect(screen.queryByText("页面内更新不可用")).not.toBeInTheDocument();
-  });
 
   it("shows update error and retry button", async () => {
     mocks.apiFetch.mockImplementation((input: string, _schema: unknown, init?: RequestInit) => {

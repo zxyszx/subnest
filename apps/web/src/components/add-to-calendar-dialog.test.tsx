@@ -493,7 +493,7 @@ describe("AddToCalendarDialog", () => {
     rotateFeed.resolve(regeneratedFeed);
     await waitFor(() => expect(screen.queryByRole("alertdialog", { name: "重新生成这个订阅链接？" })).not.toBeInTheDocument());
     expect(screen.getByLabelText("本次订阅 URL")).toHaveValue(regeneratedFeed.feedUrl);
-    expect(trigger).toHaveFocus();
+    await waitFor(() => expect(trigger).toHaveFocus());
   });
 
   it("keeps a failed regeneration recoverable in the confirmation dialog", async () => {
@@ -557,7 +557,7 @@ describe("AddToCalendarDialog", () => {
     await user.click(within(confirmDialog).getByRole("button", { name: "取消" }));
 
     await waitFor(() => expect(screen.queryByRole("alertdialog", { name: "撤销这个订阅链接？" })).not.toBeInTheDocument());
-    expect(trigger).toHaveFocus();
+    await waitFor(() => expect(trigger).toHaveFocus());
   });
 
   it("uses an Android insert intent for the one-off calendar event", () => {

@@ -16,11 +16,13 @@ COPY apps/website/package.json apps/website/package.json
 RUN pnpm install --frozen-lockfile
 
 FROM client-deps AS client-builder
+ARG VERSION=0.0.0-dev
+ENV RENEWLET_VERSION=${VERSION}
 # Web 自有的产物守卫随 workspace 整体复制，避免 package build 与 Docker builder 的输入清单再次漂移。
 COPY apps/web apps/web
 COPY packages/shared packages/shared
 RUN pnpm --filter @renewlet/client build
-# 预压缩只属于 Go 嵌入式运行面；Cloudflare 构建继续交给平台自动协商，避免上传无用 sidecar。
+# Go嵌入式运行面按客户端构建生成预压缩资源。
 RUN pnpm --filter @renewlet/client build:docker-sidecars
 
 FROM --platform=$BUILDPLATFORM golang:1.26.6-alpine3.24 AS server-builder

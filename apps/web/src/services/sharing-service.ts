@@ -1,5 +1,6 @@
+import { sharingBackupResponseSchema } from "@renewlet/shared/schemas/sharing-backup";
 import { apiFetch } from "@/lib/api-client";
-import { sharingTotpLinksResponseSchema } from "@renewlet/shared/schemas/sharing";
+import { sharingLedgerResponseSchema, sharingLedgerCommandSchema, type SharingLedgerCommand, sharingTotpLinksResponseSchema } from "@renewlet/shared/schemas/sharing";
 import { apiEmptySuccessResponseSchema } from "@renewlet/shared/schemas/api";
 import {
   sharingAccountCreateSchema,
@@ -23,6 +24,16 @@ function signalInit(signal?: AbortSignal): RequestInit | undefined {
 }
 
 export const sharingService = {
+  async backup(includeSecrets: boolean, signal?: AbortSignal) {
+    return (await apiFetch(`/api/app/sharing/backup?includeSecrets=${includeSecrets ? "true" : "false"}`, sharingBackupResponseSchema, { ...signalInit(signal), cache: "no-store" })).sharing;
+  },
+  async ledger(id: string, page: number, signal?: AbortSignal) {
+    return apiFetch(`/api/app/sharing/accounts/${encodeURIComponent(id)}/ledger?page=${page}`, sharingLedgerResponseSchema, signalInit(signal));
+  },
+  async ledgerCommand(id: string, command: SharingLedgerCommand) {
+    const body = sharingLedgerCommandSchema.parse(command);
+    return apiFetch(`/api/app/sharing/receivables/${encodeURIComponent(id)}/commands`, apiEmptySuccessResponseSchema, { method: "POST", body: JSON.stringify(body) });
+  },
   async totpLinks(id: string, command?: { seatId?: string; reset?: boolean }) {
     return apiFetch(`/api/app/sharing/accounts/${encodeURIComponent(id)}/totp-links`, sharingTotpLinksResponseSchema,
       command ? { method: "POST", body: JSON.stringify(command) } : { cache: "no-store" });
@@ -31,7 +42,18 @@ export const sharingService = {
     await apiFetch(`/api/app/sharing/accounts/${encodeURIComponent(id)}/totp-links/${encodeURIComponent(linkId)}`, apiEmptySuccessResponseSchema, { method: "DELETE" });
   },
   async list(signal?: AbortSignal): Promise<{ accounts: SharingAccount[]; total: number }> {
-    return await apiFetch("/api/app/sharing/accounts", sharingAccountsResponseSchema, signalInit(signal));
+    const accounts: SharingAccount[] = [];
+    const seen = new Set<string>();
+    for (let page = 1; ; page += 1) {
+      const result = await apiFetch(`/api/app/sharing/accounts?page=${page}`, sharingAccountsResponseSchema, signalInit(signal));
+      for (const account of result.accounts) {
+        if (seen.has(account.id)) throw new Error("SHARING_LIST_CHANGED_RETRY");
+        seen.add(account.id);
+        accounts.push(account);
+      }
+      if (accounts.length >= result.total) return { accounts, total: accounts.length };
+      if (result.accounts.length === 0) throw new Error("SHARING_LIST_INCOMPLETE_RETRY");
+    }
   },
 
   async create(input: SharingAccountCreate): Promise<SharingAccount> {

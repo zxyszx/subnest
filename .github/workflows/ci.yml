@@ -71,16 +71,9 @@ jobs:
         # 客户端 build 同时执行 manifest gzip/brotli 预算；其余 workspace 与 Go module 也必须实际产出。
         run: pnpm build:all
 
-      - name: Check product route parity
-        run: pnpm check:route-parity
-
       - name: Test unit suites
         run: pnpm test:unit
 
       - name: Check performance operation budgets
         # 操作数是稳定硬门；耗时、RSS 和分配量只由各测试输出趋势，不设共享 runner 阈值。
         run: pnpm test:perf
-
-      - name: Check Cloudflare build path
-        # 只做类型和构建前检查，避免普通分支 CI 触发 D1 migration 或 Worker 部署副作用。
-        run: pnpm check:cloudflare

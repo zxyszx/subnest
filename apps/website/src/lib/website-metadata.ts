@@ -18,10 +18,7 @@ export type WebsiteRepositoryLinks = {
   github: string
   docs: string
   docsZh: string
-  cloudflare: {
-    zh: string
-    en: string
-  }
+  script: string
   docker: string
   license: string
 }
@@ -138,15 +135,11 @@ function parseScriptAttributes(source: string) {
 
 export function resolveWebsiteRepositoryLinks(repositoryUrl: string): WebsiteRepositoryLinks {
   const blobUrl = `${repositoryUrl}/blob/${REPOSITORY_DOCS_BRANCH}`
-
   return {
     github: repositoryUrl,
     docs: `${repositoryUrl}#readme`,
     docsZh: `${blobUrl}/README.zh-CN.md`,
-    cloudflare: {
-      zh: `${blobUrl}/docs/cloudflare-workers-deploy.zh-CN.md`,
-      en: `${blobUrl}/docs/cloudflare-workers-deploy.md`,
-    },
+    script: `${blobUrl}/README.zh-CN.md#一键安装`,
     docker: `${blobUrl}/README.zh-CN.md#快速部署`,
     license: `${blobUrl}/LICENSE`,
   }
