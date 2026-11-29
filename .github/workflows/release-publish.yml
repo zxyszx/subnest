@@ -93,6 +93,13 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      - name: Audit JavaScript dependencies
+        run: pnpm audit --audit-level high
+
+      - name: Check reachable Go vulnerabilities
+        working-directory: apps/docker-server
+        run: go run golang.org/x/vuln/cmd/govulncheck@latest ./...
+
       - name: Install Playwright Chromium
         run: pnpm exec playwright install --with-deps chromium
 

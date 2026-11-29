@@ -25,7 +25,7 @@ RUN pnpm --filter @renewlet/client build
 # Go嵌入式运行面按客户端构建生成预压缩资源。
 RUN pnpm --filter @renewlet/client build:docker-sidecars
 
-FROM --platform=$BUILDPLATFORM golang:1.26.6-alpine3.24 AS server-builder
+FROM --platform=$BUILDPLATFORM golang:1.26.11-alpine3.24 AS server-builder
 
 # Release workflow 和 Docker buildx 会注入这些元数据；页面内更新和版本弹窗都依赖 ldflags 中的值。
 ARG TARGETOS=linux
