@@ -52,8 +52,9 @@ export async function runCalendarFeedManagementJourney(
     await revokeFromCalendar.click();
     const calendarConfirmation = page.getByRole("alertdialog", { name: "撤销这个订阅链接？" });
     await expect(calendarConfirmation).toBeVisible();
-    // Radix 会把确认框背后的父 Dialog 移出无障碍树，但视觉 shell 必须保持挂载以便取消后恢复焦点。
-    await expect(calendarDialogShell).toBeVisible();
+    // 确认任务替换父窗口；父表单仍须挂载，取消后恢复内容和触发按钮焦点。
+    await expect(calendarDialogShell).toBeAttached();
+    if (options.mobile) await expect(calendarDialogShell).toBeHidden();
     await expect(calendarDialog).toHaveCount(0);
     await calendarConfirmation.getByRole("button", { name: "取消" }).click();
     await expect(calendarConfirmation).toBeHidden();
