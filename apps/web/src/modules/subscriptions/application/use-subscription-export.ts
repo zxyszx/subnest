@@ -1,4 +1,3 @@
-import { sharingService } from "@/services/sharing-service";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { CostSharingCurrencyConverter } from "@renewlet/shared/cost-sharing";
 import { toast } from "@/components/ui/sonner";
@@ -73,7 +72,7 @@ export function useSubscriptionExport(
         import("@/modules/import-export/domain/renewlet-export"),
         subscriptionService.exportAll(signal),
         loadExchangeRateSnapshotsForExport(signal),
-        sharingService.backup(includeSecrets, signal),
+        import("@/services/sharing-service").then(({ sharingService }) => sharingService.backup(includeSecrets, signal)),
       ]);
       await exportModule.exportRenewletBackup({
         subscriptions,

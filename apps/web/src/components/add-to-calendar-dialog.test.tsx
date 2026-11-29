@@ -2,10 +2,10 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { assertDateOnly } from "@/lib/time/date-only";
 import type { Subscription } from "@/types/subscription";
-import { AddToCalendarDialog } from "./add-to-calendar-dialog";
+import { AddToCalendarDialog, preloadAddToCalendarDialog } from "./add-to-calendar-dialog";
 
 type AppToast = (typeof import("@/components/ui/sonner"))["toast"];
 
@@ -193,6 +193,8 @@ function withoutRandomUUID(callback: () => void) {
     }
   }
 }
+
+beforeAll(async () => { await preloadAddToCalendarDialog(); });
 
 describe("AddToCalendarDialog", () => {
   beforeEach(() => {

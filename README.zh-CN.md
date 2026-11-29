@@ -1,6 +1,6 @@
 # SubNest
 
-> 当前分支准备的是 **v0.3.133-rc.2 候选版**，尚未提升为稳定版。安装此候选版请使用[候选版说明](docs/release-notes/v0.3.133-zh.md)中的固定版本附件与命令。
+> 当前分支准备的是 **v0.3.133-rc.3 候选版**，尚未提升为稳定版。安装此候选版请使用[候选版说明](docs/release-notes/v0.3.133-zh.md)中的固定版本附件与命令。
 
 <p align="center">
   <img src="./apps/web/public/logo.svg" alt="SubNest" width="320">
@@ -47,7 +47,7 @@ SubNest 是一个自托管的订阅与合租管理工具。它统一管理订阅
 
 两种方式都使用同一套Go/PocketBase/SQLite后端，前端嵌入程序，无需额外安装Node.js、MySQL或Redis。支持Linux amd64/arm64。Cloudflare Worker部署已移除；Turnstile验证码功能继续保留。
 
-### 当前候选版：v0.3.133-rc.2
+### 当前候选版：v0.3.133-rc.3
 
 此版本是第一批修复预览，不是稳定版。测试前备份已有数据；不要用 `latest` 来安装候选版。完整变更和已知限制见[候选版说明](docs/release-notes/v0.3.133-zh.md)。
 
@@ -57,9 +57,9 @@ SubNest 是一个自托管的订阅与合租管理工具。它统一管理订阅
 
 ```bash
 mkdir -p subnest && cd subnest
-curl -fL https://github.com/zxyszx/subnest/releases/download/v0.3.133-rc.2/renewlet-docker-v0.3.133-rc.2.zip -o subnest-docker.zip
+curl -fL https://github.com/zxyszx/subnest/releases/download/v0.3.133-rc.3/renewlet-docker-v0.3.133-rc.3.zip -o subnest-docker.zip
 unzip subnest-docker.zip
-cd renewlet-docker-v0.3.133-rc.2
+cd renewlet-docker-v0.3.133-rc.3
 bash docker-deploy.sh --start
 ```
 
@@ -89,10 +89,10 @@ docker compose up -d
 
 ```bash
 mkdir -p subnest && cd subnest
-curl -fsSL https://raw.githubusercontent.com/zxyszx/subnest/v0.3.133-rc.2/deploy/docker-deploy.sh -o docker-deploy.sh
-RENEWLET_RAW_BASE=https://raw.githubusercontent.com/zxyszx/subnest/v0.3.133-rc.2/deploy bash docker-deploy.sh
-sed -i.bak 's#^RENEWLET_IMAGE=.*#RENEWLET_IMAGE="ghcr.io/zxyszx/subnest:0.3.133-rc.2"#' .env
-RENEWLET_RAW_BASE=https://raw.githubusercontent.com/zxyszx/subnest/v0.3.133-rc.2/deploy bash docker-deploy.sh --start
+curl -fsSL https://raw.githubusercontent.com/zxyszx/subnest/v0.3.133-rc.3/deploy/docker-deploy.sh -o docker-deploy.sh
+RENEWLET_RAW_BASE=https://raw.githubusercontent.com/zxyszx/subnest/v0.3.133-rc.3/deploy bash docker-deploy.sh
+sed -i.bak 's#^RENEWLET_IMAGE=.*#RENEWLET_IMAGE="ghcr.io/zxyszx/subnest:0.3.133-rc.3"#' .env
+RENEWLET_RAW_BASE=https://raw.githubusercontent.com/zxyszx/subnest/v0.3.133-rc.3/deploy bash docker-deploy.sh --start
 ```
 
 上面的第一次运行只准备文件和密钥，固定候选镜像后第二次才启动。后续稳定版安装可使用main分支脚本，其默认通道为稳定版latest。
@@ -102,8 +102,8 @@ RENEWLET_RAW_BASE=https://raw.githubusercontent.com/zxyszx/subnest/v0.3.133-rc.2
 Debian/Ubuntu + systemd，以独立系统用户运行，支持amd64/arm64：
 
 ```bash
-curl -fsSL https://github.com/zxyszx/subnest/releases/download/v0.3.133-rc.2/install.sh -o subnest-install.sh
-sudo bash subnest-install.sh install 0.3.133-rc.2
+curl -fsSL https://github.com/zxyszx/subnest/releases/download/v0.3.133-rc.3/install.sh -o subnest-install.sh
+sudo bash subnest-install.sh install 0.3.133-rc.3
 sudo systemctl status subnest --no-pager
 ```
 
@@ -127,7 +127,7 @@ Docker在原安装目录执行：
 docker compose stop
 tar -czf "subnest-backup-$(date +%F-%H%M%S).tgz" .env docker-compose.yml data
 # 候选版使用明确版本，不要改成latest：
-sed -i.bak 's#^RENEWLET_IMAGE=.*#RENEWLET_IMAGE="ghcr.io/zxyszx/subnest:0.3.133-rc.2"#' .env
+sed -i.bak 's#^RENEWLET_IMAGE=.*#RENEWLET_IMAGE="ghcr.io/zxyszx/subnest:0.3.133-rc.3"#' .env
 docker compose pull
 docker compose up -d
 docker compose ps
@@ -140,7 +140,7 @@ docker compose ps
 ```bash
 sudo systemctl stop subnest
 sudo tar -czf "/root/subnest-backup-$(date +%F-%H%M%S).tgz" /etc/subnest /var/lib/subnest /opt/subnest
-sudo bash subnest-install.sh update 0.3.133-rc.2
+sudo bash subnest-install.sh update 0.3.133-rc.3
 sudo systemctl status subnest --no-pager
 ```
 

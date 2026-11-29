@@ -2,7 +2,7 @@
 
 SubNest 只有一套 Go/PocketBase/SQLite 后端，前端嵌入程序。可选 Docker Compose 或 Linux 二进制 + systemd。两种方式均支持同域反向代理，无需另装 Node.js、MySQL 或 Redis。
 
-当前首批发行版为 **v0.3.133-rc.2**。候选版请使用[README安装步骤](../README.zh-CN.md#安装方式)的固定版本附件，避免默认latest安装回旧稳定版；提升稳定版后再使用main脚本和latest通道。
+当前首批发行版为 **v0.3.133-rc.3**。候选版请使用[README安装步骤](../README.zh-CN.md#安装方式)的固定版本附件，避免默认latest安装回旧稳定版；提升稳定版后再使用main脚本和latest通道。
 
 ## Docker Compose
 
@@ -32,8 +32,8 @@ sudo apt-get install -y curl tar openssl ca-certificates coreutils util-linux
 ```
 
 ```bash
-curl -fsSL https://github.com/zxyszx/subnest/releases/download/v0.3.133-rc.2/install.sh -o subnest-install.sh
-sudo bash subnest-install.sh install 0.3.133-rc.2
+curl -fsSL https://github.com/zxyszx/subnest/releases/download/v0.3.133-rc.3/install.sh -o subnest-install.sh
+sudo bash subnest-install.sh install 0.3.133-rc.3
 ```
 
 安装器从本仓库GitHub Releases解析最新正式版，支持amd64、arm64，下载发行包与checksums.txt并校验SHA-256。程序含前端；程序位置 `/opt/subnest/current/renewlet`，配置 `/etc/subnest/subnest.env`，数据 `/var/lib/subnest`。
@@ -64,10 +64,10 @@ sudo journalctl -u subnest -n 100 --no-pager
 sudo systemctl stop subnest
 sudo tar -czf /root/subnest-backup-$(date +%F-%H%M%S).tgz /var/lib/subnest /etc/subnest
 sudo systemctl start subnest
-sudo bash subnest-install.sh update 0.3.133-rc.2
+sudo bash subnest-install.sh update 0.3.133-rc.3
 ```
 
-可在update后追加明确版本，例如 `update 0.3.133-rc.2`。重新安装与更新保留已有配置及密钥。启动检查失败时尝试恢复上一版程序；这不能回退已执行的数据库迁移，必要时从完整备份恢复。
+可在update后追加明确版本，例如 `update 0.3.133-rc.3`。重新安装与更新保留已有配置及密钥。启动检查失败时尝试恢复上一版程序；这不能回退已执行的数据库迁移，必要时从完整备份恢复。
 
 ```bash
 # 卸载systemd服务，保留程序、数据和配置
