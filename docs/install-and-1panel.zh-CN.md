@@ -74,7 +74,7 @@ sudo bash subnest-install.sh update 0.3.133-rc.3
 sudo bash subnest-install.sh uninstall
 ```
 
-候选版安装器及程序以本次GitHub Pre-release附件为准。已在独立Linux ARM64环境验证本地候选产物的systemd及Docker基础流程；该记录不等于正式GitHub下载链路或实际1Panel验收。
+候选版安装器及程序以本次 GitHub Pre-release 附件为准。RC3 已通过公开 GitHub 下载地址在独立 Debian ARM64 环境完成二进制安装、systemd 启动、更新与卸载保留数据验收；Compose ZIP 安装、重复运行保持配置和健康检查也已通过。amd64 包已下载并校验 SHA-256 与架构，尚未实机运行。实际 1Panel 验收仍未完成。
 
 ## 1Panel 设置
 

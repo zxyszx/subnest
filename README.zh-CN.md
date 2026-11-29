@@ -53,7 +53,14 @@ SubNest 是一个自托管的订阅与合租管理工具。它统一管理订阅
 
 ### Docker Compose安装（推荐）
 
-先确认 `docker --version`、`docker compose version` 可用。以下命令用于**新建空目录**，不要覆盖已有 `.env`：
+先确认 `docker --version`、`docker compose version` 可用，并准备 `curl`、`unzip`、`openssl` 和 CA 证书。精简 Debian/Ubuntu 可先执行：
+
+```bash
+sudo apt-get update
+sudo apt-get install -y curl unzip openssl ca-certificates
+```
+
+以下命令用于**新建空目录**，不要覆盖已有 `.env`：
 
 ```bash
 mkdir -p subnest && cd subnest
