@@ -67,9 +67,11 @@ test("family 2FA matches accounts, wraps long emails and shows general and seat 
     expect(generatedLinks.every((link) => link.expiresAt === null)).toBe(true);
     await page.goto("/sharing");
     const sharingRow = page.getByTestId("sharing-mobile-account").filter({ hasText: account });
-    await expect(sharingRow.getByText("1/2", { exact: true })).toBeVisible();
-    await expect(sharingRow.getByText("空闲 1 位", { exact: true })).toBeVisible();
+    await expect(sharingRow.getByText("2/2", { exact: true })).toBeVisible();
+    await expect(sharingRow.getByText("空闲 1 位", { exact: true })).toHaveCount(0);
     await page.getByRole("button", { name: "有空位", exact: true }).click();
+    await expect(sharingRow).toBeHidden();
+    await page.getByRole("button", { name: "全部状态", exact: true }).click();
     await expect(sharingRow).toBeVisible();
     const publicLink = generatedLinks.find((link) => !link.seatId)!;
     await page.goto(publicLink.path);

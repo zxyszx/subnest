@@ -40,7 +40,7 @@ async function expectSameDOMNode(
   expect(await before.evaluate((node, currentNode) => node === currentNode, after), label).toBe(true);
 }
 
-test("desktop compact toolbar keeps platform, search, and sorting in one row", async ({ page }) => {
+test("desktop toolbar keeps search and sorting aligned above platform filters", async ({ page }) => {
   await page.goto("/subscriptions");
   await expect(page.getByRole("heading", { name: "订阅列表" })).toBeVisible();
 
@@ -58,8 +58,8 @@ test("desktop compact toolbar keeps platform, search, and sorting in one row", a
   if (await platformFilter.isVisible().catch(() => false)) {
     const platformBox = await platformFilter.boundingBox();
     expect(platformBox).not.toBeNull();
-    expect(Math.abs((platformBox?.y ?? 0) - (searchBox?.y ?? 0))).toBeLessThan(16);
-    expect((searchBox?.x ?? 0)).toBeGreaterThan((platformBox?.x ?? 0));
+    expect(platformBox!.y).toBeGreaterThanOrEqual(searchBox!.y + searchBox!.height);
+    expect(Math.abs(platformBox!.x - searchBox!.x)).toBeLessThan(16);
   }
 
   await sort.click();

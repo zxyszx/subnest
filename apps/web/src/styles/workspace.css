@@ -169,7 +169,7 @@
 [data-modal-overlay][data-modal-front] { z-index: 90; }
 [data-modal-content][data-modal-front] { z-index: 91; }
 
-[data-task-picker] {
+[data-task-picker]:not(.media-candidate-popover) {
   max-height: min(24rem, var(--radix-popover-content-available-height, var(--radix-select-content-available-height, var(--radix-dropdown-menu-content-available-height, 24rem))));
 }
 

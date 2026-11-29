@@ -26,6 +26,8 @@ test("navigation progress waits for main data without moving the header", async 
   };
   await page.route(matchesCollection, holdCollection);
   try {
+    const mobileMenu = page.getByTestId("app-header-mobile-menu");
+    if (await mobileMenu.isVisible()) await mobileMenu.click();
     const link = page.locator('header a[href="/subscriptions"]:visible');
     await link.click();
     await expect(page.getByTestId("subscriptions-skeleton-list")).toBeVisible();
