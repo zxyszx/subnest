@@ -59,13 +59,6 @@ describe("useSettingsFormController", () => {
     expect(mocks.toast.error).not.toHaveBeenCalled();
   });
 
-  it("does not expose the PocketBase admin entry in Cloudflare runtime", () => {
-    mocks.isCloudflareRuntime = true;
-
-    const { result } = renderSettingsFormController();
-
-    expect(result.current.canAccessPocketBaseAdmin).toBe(false);
-  });
 
   it("does not expose user management capability for banned admins", () => {
     mocks.accountIdentity = { email: "admin@example.com", role: "admin", banned: true };

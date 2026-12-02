@@ -100,7 +100,6 @@ export default defineConfig({
       env: {
         ...proxyEnv,
         VITE_DEV_PROXY_TARGET: e2eServerURL,
-        ...(performanceMode || previousDist ? { VITE_RENEWLET_RUNTIME: "docker" } : {}),
       },
       url: e2eClientURL,
       reuseExistingServer: false,
@@ -131,7 +130,6 @@ export default defineConfig({
     {
       name: performanceMode ? "performance-desktop" : "desktop",
       dependencies: [performanceMode ? "performance-seed" : "setup"],
-      testIgnore: ["**/cloudflare-check/**"],
       repeatEach: performanceMode && !profilingMode ? performanceSampleCount : 1,
       testMatch: previousDist ? ["**/version-upgrade.spec.ts"] : performanceMode ? ["**/performance.spec.ts"] : [
         "**/calendar-feed-management.spec.ts",
@@ -142,6 +140,8 @@ export default defineConfig({
         "**/release-smoke.spec.ts",
         "**/mobile-dashboard-workspace.spec.ts",
         "**/sharing-totp.spec.ts",
+        "**/sharing-ledger.spec.ts",
+        "**/sharing-backup.spec.ts",
         "**/route-progress.spec.ts",
         "**/report-exchange-rates.spec.ts",
       ],
@@ -153,9 +153,9 @@ export default defineConfig({
     {
       name: performanceMode ? "performance-mobile" : "mobile",
       dependencies: [performanceMode ? "performance-seed" : "setup"],
-      testIgnore: ["**/cloudflare-check/**"],
       repeatEach: performanceMode && !profilingMode ? performanceSampleCount : 1,
-      testMatch: previousDist ? ["**/version-upgrade.spec.ts"] : performanceMode ? ["**/performance.spec.ts"] : ["**/mobile-*.spec.ts", "**/route-progress.spec.ts", "**/report-exchange-rates.spec.ts"],
+      testMatch: previousDist ? ["**/version-upgrade.spec.ts"] : performanceMode ? ["**/performance.spec.ts"] : ["**/mobile-*.spec.ts", "**/sharing-ledger.spec.ts",
+        "**/sharing-backup.spec.ts", "**/route-progress.spec.ts", "**/report-exchange-rates.spec.ts"],
       use: {
         ...devices["Pixel 5"],
         storageState: adminStorageState,

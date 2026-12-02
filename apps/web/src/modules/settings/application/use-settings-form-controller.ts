@@ -44,7 +44,6 @@ import { normalizePaymentMethods, type ConfigItem, type CustomConfig } from "@/t
 import type { CustomThemeColor, ThemeMode, ThemeVariant } from "@/types/theme";
 import { parseMoneyInput } from "@/lib/subscription-form";
 import { normalizeCustomConfig } from "@/modules/custom-config/domain/normalize-custom-config";
-import { isCloudflareRuntime } from "@/services/runtime";
 import { enforceCurrencyConfigPolicy } from "../domain/currency-config-policy";
 import { useAccountIdentity } from "./use-account-email";
 import { useNotificationTest } from "./use-notification-test";
@@ -550,7 +549,7 @@ export function useSettingsFormController(): SettingsFormController {
     effectiveThemeMode,
     accountEmail,
     canManageUsers,
-    canAccessPocketBaseAdmin: canManageUsers && !isCloudflareRuntime,
+    canAccessPocketBaseAdmin: canManageUsers,
     customConfig,
     subscriptionFacets,
     categoryUsageCount,

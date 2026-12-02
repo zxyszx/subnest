@@ -16,6 +16,7 @@ import (
 )
 
 type sharedInboxLinkRequest struct {
+	ReplaceLinkID string   `json:"replaceLinkId"`
 	SeatID        string   `json:"seatId"`
 	MailboxID     string   `json:"mailboxId"`
 	FolderIDs     []string `json:"folderIds"`
@@ -49,6 +50,7 @@ func handleSharedInboxLinks(app core.App, e *core.RequestEvent) error {
 	links := make([]sharedInboxLinkResponse, 0, len(records))
 	syncedMailboxes := map[string]bool{}
 	for _, record := range records {
+
 		link, err := sharedInboxLinkFromRecord(app, e.Request, record)
 		if err != nil {
 			return e.InternalServerError("shared inbox link decryption failed", err)
@@ -110,7 +112,14 @@ func handleSharedInboxLinkCreate(app core.App, e *core.RequestEvent) error {
 			return e.BadRequestError("车位不存在、未启用合租或邮箱不匹配", nil)
 		}
 	}
-	if existing, _ := app.FindFirstRecordByFilter("shared_inbox_links", "user = {:user} && mailboxId = {:mailbox} && seatId = {:seat} && status = 'active'", map[string]any{"user": e.Auth.Id, "mailbox": body.MailboxID, "seat": body.SeatID}); existing != nil {
+	var replacement *core.Record
+	if body.ReplaceLinkID != "" {
+		replacement, err = app.FindRecordById("shared_inbox_links", body.ReplaceLinkID)
+		if err != nil || replacement.GetString("user") != e.Auth.Id || replacement.GetString("status") != "active" || replacement.GetString("mailboxId") != body.MailboxID || replacement.GetString("seatId") != body.SeatID {
+			return e.BadRequestError("待重置链接已变更，请刷新后重试", nil)
+		}
+	}
+	if existing, _ := app.FindFirstRecordByFilter("shared_inbox_links", "user = {:user} && mailboxId = {:mailbox} && (seatId = {:seat} || (seatId = null && {:seat} = '')) && status = 'active'", map[string]any{"user": e.Auth.Id, "mailbox": body.MailboxID, "seat": body.SeatID}); existing != nil && (replacement == nil || existing.Id != replacement.Id) {
 		return apiErrorJSON(e, http.StatusConflict, "SHARE_ALREADY_ACTIVE", "该邮箱已开启分享，请先管理现有链接", nil)
 	}
 
@@ -143,6 +152,10 @@ func handleSharedInboxLinkCreate(app core.App, e *core.RequestEvent) error {
 				return fmt.Errorf("seat changed during link creation")
 			}
 		}
+		if err := replaceSharedInboxLink(txApp, e.Auth.Id, body); err != nil {
+			return err
+		}
+
 		collection, err := txApp.FindCollectionByNameOrId("shared_inbox_links")
 		if err != nil {
 			return err
@@ -172,6 +185,13 @@ func handleSharedInboxLinkCreate(app core.App, e *core.RequestEvent) error {
 	}); err != nil {
 		_, _ = requestNewSzxcn(app, e.Auth.Id, http.MethodDelete, "/api/open/v1/subnest/grants/"+url.PathEscape(grant.ID), nil)
 		return e.InternalServerError("save shared inbox link failed", err)
+	}
+	if replacement != nil {
+		// Local authorization already rejects the old URL. Upstream grant cleanup
+		// must not turn a committed successful reset into a misleading failure.
+		if _, cleanupErr := requestNewSzxcn(app, e.Auth.Id, http.MethodDelete, "/api/open/v1/subnest/grants/"+url.PathEscape(replacement.GetString("grantId")), nil); cleanupErr != nil {
+			app.Logger().Warn("shared inbox old grant cleanup failed", "linkId", replacement.Id)
+		}
 	}
 	link, err := sharedInboxLinkFromRecord(app, e.Request, record)
 	if err != nil {
@@ -502,4 +522,25 @@ func requestNewSzxcnRaw(app core.App, userID, method, path string, payload any) 
 		return nil, "", fmt.Errorf("upstream status %d", response.StatusCode)
 	}
 	return raw, response.Header.Get("Content-Type"), nil
+}
+
+// Called in the transaction that saves the new URL. A failed save rolls back
+// revocation too; concurrent resets cannot replace an already superseded URL.
+func replaceSharedInboxLink(app core.App, userID string, body sharedInboxLinkRequest) error {
+	if body.ReplaceLinkID != "" {
+		active, err := app.FindRecordById("shared_inbox_links", body.ReplaceLinkID)
+		if err != nil || active.GetString("user") != userID || active.GetString("status") != "active" || active.GetString("mailboxId") != body.MailboxID || active.GetString("seatId") != body.SeatID {
+			return errors.New("link changed during reset")
+		}
+		active.Set("status", "revoked")
+		return app.Save(active)
+	}
+	active, err := app.FindFirstRecordByFilter("shared_inbox_links", "user = {:user} && mailboxId = {:mailbox} && seatId = {:seat} && status = 'active'", map[string]any{"user": userID, "mailbox": body.MailboxID, "seat": body.SeatID})
+	if err != nil && !errors.Is(err, sql.ErrNoRows) {
+		return err
+	}
+	if active != nil {
+		return errors.New("link created concurrently")
+	}
+	return nil
 }

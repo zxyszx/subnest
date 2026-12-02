@@ -1,8 +1,9 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { getSeatExpiryUrgency, SharingAccountDetailDialog } from "@/components/sharing-account-detail-dialog";
+import { ApiError } from "@/lib/api-client";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import type { SharingAccount, SharingAccountDetail, SharingSeat, SharingSeatUpdate } from "@renewlet/shared/schemas/sharing";
 
@@ -11,6 +12,7 @@ const mocks = vi.hoisted(() => ({
   password: vi.fn(),
   updateSeat: vi.fn<(payload: { seatId: string; input: SharingSeatUpdate }) => Promise<void>>(),
   moveSeat: vi.fn(),
+  refetch: vi.fn(),
   seats: [] as SharingSeat[],
   accounts: [] as SharingAccount[],
   details: new Map<string, SharingAccountDetail>(),
@@ -57,9 +59,10 @@ vi.mock("@/hooks/use-sharing", () => ({
     },
     isPending: false,
     isError: false,
+    refetch: mocks.refetch,
   }),
   useSharingAccounts: () => ({ data: { accounts: mocks.accounts, total: mocks.accounts.length }, isPending: false }),
-  useSharingAccountDetails: (ids: string[]) => ids.map((id) => ({ data: mocks.details.get(id), isPending: false, isError: false })),
+  useSharingAccountDetails: (ids: string[]) => ids.map((id) => ({ data: mocks.details.get(id), isPending: false, isError: false, refetch: mocks.refetch })),
   useMoveSharingSeat: () => ({ mutateAsync: mocks.moveSeat, isPending: false }),
   useUpdateSharingSeat: () => ({ mutateAsync: mocks.updateSeat, isPending: false }),
 }));
@@ -109,10 +112,26 @@ describe("SharingAccountDetailDialog account credentials", () => {
     mocks.password.mockReset().mockResolvedValue("secret-17");
     mocks.updateSeat.mockReset().mockResolvedValue(undefined);
     mocks.moveSeat.mockReset().mockResolvedValue(undefined);
+    mocks.refetch.mockReset().mockResolvedValue({ isError: false });
     mocks.seats = [];
     mocks.accounts = [account];
     mocks.details = new Map();
     mocks.outstandingAmount = "0.00";
+  });
+
+  it("switches between family sharing and verification links in the same dialog and resets on reopen", async () => {
+    const user = userEvent.setup();
+    const props = { account: { ...account, familySharingEnabled: false }, mode: "seats" as const, open: true, onOpenChange: vi.fn() };
+    const view = render(<SharingAccountDetailDialog {...props} />);
+    expect(screen.getByRole("tab", { name: "subscription.familySharing.title" })).toHaveAttribute("aria-selected", "true");
+    await user.click(screen.getByRole("tab", { name: "sharing.verificationLinks" }));
+    expect(screen.getAllByRole("dialog")).toHaveLength(1);
+    expect(screen.getByText("sharing.configureGenericMailbox")).toBeVisible();
+    await user.click(screen.getByRole("tab", { name: "subscription.familySharing.title" }));
+    expect(screen.queryByText("sharing.configureGenericMailbox")).not.toBeInTheDocument();
+    view.rerender(<SharingAccountDetailDialog {...props} open={false} />);
+    view.rerender(<SharingAccountDetailDialog {...props} />);
+    expect(screen.getByRole("tab", { name: "subscription.familySharing.title" })).toHaveAttribute("aria-selected", "true");
   });
 
   it("includes historical outstanding balances even when current seat bills are paid", async () => {
@@ -126,6 +145,18 @@ describe("SharingAccountDetailDialog account credentials", () => {
     render(<SharingAccountDetailDialog account={account} mode="seats" open onOpenChange={vi.fn()} />);
     await userEvent.setup().click(screen.getByRole("tab", { name: "sharing.accountSummary" }));
     expect(screen.getByText("sharing.outstandingAmount").parentElement).toHaveTextContent("45.00 CNY");
+  });
+
+  it.each(["partial", "waived", "void"] as const)("shows the actual %s bill state in both seat layouts", (status) => {
+    mocks.seats = [{
+      id: "historical-state", seatNumber: 1, memberName: "Member", contact: null, contactType: null,
+      monthlyPrice: "15", currency: "CNY", billingMonths: 1, startDate: "2026-10-16",
+      expiresAt: "2026-11-16", status: "active", notes: null,
+      currentReceivable: { id: "historical-bill", periodStart: "2026-10-16", periodEnd: "2026-11-16", dueDate: "2026-10-16", amount: "15", paidAmount: "5", currency: "CNY", status, paidAt: null },
+    }];
+    render(<SharingAccountDetailDialog account={account} mode="seats" open onOpenChange={vi.fn()} />);
+    const key = { partial: "sharing.ledgerPartial", waived: "sharing.ledgerWaived", void: "sharing.ledgerVoided" }[status];
+    expect(screen.getAllByText(key)).toHaveLength(2);
   });
 
   it("copies account, password and link independently and supports copying all", async () => {
@@ -294,7 +325,7 @@ describe("SharingAccountDetailDialog account credentials", () => {
     const dialog = screen.getByRole("dialog", { name: "sharing.manageMembers" });
     expect(dialog).toHaveClass("workspace-detail-panel", "max-w-5xl");
     expect(dialog).not.toHaveClass("h-[calc(100dvh-1rem)]");
-    expect(screen.getByRole("table").parentElement).toHaveClass("max-h-[min(24rem,45vh)]");
+    expect(screen.getByRole("table").parentElement).toHaveClass("overflow-x-auto", "lg:block");
   });
 
   it("warns about expired disabled seats and keeps renewal directly available", () => {
@@ -437,6 +468,32 @@ describe("SharingAccountDetailDialog account credentials", () => {
     await user.click(screen.getByRole("combobox", { name: "sharing.targetSeat" }));
     expect(screen.getByText("sharing.seatNumber 3 · Bob")).toBeInTheDocument();
   });
+  it("freezes both selected versions and requires refresh after a stale move", async () => {
+    const user = userEvent.setup();
+    const source: SharingSeat = { id: "source", version: "a".repeat(64), seatNumber: 1, memberName: "Alice", contact: null, contactType: null, monthlyPrice: "15", currency: "CNY", billingMonths: 1, startDate: "2099-01-01", expiresAt: "2099-02-01", status: "active", notes: null, currentReceivable: null };
+    const target: SharingSeat = { ...source, id: "target", version: "b".repeat(64), seatNumber: 2, memberName: "Bob" };
+    mocks.seats = [source, target];
+    mocks.details.set(account.id, { account, seats: [source, target], totals: { monthlyRevenue: "30", contractedRevenue: "0", collectedRevenue: "0", outstandingAmount: "0", monthlyProfit: 0 } });
+    mocks.moveSeat.mockRejectedValueOnce(new ApiError("changed", 409, undefined, "SHARING_SEAT_CONFLICT"));
+    const view = render(<TooltipProvider><SharingAccountDetailDialog account={account} mode="seats" open onOpenChange={vi.fn()} /></TooltipProvider>);
+    await user.click(screen.getAllByRole("button", { name: "sharing.moveSeat" })[0]!);
+    await user.click(screen.getByRole("combobox", { name: "sharing.targetAccount" }));
+    await user.click(screen.getByRole("option", { name: "Netflix #17 · netflix17@newszxcn.com" }));
+    await user.click(screen.getByRole("combobox", { name: "sharing.targetSeat" }));
+    await user.click(screen.getByRole("option", { name: "sharing.seatNumber 2 · Bob" }));
+    // A background refresh must not silently approve a different target state.
+    target.version = "c".repeat(64);
+    view.rerender(<TooltipProvider><SharingAccountDetailDialog account={account} mode="seats" open onOpenChange={vi.fn()} /></TooltipProvider>);
+    await user.click(screen.getByRole("button", { name: "sharing.confirmMoveSeat" }));
+    await waitFor(() => expect(mocks.moveSeat).toHaveBeenCalledWith({ seatId: "source", input: { targetSeatId: "target", expectedSourceVersion: "a".repeat(64), expectedTargetVersion: "b".repeat(64) } }));
+    const alert = await screen.findByRole("alert");
+    expect(within(alert).getByText("sharing.moveConflict")).toBeVisible();
+    expect(screen.getByRole("button", { name: "sharing.confirmMoveSeat" })).toBeDisabled();
+    await user.click(within(alert).getByRole("button", { name: "sharing.moveRefresh" }));
+    await waitFor(() => expect(mocks.refetch).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "sharing.samePlatformMoveSeat" })).not.toBeInTheDocument());
+  });
+
 });
 
 describe("getSeatExpiryUrgency", () => {

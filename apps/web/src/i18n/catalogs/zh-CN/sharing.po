@@ -946,7 +946,7 @@ msgstr "登录账号"
 #. js-lingui-explicit-id
 #: src/i18n/descriptors/sharing.ts:188
 msgid "sharing.moveSeatHint"
-msgstr "目标为空闲车位时直接迁移；目标已有车友时双方互换。未完成待收款随车友移动，已完成历史记录保留在原车位。"
+msgstr "目标为空闲车位时迁移成员，已有成员时双方互换。成员任期与当前收款状态保持；历史账单和金额仍归原账号，可在新位置的历史账单中查看。"
 
 #. js-lingui-explicit-id
 #: src/i18n/descriptors/sharing.ts:179
@@ -1386,3 +1386,162 @@ msgstr "验证码链接"
 #: src/i18n/descriptors/sharing.ts:43
 msgid "sharing.totpDefault"
 msgstr "默认链接"
+
+
+#. js-lingui-explicit-id
+msgid "sharing.addMember"
+msgstr "添加成员"
+
+#. js-lingui-explicit-id
+msgid "sharing.editMember"
+msgstr "编辑成员"
+
+
+#. js-lingui-explicit-id
+msgid "sharing.ledgerTitle"
+msgstr "历史账单与收款"
+
+#. js-lingui-explicit-id
+msgid "sharing.ledgerReceive"
+msgstr "登记收款"
+
+#. js-lingui-explicit-id
+msgid "sharing.ledgerRefund"
+msgstr "登记退款"
+
+#. js-lingui-explicit-id
+msgid "sharing.ledgerFee"
+msgstr "增加应收费用"
+
+#. js-lingui-explicit-id
+msgid "sharing.ledgerVoid"
+msgstr "作废账单"
+
+#. js-lingui-explicit-id
+msgid "sharing.ledgerOpening"
+msgstr "建立时实收余额"
+
+#. js-lingui-explicit-id
+msgid "sharing.ledgerPartial"
+msgstr "部分已收"
+
+#. js-lingui-explicit-id
+msgid "sharing.ledgerWaived"
+msgstr "已减免"
+
+#. js-lingui-explicit-id
+msgid "sharing.ledgerVoided"
+msgstr "已作废"
+
+#. js-lingui-explicit-id
+msgid "sharing.ledgerSaved"
+msgstr "账务操作已保存"
+
+#. js-lingui-explicit-id
+msgid "sharing.ledgerFailed"
+msgstr "操作失败，请核对账单后重试"
+
+#. js-lingui-explicit-id
+msgid "sharing.ledgerValidation"
+msgstr "请填写有效金额和至少两个字的操作原因"
+
+#. js-lingui-explicit-id
+msgid "sharing.ledgerAction"
+msgstr "处理此账单"
+
+#. js-lingui-explicit-id
+msgid "sharing.ledgerVoidHelp"
+msgstr "作废仅适用于没有收款、退款或费用记录的账单。它不会生成收入，请核对后填写原因。"
+
+#. js-lingui-explicit-id
+msgid "sharing.ledgerReplacement"
+msgstr "替代账单 ID（可选）"
+
+#. js-lingui-explicit-id
+msgid "sharing.ledgerReplacementHelp"
+msgstr "用于重复账单纠正，必须是相同账号、车位和币种的有效账单。可从账单列表复制 ID。"
+
+#. js-lingui-explicit-id
+msgid "sharing.ledgerReason"
+msgstr "操作原因或凭据备注"
+
+#. js-lingui-explicit-id
+msgid "sharing.ledgerReasonHelp"
+msgstr "保存后保留记录。不要填写密码或完整银行卡信息。"
+
+#. js-lingui-explicit-id
+msgid "sharing.ledgerRefundHelp"
+msgstr "退款表示退回已收资金，因此待收余额会相应增加。退费免单与重复账单作废不是同一种操作。"
+
+#. js-lingui-explicit-id
+msgid "sharing.ledgerConfirm"
+msgstr "确认登记"
+
+#. js-lingui-explicit-id
+msgid "sharing.ledgerHelp"
+msgstr "按账期逐笔核对。日期重叠不会自动清欠；到账以实际付款凭据为准。"
+
+#. js-lingui-explicit-id
+msgid "sharing.ledgerLoadFailed"
+msgstr "账单读取失败，请重试"
+
+#. js-lingui-explicit-id
+msgid "sharing.ledgerEmpty"
+msgstr "暂无历史账单"
+
+#. js-lingui-explicit-id
+msgid "sharing.ledgerHistory"
+msgstr "查看操作记录"
+
+#. js-lingui-explicit-id
+msgid "sharing.ledgerLegacy"
+msgstr "这是一笔历史余额，未补造原始收款明细；请结合原始凭据核对。"
+
+#. js-lingui-explicit-id
+msgid "sharing.ledgerPrevious"
+msgstr "上一页"
+
+#. js-lingui-explicit-id
+msgid "sharing.ledgerNext"
+msgstr "下一页"
+
+#. js-lingui-explicit-id
+msgid "sharing.ledgerScope"
+msgstr "合同与实收为累计账单口径；实收扣除退款，已作废账单不计合同。"
+
+
+#. js-lingui-explicit-id
+msgid "sharing.ledgerEditHint"
+msgstr "已有账单的金额和账期不随成员资料改写。收款、退款和作废请到历史账单处理；新增账期请使用续费。"
+
+#. js-lingui-explicit-id
+msgid "sharing.ledgerBillId"
+msgstr "账单 ID"
+
+#. js-lingui-explicit-id
+msgid "sharing.ledgerOverdue"
+msgstr "逾期待收"
+
+#. js-lingui-explicit-id
+msgid "sharing.ledgerRestored"
+msgstr "从备份恢复"
+
+#. js-lingui-explicit-id
+msgid "sharing.ledgerLegacyMember"
+msgstr "历史成员（未记录姓名）"
+
+#. js-lingui-explicit-id
+msgid "sharing.ledgerOriginalAccount"
+msgstr "原账号账单 · {id}（金额仍计入原账号）"
+
+#. js-lingui-explicit-id
+msgid "sharing.ledgerOtherAccount"
+msgstr "原账号"
+
+#. js-lingui-explicit-id
+msgid "sharing.moveConflict"
+msgstr "双方车位资料已变化，请刷新并重新核对成员后再选择换位。"
+
+#. js-lingui-explicit-id
+msgid "sharing.moveRefresh"
+msgstr "刷新并重新选择"

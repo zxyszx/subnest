@@ -24,12 +24,10 @@ interface SystemUpdateDialogProps {
 }
 
 const deploymentLabelKeys: Record<SystemDeployment, MessageKey> = {
-  cloudflare: "system.runtime.cloudflare",
   docker: "system.runtime.docker",
   source: "system.runtime.source",
 };
 
-const CLOUDFLARE_DEPLOY_GUIDE_URL = "https://github.com/zxyszx/subnest/blob/main/docs/cloudflare-workers-deploy.md";
 const GITHUB_COMMIT_URL_PREFIX = "https://github.com/zxyszx/subnest/commit/";
 const GITHUB_SHA_PATTERN = /^[0-9a-f]{7,40}$/i;
 
@@ -43,7 +41,7 @@ export const systemRestartBrowser = {
  * 系统更新弹窗。
  *
  * 状态链：检查 Release -> 下载替换二进制 -> needsRestart -> 显式重启 -> 轮询 health -> 刷新页面。
- * Cloudflare/source 运行面只展示版本信息和不支持原因，不提供执行入口。
+ * 源码运行面只展示版本信息和不支持原因，不提供执行入口。
  * 前端只消费 deployment/updateMode/updateSupported，不能再从 buildType 反推部署能力。
  */
 export function SystemUpdateDialog({
@@ -94,7 +92,6 @@ export function SystemUpdateDialog({
   const selectedErrorDetails = visibleRequestError ? requestErrorDetails : operationErrorDetails;
   const availableErrorDetails = visibleUpdateError ? selectedErrorDetails : null;
   const commitLink = version ? commitUrl(version.build.commit) : null;
-  const isDeployOnlyUpdate = version?.hasUpdate && version.updateMode === "cloudflare-deploy";
 
   const resetUpdateState = useCallback(() => {
     setUpdateError("");
@@ -220,7 +217,6 @@ export function SystemUpdateDialog({
               ) : !version.checkSucceeded ? (
                 <div className="space-y-3">
                   <StatePanel icon={<AlertCircle className="h-4 w-4" />} tone="warning" title={t("system.checkDeferredTitle")} description={version.warning ?? t("system.checkDeferredDescription")} />
-                  {version.deployment === "cloudflare" ? <SystemLinks version={version} commitLink={commitLink} /> : null}
                 </div>
               ) : (version.hasUpdate || isUpdating) && version.updateSupported ? (
                 <div className="space-y-3">
@@ -229,16 +225,6 @@ export function SystemUpdateDialog({
                     {isUpdating ? <RefreshCw className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
                     {isUpdating ? t("system.updating") : t("system.updateNow")}
                   </Button>
-                </div>
-              ) : isDeployOnlyUpdate ? (
-                <div className="space-y-3">
-                  <StatePanel icon={<Download className="h-4 w-4" />} tone="warning" title={t("system.updateAvailableTitle")} description={t("system.deployUpdateAvailableDescription", { version: version.latestVersion })} />
-                  <SystemLinks version={version} commitLink={commitLink} showDeployGuide />
-                </div>
-              ) : version.deployment === "cloudflare" ? (
-                <div className="space-y-3">
-                  <StatePanel icon={<Check className="h-4 w-4" />} tone="success" title={t("system.noUpdateTitle")} />
-                  <SystemLinks version={version} commitLink={commitLink} />
                 </div>
               ) : !version.updateSupported ? (
                 <div className="space-y-3">
@@ -360,13 +346,12 @@ function InfoRow({ label, value }: { label: string; value: string }) {
   );
 }
 
-function SystemLinks({ version, commitLink, showDeployGuide = false }: { version: SystemVersionResponse; commitLink: string | null; showDeployGuide?: boolean }) {
+function SystemLinks({ version, commitLink }: { version: SystemVersionResponse; commitLink: string | null }) {
   const { t } = useI18n();
-  const hasLinks = showDeployGuide || Boolean(version.releaseInfo?.htmlUrl) || Boolean(commitLink);
+  const hasLinks = Boolean(version.releaseInfo?.htmlUrl) || Boolean(commitLink);
   if (!hasLinks) return null;
   return (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-md border border-border bg-background/40 px-3 py-2">
-      {showDeployGuide ? <ReleaseLink href={CLOUDFLARE_DEPLOY_GUIDE_URL} label={t("system.cloudflareDeployGuide")} /> : null}
       {version.releaseInfo?.htmlUrl ? <ReleaseLink href={version.releaseInfo.htmlUrl} label={t("system.releaseLink")} /> : null}
       {!version.releaseInfo?.htmlUrl && commitLink ? <ReleaseLink href={commitLink} label={t("system.commitLink")} /> : null}
     </div>

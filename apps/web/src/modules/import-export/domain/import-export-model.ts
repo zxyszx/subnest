@@ -223,7 +223,7 @@ export function subscriptionToExportRow(subscription: Subscription): RenewletExp
     ...(subscription.costSharing ? { costSharing: subscription.costSharing } : {}),
     // Ordinary backups intentionally exclude login credentials.
     familySharing: null,
-    extra: subscription.extra,
+    extra: subscription.extra["familyVerification"] ? { ...subscription.extra, familyVerification: { mode: "none" } } : subscription.extra,
   };
 
   if (subscription.billingCycle === "custom") {

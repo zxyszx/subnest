@@ -113,12 +113,12 @@ test('renders the Renewlet homepage and opens deployment dialog from both entry 
   const footer = page.locator('[data-section="footer"]')
   await expect(footer.getByRole('link', { name: /^GitHub$/i })).toBeVisible()
   await expect(footer.getByRole('link', { name: /^Docker$/i })).toBeVisible()
-  await expect(footer.getByRole('link', { name: /^Cloudflare$/i })).toHaveAttribute(
+  await expect(footer.getByRole('link', { name: /^Install$/i })).toHaveAttribute(
     'href',
-    /docs\/cloudflare-workers-deploy\.zh-CN\.md/,
+    /README\.zh-CN\.md#(?:一键安装|%E4%B8%80%E9%94%AE%E5%AE%89%E8%A3%85)/,
   )
   await expect(footer.getByRole('link', { name: /^License$/i })).toBeVisible()
-  for (const linkName of [/^GitHub$/i, /^Docker$/i, /^Cloudflare$/i, /^License$/i]) {
+  for (const linkName of [/^GitHub$/i, /^Docker$/i, /^Install$/i, /^License$/i]) {
     await expectExternalLink(footer.getByRole('link', { name: linkName }))
   }
   await expect(footer.getByRole('link', { name: /中文 README|英文 README|MIT License/i })).toHaveCount(0)
@@ -137,9 +137,9 @@ test('renders the Renewlet homepage and opens deployment dialog from both entry 
   await page.getByRole('button', { name: /选择部署方式/i }).click()
   await expect(page.getByRole('heading', { name: /选择 Renewlet 部署方式/i })).toBeVisible()
   await expect(page.getByRole('link', { name: /Docker 单容器/i })).toBeVisible()
-  await expect(page.getByRole('link', { name: /Cloudflare Workers/i })).toHaveAttribute(
+  await expect(page.getByRole('link', { name: /一键安装脚本/i })).toHaveAttribute(
     'href',
-    /docs\/cloudflare-workers-deploy\.zh-CN\.md/,
+    /README\.zh-CN\.md#(?:一键安装|%E4%B8%80%E9%94%AE%E5%AE%89%E8%A3%85)/,
   )
   await expect(page.getByRole('link', { name: /源码仓库/i })).toHaveCount(0)
   await expect(page.getByRole('link', { name: /官网静态部署/i })).toHaveCount(0)

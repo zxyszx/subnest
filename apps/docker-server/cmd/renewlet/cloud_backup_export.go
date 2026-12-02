@@ -56,7 +56,7 @@ func buildCloudBackupExportZip(app core.App, user *core.Record) (cloudBackupSnap
 			{Name: "manifest.json", Value: bundle.Manifest},
 		},
 		MaxAssetBytes:   maxImageBytes,
-		MaxArchiveBytes: cloudBackupSnapshotMaxBytes,
+		MaxArchiveBytes: maxImportJSONBodyBytes,
 	})
 	if err != nil {
 		cleanup()
@@ -149,12 +149,22 @@ func buildCloudBackupExportBundle(app core.App, user *core.Record, exportedAt ti
 	if err != nil {
 		return cloudBackupExportBundle{}, err
 	}
+	if len(rows) > 1000 {
+		return cloudBackupExportBundle{}, errors.New("BACKUP_RESTORE_LIMIT_EXCEEDED: use a database backup for more than 1000 subscriptions")
+	}
 	assetCollector := newCloudBackupExportAssetCollector(app, user.Id)
 	subscriptions := make([]interface{}, 0, len(rows))
 	for _, row := range rows {
 		subscription, err := subscriptionDetailResponseMap(subscriptionAPIFromRecord(row))
 		if err != nil {
 			return cloudBackupExportBundle{}, err
+		}
+		// Instance-scoped verification links and bindings cannot be portable.
+		subscription["familySharing"] = nil
+		if extra, ok := subscription["extra"].(map[string]interface{}); ok {
+			if _, exists := extra["familyVerification"]; exists {
+				extra["familyVerification"] = map[string]interface{}{"mode": "none"}
+			}
 		}
 		if logo, ok := subscription["logo"].(string); ok {
 			if assetID := privateAssetIDFromPath(logo); assetID != "" {
@@ -170,6 +180,12 @@ func buildCloudBackupExportBundle(app core.App, user *core.Record, exportedAt ti
 	data := map[string]interface{}{
 		"subscriptions": subscriptions,
 	}
+	sharing, err := exportSharingBackup(app, user.Id, false)
+	if err != nil {
+		return cloudBackupExportBundle{}, err
+	}
+	data["sharing"] = sharing
+
 	// 云快照只导出可恢复的产品资料；账号安全主密钥和 session/MFA/passkey/recovery/ticket 都必须由用户重新建立。
 	if settings, ok, err := cloudBackupExportSettings(app, user); err != nil {
 		return cloudBackupExportBundle{}, err
@@ -203,6 +219,13 @@ func buildCloudBackupExportBundle(app core.App, user *core.Record, exportedAt ti
 		"schemaVersion": renewletExportSchemaVersion,
 		"exportedAt":    exportedAt.Format(time.RFC3339Nano),
 		"data":          data,
+	}
+	rawPayload, err := json.Marshal(payload)
+	if err != nil {
+		return cloudBackupExportBundle{}, err
+	}
+	if int64(len(rawPayload)) > maxImportJSONBodyBytes {
+		return cloudBackupExportBundle{}, errors.New("BACKUP_RESTORE_LIMIT_EXCEEDED: use a database backup for business data larger than 8 MiB")
 	}
 	manifest := cloudBackupExportManifest{
 		Kind:          "renewlet-export",

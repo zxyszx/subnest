@@ -34,6 +34,7 @@ var schemaAutodateCollections = []string{
 	"sharing_accounts",
 	"sharing_seats",
 	"sharing_receivables",
+	"sharing_ledger_events",
 	"sharing_expenses",
 	"subscription_scheduler_states",
 	"settings",

@@ -1,3 +1,4 @@
+import { sharingBackupSchema, sharingBackupCountsSchema } from "./sharing-backup";
 import { z } from "zod";
 import { persistedSettingsBackupSchema, type PersistedSettingsBackup } from "./settings";
 import { SUPPORTED_LOCALES } from "../i18n-config";
@@ -45,6 +46,7 @@ export const importSubscriptionSchema = subscriptionCreateBodySchema.safeExtend(
 export type ImportSubscription = z.infer<typeof importSubscriptionSchema>;
 
 export const importPayloadSchema = z.object({
+  sharing: sharingBackupSchema.optional(),
   source: importSourceSchema,
   // 导入 payload 是前端、Go route 与 Worker apply 共享契约；上限保护预览解析和冲突查询，不代表一次写库上限。
   subscriptions: z.array(importSubscriptionSchema).max(IMPORT_PREVIEW_SUBSCRIPTION_LIMIT, "IMPORT_TOO_LARGE"),
@@ -101,6 +103,7 @@ export const importSummarySchema = z.object({
 export type ImportSummary = z.infer<typeof importSummarySchema>;
 
 export const importPreviewPayloadSchema = z.object({
+  sharingSummary: sharingBackupCountsSchema.optional(),
   summary: importSummarySchema,
   items: z.array(importPreviewItemSchema),
   includesSettings: z.boolean(),
@@ -175,6 +178,7 @@ export const renewletExportV1Schema = z.object({
   schemaVersion: z.literal(RENEWLET_EXPORT_SCHEMA_VERSION),
   exportedAt: z.string(),
   data: z.object({
+    sharing: sharingBackupSchema.optional(),
     // Export v1 保存 API 订阅形状而不是 UI 草稿形状，保证 Docker 与 Cloudflare 导出的数据可以互导。
     subscriptions: z.array(renewletExportSubscriptionSchema),
     settings: renewletExportSettingsV1Schema.optional(),

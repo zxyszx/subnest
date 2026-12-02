@@ -1,3 +1,4 @@
+import { cn } from "@/lib/utils";
 import { Cell, Pie, PieChart, Tooltip as RechartsTooltip } from "recharts";
 import { RechartsFrame } from "@/components/recharts-frame";
 import { StatisticsTrendChart } from "@/components/statistics-trend-chart";
@@ -193,13 +194,13 @@ export function StatisticsCharts({
             <div className="mt-4 flex flex-col justify-center gap-4 min-[380px]:flex-row min-[380px]:gap-8">
               <div className="text-center">
                 <p className="text-2xl font-bold text-foreground">
-                  {formatCurrency(Math.min(totalMonthly, monthlyBudgetAmount), defaultCurrency)}
+                  {formatCurrency(totalMonthly, defaultCurrency)}
                 </p>
                 <p className="text-xs text-muted-foreground">{t("statistics.budgetUsed")}</p>
               </div>
               <div className="text-center">
-                <p className="text-2xl font-bold text-emerald-500">
-                  {formatCurrency(Math.max(budgetRemaining, 0), defaultCurrency)}
+                <p className={cn("text-2xl font-bold", budgetRemaining < 0 ? "text-destructive" : "text-emerald-500")}>
+                  {formatCurrency(budgetRemaining, defaultCurrency)}
                 </p>
                 <p className="text-xs text-muted-foreground">{t("statistics.budgetRemaining")}</p>
               </div>

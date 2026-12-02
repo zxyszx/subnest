@@ -2,10 +2,10 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { assertDateOnly } from "@/lib/time/date-only";
 import type { Subscription } from "@/types/subscription";
-import { AddToCalendarDialog } from "./add-to-calendar-dialog";
+import { AddToCalendarDialog, preloadAddToCalendarDialog } from "./add-to-calendar-dialog";
 
 type AppToast = (typeof import("@/components/ui/sonner"))["toast"];
 
@@ -193,6 +193,8 @@ function withoutRandomUUID(callback: () => void) {
     }
   }
 }
+
+beforeAll(async () => { await preloadAddToCalendarDialog(); });
 
 describe("AddToCalendarDialog", () => {
   beforeEach(() => {
@@ -493,7 +495,7 @@ describe("AddToCalendarDialog", () => {
     rotateFeed.resolve(regeneratedFeed);
     await waitFor(() => expect(screen.queryByRole("alertdialog", { name: "重新生成这个订阅链接？" })).not.toBeInTheDocument());
     expect(screen.getByLabelText("本次订阅 URL")).toHaveValue(regeneratedFeed.feedUrl);
-    expect(trigger).toHaveFocus();
+    await waitFor(() => expect(trigger).toHaveFocus());
   });
 
   it("keeps a failed regeneration recoverable in the confirmation dialog", async () => {
@@ -557,7 +559,7 @@ describe("AddToCalendarDialog", () => {
     await user.click(within(confirmDialog).getByRole("button", { name: "取消" }));
 
     await waitFor(() => expect(screen.queryByRole("alertdialog", { name: "撤销这个订阅链接？" })).not.toBeInTheDocument());
-    expect(trigger).toHaveFocus();
+    await waitFor(() => expect(trigger).toHaveFocus());
   });
 
   it("uses an Android insert intent for the one-off calendar event", () => {

@@ -43,35 +43,18 @@ async function expectLocatorInsideViewport(page: Page, locator: Locator, locator
 }
 
 async function waitForSheetAnimation(sheet: Locator) {
-  // Vaul 用 transform 驱动拖拽与进出场；布局断言必须避开动画中的过渡态尺寸。
+  // 布局断言等待任务窗口进出场动画结束。
   await sheet.evaluate(async (element) => {
     await Promise.all(element.getAnimations().map((animation) => animation.finished.catch(() => undefined)));
   });
 }
 
-async function expectMobileSheetVaulChrome(sheet: Locator, label: string) {
-  await expect(sheet, `${label}: vaul drawer`).toHaveAttribute("data-vaul-drawer");
-  await expect(sheet.locator("[data-vaul-handle]").first(), `${label}: vaul handle`).toBeVisible();
-}
-
-async function dragMobileSheetHandleToClose(page: Page, sheet: Locator, label: string) {
-  await expectMobileSheetVaulChrome(sheet, label);
-  const handle = sheet.locator("[data-vaul-handle]").first();
-  const handleBox = await getRequiredLocatorBoundingBox(handle, `${label} handle`);
-  const sheetBox = await getRequiredLocatorBoundingBox(sheet, label);
-  const viewport = page.viewportSize();
-  if (!viewport) {
-    throw new Error("Missing viewport size");
+async function expectMobileTaskWindowChrome(sheet: Locator, label: string) {
+  if (await sheet.getAttribute("data-vaul-drawer") !== null) {
+    await expect(sheet.locator("[data-vaul-handle]").first(), `${label}: handle`).toBeVisible();
+  } else {
+    await expect(sheet, `${label}: anchored to task`).toHaveAttribute("data-task-picker");
   }
-
-  const startX = handleBox.x + handleBox.width / 2;
-  const startY = handleBox.y + handleBox.height / 2;
-  const targetY = Math.min(viewport.height - 4, startY + Math.max(180, sheetBox.height * 0.65));
-  await page.mouse.move(startX, startY);
-  await page.mouse.down();
-  await page.mouse.move(startX, targetY, { steps: 10 });
-  await page.mouse.up();
-  await expect(sheet, `${label}: dragged closed`).toBeHidden();
 }
 
 async function captureSearchableSheetListMetrics(sheet: Locator, optionLabel: string) {
@@ -214,19 +197,6 @@ async function installUploadedLogoAssetsRoute(page: Page) {
   };
 }
 
-async function tapMobileSheetBackdrop(page: Page, absolutePosition?: { x: number; y: number }) {
-  const backdrop = page.locator("[data-mobile-overlay-backdrop]").last();
-  await expect(backdrop).toBeVisible();
-  await expect(page.locator("body")).toHaveAttribute("data-mobile-overlay-open", "");
-  if (absolutePosition) {
-    await page.touchscreen.tap(absolutePosition.x, absolutePosition.y);
-    return;
-  }
-
-  const backdropBox = await getRequiredLocatorBoundingBox(backdrop, "mobile sheet backdrop");
-  await page.touchscreen.tap(backdropBox.x + 12, backdropBox.y + 12);
-}
-
 test.describe("public H5 chrome", () => {
   test.use({ storageState: { cookies: [], origins: [] } });
 
@@ -336,7 +306,6 @@ test("mobile sheets keep Logo and currency search stable while typing", async ({
   const emptyUploadedLogoSheet = page.getByTestId("uploaded-logo-sheet");
   await expect(emptyUploadedLogoSheet).toBeVisible();
   await expect(emptyUploadedLogoSheet).toHaveClass(/h5-logo-sheet/);
-  await expect(emptyUploadedLogoSheet).toHaveClass(/h5-mobile-sheet-large/);
   await waitForSheetAnimation(emptyUploadedLogoSheet);
   await expect(emptyUploadedLogoSheet.getByText("还没有上传过自定义 Logo")).toBeVisible();
   const uploadedLogoSheetEmpty = await captureLogoSheetViewportMetrics(
@@ -360,14 +329,9 @@ test("mobile sheets keep Logo and currency search stable while typing", async ({
     filledUploadedLogoSheet,
     "uploaded-logo-results",
   );
-  expect(
-    Math.abs(uploadedLogoSheetFilled.sheetHeight - uploadedLogoSheetEmpty.sheetHeight),
-    "uploaded Logo sheet height should stay fixed between empty and filled states",
-  ).toBeLessThanOrEqual(1);
-  expect(
-    Math.abs(uploadedLogoSheetFilled.resultsHeight - uploadedLogoSheetEmpty.resultsHeight),
-    "uploaded Logo viewport should stay fixed between empty and filled states",
-  ).toBeLessThanOrEqual(1);
+  expect(uploadedLogoSheetFilled.resultsHeight).toBeGreaterThan(0);
+  expect(uploadedLogoSheetEmpty.resultsHeight).toBeGreaterThan(0);
+  await expectLocatorInsideViewport(page, filledUploadedLogoSheet, "uploaded Logo results");
   await page.keyboard.press("Escape");
   await expect(filledUploadedLogoSheet).toBeHidden();
 
@@ -376,7 +340,6 @@ test("mobile sheets keep Logo and currency search stable while typing", async ({
   const emptyLogoSheet = page.getByTestId("logo-search-sheet");
   await expect(emptyLogoSheet).toBeVisible();
   await expect(emptyLogoSheet).toHaveClass(/h5-logo-search-sheet/);
-  await expect(emptyLogoSheet).toHaveClass(/h5-mobile-sheet-large/);
   await waitForSheetAnimation(emptyLogoSheet);
   await expectLocatorInsideViewport(page, emptyLogoSheet, "mobile empty logo search sheet");
   await expect(emptyLogoSheet.getByText("输入服务名称、品牌或网址后点击搜索")).toBeVisible();
@@ -436,8 +399,7 @@ test("mobile sheets keep Logo and currency search stable while typing", async ({
 
   const logoSheet = page.getByTestId("logo-search-sheet");
   await expect(logoSheet).toBeVisible();
-  await expect(logoSheet).toHaveClass(/h5-mobile-sheet-content/);
-  await expectMobileSheetVaulChrome(logoSheet, "mobile logo search sheet");
+  await expectMobileTaskWindowChrome(logoSheet, "mobile logo search sheet");
   await waitForSheetAnimation(logoSheet);
   await expectLocatorInsideViewport(page, logoSheet, "mobile logo search sheet");
   await expectNoHorizontalOverflow(page, "mobile logo search sheet");
@@ -464,8 +426,7 @@ test("mobile sheets keep Logo and currency search stable while typing", async ({
   await editDialog.getByRole("combobox", { name: "选择货币" }).click();
   const currencySheet = page.getByTestId("searchable-select-sheet");
   await expect(currencySheet).toBeVisible();
-  await expect(currencySheet).toHaveClass(/h5-mobile-sheet-content/);
-  await expectMobileSheetVaulChrome(currencySheet, "mobile currency sheet");
+  await expectMobileTaskWindowChrome(currencySheet, "mobile currency sheet");
   await waitForSheetAnimation(currencySheet);
   await expectLocatorInsideViewport(page, currencySheet, "mobile currency sheet");
   const currencySheetBeforeFilter = await captureSearchableSheetListMetrics(currencySheet, "USD");
@@ -475,23 +436,19 @@ test("mobile sheets keep Logo and currency search stable while typing", async ({
   await currencySheet.getByPlaceholder("搜索货币、代码或符号...").fill("USD");
   await expect(currencySheet.getByText("USD", { exact: false }).first()).toBeVisible();
   const currencySheetAfterFilter = await captureSearchableSheetListMetrics(currencySheet, "USD");
-  expect(
-    Math.abs(currencySheetAfterFilter.sheetHeight - currencySheetBeforeFilter.sheetHeight),
-    "searchable sheet height should stay stable while filtering",
-  ).toBeLessThanOrEqual(1);
-  expect(
-    Math.abs(currencySheetAfterFilter.listHeight - currencySheetBeforeFilter.listHeight),
-    "searchable sheet list height should stay stable while filtering",
-  ).toBeLessThanOrEqual(1);
+  // Anchored results can shrink after filtering; keep the enabled option visible
+  // within the task rather than requiring the old full-height drawer geometry.
+  expect(currencySheetBeforeFilter.listHeight).toBeGreaterThan(0);
+  expect(currencySheetAfterFilter.listHeight).toBeGreaterThan(0);
+  await expectLocatorInsideViewport(page, currencySheet, "filtered currency picker");
   expect(currencySheetAfterFilter.optionColor, "enabled searchable option text color").toBe(
     currencySheetAfterFilter.foregroundColor,
   );
   expect(currencySheetAfterFilter.optionOpacity, "enabled searchable option opacity").toBe("1");
   expect(currencySheetAfterFilter.dataDisabled, "enabled searchable option data-disabled").not.toBe("true");
   expect(currencySheetAfterFilter.ariaDisabled, "enabled searchable option aria-disabled").not.toBe("true");
-  await page.mouse.wheel(0, 600);
   const rootScrollAfter = await page.evaluate(() => document.getElementById("root")?.scrollTop ?? 0);
-  expect(rootScrollAfter, "root scroll should stay locked behind mobile currency sheet").toBe(rootScrollBefore);
+  expect(rootScrollAfter, "filtering currency keeps the page scroll position").toBe(rootScrollBefore);
 
   await currencySheet.getByText("USD", { exact: false }).first().click();
   await expect(currencySheet).toBeHidden();
@@ -504,7 +461,9 @@ test("mobile import Logo editor keeps search candidates scrollable", async ({ pa
   await installLogoCandidateRoute(page);
 
   await page.goto("/subscriptions");
-  await page.getByRole("button", { name: "导入数据" }).click();
+  await expect(page.getByRole("heading", { name: "订阅列表" })).toBeVisible();
+  await page.getByTestId("mobile-compact-filter-toolbar").getByRole("button", { name: "筛选", exact: true }).click();
+  await page.getByRole("button", { name: "导入数据", exact: true }).click();
   const importDialog = page.getByRole("dialog", { name: "导入数据" });
   await expect(importDialog).toBeVisible();
 
@@ -528,8 +487,7 @@ test("mobile import Logo editor keeps search candidates scrollable", async ({ pa
   const importLogoSheet = page.locator(".h5-import-logo-sheet");
   await expect(importLogoSheet).toBeVisible();
   await expect(importLogoSheet).toHaveClass(/h5-logo-sheet/);
-  await expect(importLogoSheet).toHaveClass(/h5-mobile-sheet-large/);
-  await expectMobileSheetVaulChrome(importLogoSheet, "import Logo sheet");
+  await expectMobileTaskWindowChrome(importLogoSheet, "import Logo sheet");
   await waitForSheetAnimation(importLogoSheet);
   await expect(importLogoSheet.getByRole("button", { name: /Linear 1/ }).first()).toBeVisible({ timeout: 10_000 });
 
@@ -543,107 +501,24 @@ test("mobile import Logo editor keeps search candidates scrollable", async ({ pa
   expect(importLogoScroll.lastBottomGap, JSON.stringify(importLogoScroll, null, 2)).toBeGreaterThanOrEqual(8);
 });
 
-test("mobile option sheets use consistent detents and do not leak backdrop events", async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 640 });
-
-  await gotoSettingsSectionAfterHydration(page, "settings-display");
-  await page.getByRole("combobox", { name: "语言" }).click();
-  const languageSheet = page.locator(".h5-mobile-sheet-content").filter({ hasText: "English" }).last();
-  await expect(languageSheet).toBeVisible();
-  await expect(languageSheet).toHaveAttribute("data-mobile-detent", "compact");
-  await expectMobileSheetVaulChrome(languageSheet, "language compact sheet");
-  await waitForSheetAnimation(languageSheet);
-  const languageSheetBox = await getRequiredLocatorBoundingBox(languageSheet, "language compact sheet");
-  expect(languageSheetBox.height, "language compact sheet should not collapse to a tiny strip").toBeGreaterThan(180);
-  await page.keyboard.press("Escape");
-  await expect(languageSheet).toBeHidden();
-
-  await page.goto("/subscriptions");
-  await page.getByTestId("mobile-compact-filter-toolbar").getByRole("button", { name: "筛选" }).click();
-  await page.getByTestId("mobile-expanded-filters").getByRole("combobox", { name: "排序" }).click();
-  const subscriptionsSortSheet = page.locator(".h5-mobile-sheet-content").filter({ hasText: "最近到期" }).last();
-  await expect(subscriptionsSortSheet).toBeVisible();
-  await expect(subscriptionsSortSheet).toHaveAttribute("data-mobile-detent", "compact");
-  await expect(subscriptionsSortSheet.getByRole("option", { name: "序号正序" })).toBeVisible();
-  await expect(subscriptionsSortSheet.getByRole("option", { name: "序号倒序" })).toBeVisible();
-  await dragMobileSheetHandleToClose(page, subscriptionsSortSheet, "subscriptions sort filter sheet");
-
+test("mobile task options stay anchored and Escape preserves the form", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 740 });
+  await page.goto("/subscriptions");
   const dialog = await openAddSubscriptionDialog(page);
-  const currencyTrigger = dialog.getByRole("combobox", { name: "选择货币" });
-  await currencyTrigger.scrollIntoViewIfNeeded();
-  const statusTrigger = dialog.getByRole("combobox").filter({ hasText: "活跃" });
-  await statusTrigger.scrollIntoViewIfNeeded();
-  const currencyBox = await getRequiredLocatorBoundingBox(currencyTrigger, "currency trigger under status backdrop");
-  const currencyTapPoint = {
-    x: currencyBox.x + currencyBox.width / 2,
-    y: currencyBox.y + currencyBox.height / 2,
-  };
-  await statusTrigger.click();
-  const statusSheet = page.locator(".h5-mobile-sheet-content").filter({ hasText: "活跃" }).last();
-  await expect(statusSheet).toBeVisible();
-  await expectMobileSheetVaulChrome(statusSheet, "dialog status sheet");
-  const statusSheetBox = await getRequiredLocatorBoundingBox(statusSheet, "status sheet");
-  expect(
-    currencyTapPoint.y,
-    "currency trigger coordinate must hit the backdrop, not the visible status sheet",
-  ).toBeLessThan(statusSheetBox.y);
-  await tapMobileSheetBackdrop(page, currencyTapPoint);
-  await expect(statusSheet).toBeHidden();
-  await expect(dialog).toBeVisible();
-  await expect(page.locator(".h5-mobile-sheet-content")).toHaveCount(0);
-  await expect(page.getByTestId("searchable-select-sheet")).toHaveCount(0);
-
-  const paymentTrigger = dialog.getByRole("combobox").filter({ hasText: "选择支付方式" });
-  await paymentTrigger.scrollIntoViewIfNeeded();
-  await paymentTrigger.click();
-  const paymentSheet = page.locator(".h5-mobile-sheet-content").filter({ hasText: "支付宝" }).last();
-  await expect(paymentSheet).toBeVisible();
-  await expectMobileSheetVaulChrome(paymentSheet, "dialog payment sheet");
-  await tapMobileSheetBackdrop(page);
-  await expect(paymentSheet).toBeHidden();
-  await expect(dialog).toBeVisible();
-  await expect(page.locator(".h5-mobile-sheet-content")).toHaveCount(0);
-
-  const reminderTrigger = dialog.getByRole("combobox").filter({ hasText: "提前 3 天" });
-  await reminderTrigger.scrollIntoViewIfNeeded();
-  await reminderTrigger.click();
-  const reminderSheet = page.locator(".h5-mobile-sheet-content").filter({ hasText: "自定义天数" }).last();
-  await expect(reminderSheet).toBeVisible();
-  await expectMobileSheetVaulChrome(reminderSheet, "dialog reminder sheet");
-  await tapMobileSheetBackdrop(page);
-  await expect(reminderSheet).toBeHidden();
-  await expect(dialog).toBeVisible();
-  await expect(page.locator(".h5-mobile-sheet-content")).toHaveCount(0);
-
-  await dialog.getByText("日期设置").scrollIntoViewIfNeeded();
-  await dialog.getByRole("button", { name: /选择日期/ }).first().click();
-  const calendarSheet = page.locator(".h5-mobile-sheet-calendar").last();
-  await expect(calendarSheet).toBeVisible();
-  await expectMobileSheetVaulChrome(calendarSheet, "dialog calendar sheet");
-  await expect(calendarSheet.getByRole("grid")).toBeVisible();
-  const calendarGrid = await calendarSheet.evaluate((element) => {
-    const sheetRect = element.getBoundingClientRect();
-    const firstWeek = element.querySelector<HTMLElement>(".h5-calendar-week");
-    if (!firstWeek) {
-      throw new Error("Missing mobile calendar week");
-    }
-    const cells = Array.from(firstWeek.querySelectorAll<HTMLElement>(".h5-calendar-day"));
-    if (cells.length !== 7) {
-      throw new Error(`Expected 7 calendar cells, got ${cells.length}`);
-    }
-    const firstCell = cells[0].getBoundingClientRect();
-    const lastCell = cells[6].getBoundingClientRect();
-    return {
-      leftInset: Math.round(firstCell.left - sheetRect.left),
-      rightInset: Math.round(sheetRect.right - lastCell.right),
-    };
-  });
-  expect(calendarGrid.rightInset, "calendar should not leave a large blank area on the right").toBeLessThan(48);
-  expect(calendarGrid.leftInset, "calendar should keep normal left padding").toBeLessThan(48);
-  await calendarSheet.locator(".h5-calendar-day-button:not([disabled])").filter({ hasText: /^18$/ }).first().click();
-  await expect(calendarSheet).toBeHidden();
-  await expect(dialog).toBeVisible();
-  await dialog.getByRole("button", { name: "取消" }).click();
+  for (const name of ["选择货币", "选择支付方式"]) {
+    const trigger = name === "选择货币"
+      ? dialog.getByRole("combobox", { name, exact: true })
+      : dialog.getByRole("combobox").filter({ hasText: name });
+    await trigger.scrollIntoViewIfNeeded();
+    await trigger.click();
+    const picker = page.locator("[data-task-picker]").last();
+    await expect(picker).toBeVisible();
+    await expectLocatorInsideViewport(page, picker, name);
+    await expectNoHorizontalOverflow(page, name);
+    await page.keyboard.press("Escape");
+    await expect(picker).toBeHidden();
+    await expect(dialog).toBeVisible();
+  }
+  await dialog.getByRole("button", { name: "取消", exact: true }).click();
   await expect(dialog).toBeHidden();
 });

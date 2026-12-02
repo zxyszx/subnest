@@ -1,10 +1,15 @@
 {
   "compilerOptions": {
     "target": "ES2022",
-    "lib": ["ES2022", "WebWorker"],
+    "lib": [
+      "ES2022",
+      "WebWorker"
+    ],
     "module": "ESNext",
     "moduleResolution": "Bundler",
-    "types": ["node", "@cloudflare/workers-types"],
+    "types": [
+      "node"
+    ],
     "strict": true,
     "exactOptionalPropertyTypes": true,
     "noUncheckedIndexedAccess": true,
@@ -18,9 +23,9 @@
     "noEmit": true
   },
   "include": [
-    "scripts/**/*.ts",
-    "apps/worker/src/webdav-web.d.ts",
-    "apps/worker/src/worker-configuration.d.ts"
+    "scripts/**/*.ts"
   ],
-  "exclude": ["node_modules"]
+  "exclude": [
+    "node_modules"
+  ]
 }

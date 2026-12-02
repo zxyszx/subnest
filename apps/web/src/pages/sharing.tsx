@@ -2,7 +2,6 @@ import { lazy, Suspense, useState } from "react";
 import { useSearchParams } from "@/lib/router";
 import { useQueryClient } from "@tanstack/react-query";
 import { CalendarClock, CircleDollarSign, TrendingUp, UsersRound } from "lucide-react";
-import { SharingInboxLinksDialog } from "@/components/sharing-inbox-links-dialog";
 
 import { SharingAccountCard } from "@/components/sharing-account-card";
 import { Header } from "@/components/header";
@@ -29,7 +28,7 @@ import { useCustomConfigState } from "@/contexts/CustomConfigContext";
 import { useI18n } from "@/i18n/I18nProvider";
 import { cn } from "@/lib/utils";
 import { daysBetweenDateOnly } from "@/lib/time/date-only";
-import { sharingSubscriptionExpiryDays, sharingMonthlyProfit, sharingMonthlyRevenue, sharingOutstandingAmount, sharingNearestSeatExpiry, sharingUpcomingSeatRenewals, sortSharingAccountsByNearestSeatExpiry } from "@/lib/sharing-financials";
+import { sharingAccountMatchesExpiry, sharingSubscriptionExpiryDays, sharingMonthlyProfit, sharingMonthlyRevenue, sharingOutstandingAmount, sharingNearestSeatExpiry, sharingUpcomingSeatRenewals, sortSharingAccountsByNearestSeatExpiry } from "@/lib/sharing-financials";
 import { sharingAccountHasVacancy, sharingSeatDisplayState, type SharingSeatDisplayState } from "@/lib/sharing-seat-state";
 import { subscriptionPlatformName, UNBOUND_PLATFORM_VALUE } from "@/lib/subscription-platform";
 import { sharingService } from "@/services/sharing-service";
@@ -66,7 +65,6 @@ export default function Sharing() {
   const { convert } = useExchangeRates(settingsQuery.data?.settings.exchangeRateProvider);
   const [selectedAccount, setSelectedAccount] = useState<SharingAccount | null>(null);
   const [editingSubscriptionId, setEditingSubscriptionId] = useState<string | null>(null);
-  const [linksAccount, setLinksAccount] = useState<SharingAccount | null>(null);
   const [selectedPlatform, setSelectedPlatform] = useState<string | null>(() => {
     const platform = searchParams.get("platform");
     return platform === UNBOUND_PLATFORM_VALUE ? "" : platform;
@@ -127,11 +125,7 @@ export default function Sharing() {
     if (accountFilter === "available") return hasVacancy;
     if (accountFilter === "full") return !hasVacancy;
     if (accountFilter === "outstanding") return Number(account.outstandingAmount) > 0;
-    const accountDays = sharingSubscriptionExpiryDays(account, today);
-    if (accountDays !== null && (accountFilter === "overdue" ? accountDays < 0 : accountDays >= 0 && accountDays <= 7)) return true;
-    const nearest = sharingNearestSeatExpiry(accountDetails.get(account.id), today);
-    if (!nearest) return false;
-    return accountFilter === "overdue" ? nearest.daysUntilExpiry < 0 : nearest.daysUntilExpiry >= 0 && nearest.daysUntilExpiry <= 7;
+    return sharingAccountMatchesExpiry(account, detail, today, accountFilter === "overdue" ? "overdue" : "expiring");
   });
   const visibleAccounts = sortField === "expiry"
     ? sortSharingAccountsByNearestSeatExpiry(filteredAccounts, accountDetails, today, "asc")
@@ -146,7 +140,7 @@ export default function Sharing() {
         return comparison || left.accountNumber - right.accountNumber;
       });
   const upcomingSeatRenewals = sharingUpcomingSeatRenewals(
-    accountDetailQueries.flatMap((query) => query.data ? [query.data] : []),
+    visibleAccounts.flatMap((account) => { const detail = accountDetails.get(account.id); return detail ? [detail] : []; }),
     today,
   );
   const renewalDetailsPending = accountDetailQueries.some((query) => query.isPending);
@@ -307,10 +301,9 @@ export default function Sharing() {
             ))}
           </section>
         )}
-        {linksAccount ? <SharingInboxLinksDialog key={linksAccount.id} account={linksAccount} onClose={() => setLinksAccount(null)} /> : null}
         {selectedAccount ? (
           <Suspense fallback={null}>
-            <SharingAccountDetailDialog account={selectedAccount} mode="seats" open onOpenChange={(open) => !open && setSelectedAccount(null)} onLinks={() => { setLinksAccount(selectedAccount); setSelectedAccount(null); }} onEditAccount={() => { setEditingSubscriptionId(selectedAccount.subscription.id); setSelectedAccount(null); }} />
+            <SharingAccountDetailDialog account={selectedAccount} mode="seats" open={!editingSubscriptionId} onOpenChange={(open) => !open && setSelectedAccount(null)} onEditAccount={() => { setEditingSubscriptionId(selectedAccount.subscription.id); }} />
           </Suspense>
         ) : null}
         <EditSubscriptionDialog

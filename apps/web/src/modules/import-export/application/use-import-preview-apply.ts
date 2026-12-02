@@ -147,6 +147,7 @@ export function useImportPreviewApply({ onApplied }: UseImportPreviewApplyOption
         invalidateSubscriptionCollections(queryClient),
         queryClient.invalidateQueries({ queryKey: SETTINGS_QUERY_KEY }),
         queryClient.invalidateQueries({ queryKey: ["custom-config"] }),
+        ...(payload.sharing ? [queryClient.invalidateQueries({ queryKey: ["sharing"] }), queryClient.invalidateQueries({ queryKey: ["sharing-ledger"] })] : []),
         ...assetInvalidations,
         ...iconAssetInvalidations,
       ]);

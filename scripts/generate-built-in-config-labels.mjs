@@ -15,7 +15,6 @@ const rootDir = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const i18nConfigPath = path.join(rootDir, "packages/shared/data/i18n-config.json");
 const sourcePath = path.join(rootDir, "packages/shared/data/built-in-config-labels.json");
 const serverI18nDir = path.join(rootDir, "packages/shared/data/server-i18n");
-const workerOutPath = path.join(rootDir, "apps/worker/src/calendar-feed-built-in-labels.ts");
 const goOutPath = path.join(rootDir, "apps/docker-server/cmd/renewlet/calendar_feed_builtin_labels_gen.go");
 const checkMode = process.argv.includes("--check");
 const requiredLocales = JSON.parse(fs.readFileSync(i18nConfigPath, "utf8")).supportedLocales;
@@ -216,7 +215,6 @@ const entriesByGroup = readSource();
 const failures = [];
 const outputs = [
   ...syncServerI18n(entriesByGroup, failures),
-  { path: workerOutPath, source: generateWorkerSource(entriesByGroup) },
   { path: goOutPath, source: formatGoSource(generateGoSource(entriesByGroup)) },
 ];
 

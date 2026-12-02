@@ -120,3 +120,18 @@ export function sharingUpcomingSeatRenewals(
     || left.account.accountNumber - right.account.accountNumber
     || left.seat.seatNumber - right.seat.seatNumber);
 }
+
+/** Expiry filters match any assigned member, independently of the earliest expiry. */
+export function sharingAccountMatchesExpiry(
+  account: SharingAccount,
+  detail: SharingAccountDetail | undefined,
+  today: DateOnly,
+  filter: "overdue" | "expiring",
+) {
+  const matches = (days: number) => filter === "overdue" ? days < 0 : days >= 0 && days <= 7;
+  const subscriptionDays = sharingSubscriptionExpiryDays(account, today);
+  return (subscriptionDays !== null && matches(subscriptionDays)) || Boolean(detail?.seats.some((seat) =>
+    seat.memberName && seat.expiresAt && seat.status !== "vacant" && seat.status !== "archived"
+      && matches(daysBetweenDateOnly(today, seat.expiresAt)),
+  ));
+}

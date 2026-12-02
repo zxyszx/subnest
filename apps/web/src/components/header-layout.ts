@@ -2,7 +2,7 @@ import { cn } from "@/lib/utils";
 
 export const headerLayout = {
   shell: "relative sticky top-0 z-50 border-b border-border bg-card lg:bg-card/80 lg:backdrop-blur-xl",
-  inner: "mx-auto flex min-h-14 max-w-[120rem] items-center justify-between gap-3 px-3 py-2 sm:px-6 sm:py-2.5",
+  inner: "mx-auto flex min-h-14 w-full items-center justify-between gap-3 px-3 py-2 sm:px-6 sm:py-2.5 md:px-8",
   primaryCluster: "flex min-w-0 items-center gap-2 lg:gap-4 xl:gap-6",
   brandCluster: "flex min-w-0 items-center gap-2 sm:gap-3",
   brandTextGroup: "relative h-9 min-w-0",

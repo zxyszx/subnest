@@ -146,6 +146,8 @@ export async function createSubscription(
   const dialog = await openAddSubscriptionDialog(page);
   await fillSubscriptionDialog(page, dialog, values);
   await saveSubscriptionDialog(page, dialog, "添加订阅");
+  // A new record can land beyond the first page when previous journeys seeded data.
+  await page.getByPlaceholder(SUBSCRIPTION_SEARCH_PLACEHOLDER).fill(values.name);
   await expect(subscriptionCard(page, values.name)).toBeVisible();
 }
 

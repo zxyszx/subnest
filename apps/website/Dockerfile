@@ -6,7 +6,6 @@ WORKDIR /repo
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY apps/website/package.json apps/website/package.json
 COPY apps/web/package.json apps/web/package.json
-COPY apps/worker/package.json apps/worker/package.json
 COPY apps/docker-server/package.json apps/docker-server/package.json
 COPY packages/shared/package.json packages/shared/package.json
 

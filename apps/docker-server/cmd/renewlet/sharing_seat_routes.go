@@ -8,6 +8,7 @@ import (
 
 	"github.com/pocketbase/dbx"
 	"github.com/pocketbase/pocketbase/core"
+	"github.com/pocketbase/pocketbase/tools/security"
 )
 
 type sharingReceivableResponse struct {
@@ -23,6 +24,7 @@ type sharingReceivableResponse struct {
 }
 
 type sharingSeatResponse struct {
+	Version           string                     `json:"version"`
 	ID                string                     `json:"id"`
 	SeatNumber        int                        `json:"seatNumber"`
 	MemberName        *string                    `json:"memberName"`
@@ -39,11 +41,13 @@ type sharingSeatResponse struct {
 }
 
 type sharingAccountTotalsResponse struct {
-	MonthlyRevenue    string  `json:"monthlyRevenue"`
-	ContractedRevenue string  `json:"contractedRevenue"`
-	CollectedRevenue  string  `json:"collectedRevenue"`
-	OutstandingAmount string  `json:"outstandingAmount"`
-	MonthlyProfit     float64 `json:"monthlyProfit"`
+	ContractedRevenueByCurrency map[string]string `json:"contractedRevenueByCurrency"`
+	CollectedRevenueByCurrency  map[string]string `json:"collectedRevenueByCurrency"`
+	MonthlyRevenue              string            `json:"monthlyRevenue"`
+	ContractedRevenue           string            `json:"contractedRevenue"`
+	CollectedRevenue            string            `json:"collectedRevenue"`
+	OutstandingAmount           string            `json:"outstandingAmount"`
+	MonthlyProfit               float64           `json:"monthlyProfit"`
 }
 
 type sharingAccountDetailPayload struct {
@@ -68,7 +72,9 @@ type sharingSeatUpdateRequest struct {
 }
 
 type sharingSeatMoveRequest struct {
-	TargetSeatID string `json:"targetSeatId"`
+	TargetSeatID          string `json:"targetSeatId"`
+	ExpectedSourceVersion string `json:"expectedSourceVersion"`
+	ExpectedTargetVersion string `json:"expectedTargetVersion"`
 }
 
 func handleSharingAccountDetail(app core.App, e *core.RequestEvent) error {
@@ -118,12 +124,15 @@ func handleSharingSeatMove(app core.App, e *core.RequestEvent) error {
 		return e.NotFoundError("SHARING_SEAT_NOT_FOUND", err)
 	}
 	body, err := decodeStrictJSON[sharingSeatMoveRequest](e.Request, locale)
-	if err != nil || strings.TrimSpace(body.TargetSeatID) == "" || body.TargetSeatID == source.Id {
+	if err != nil || strings.TrimSpace(body.TargetSeatID) == "" || body.TargetSeatID == source.Id || len(body.ExpectedSourceVersion) != 64 || len(body.ExpectedTargetVersion) != 64 {
 		return e.BadRequestError(validationErrorMessage(locale, "common.invalidRequestBody", err), err)
 	}
 	target, err := findOwnedSharingSeat(app, e.Auth.Id, body.TargetSeatID)
 	if err != nil {
 		return e.NotFoundError("SHARING_TARGET_SEAT_NOT_FOUND", err)
+	}
+	if sharingSeatVersion(source) != body.ExpectedSourceVersion || sharingSeatVersion(target) != body.ExpectedTargetVersion {
+		return apiErrorJSON(e, http.StatusConflict, "SHARING_SEAT_CONFLICT", errSharingSeatConflict.Error(), nil)
 	}
 	sourceAccount, err := findOwnedSharingAccount(app, e.Auth.Id, source.GetString("sharingAccount"))
 	if err != nil {
@@ -152,7 +161,10 @@ func handleSharingSeatMove(app core.App, e *core.RequestEvent) error {
 	if !strings.EqualFold(sourcePlatform, targetPlatform) || source.GetString("status") == "vacant" || source.GetString("status") == "archived" || source.GetString("memberName") == "" || target.GetString("status") == "archived" || target.GetString("status") != "vacant" && target.GetString("memberName") == "" {
 		return e.BadRequestError("SHARING_SEAT_MOVE_NOT_ALLOWED", nil)
 	}
-	if err := moveSharingSeat(app, e.Auth.Id, source.Id, target.Id); err != nil {
+	if err := moveSharingSeatAtVersions(app, e.Auth.Id, source.Id, target.Id, body.ExpectedSourceVersion, body.ExpectedTargetVersion); err != nil {
+		if errors.Is(err, errSharingSeatConflict) {
+			return apiErrorJSON(e, http.StatusConflict, "SHARING_SEAT_CONFLICT", err.Error(), nil)
+		}
 		return e.BadRequestError("SHARING_SEAT_MOVE_FAILED", err)
 	}
 	payload, err := sharingAccountDetailAPI(app, targetAccount)
@@ -163,16 +175,46 @@ func handleSharingSeatMove(app core.App, e *core.RequestEvent) error {
 }
 
 func moveSharingSeat(app core.App, userID, sourceID, targetID string) error {
+	return moveSharingSeatAtVersions(app, userID, sourceID, targetID, "", "")
+}
+
+func moveSharingSeatAtVersions(app core.App, userID, sourceID, targetID, sourceVersion, targetVersion string) error {
 	return app.RunInTransaction(func(txApp core.App) error {
 		source, err := txApp.FindRecordById("sharing_seats", sourceID)
-		if err != nil || source.GetString("user") != userID || source.GetString("status") == "vacant" || source.GetString("status") == "archived" || source.GetString("memberName") == "" {
+		if err != nil || source.GetString("user") != userID {
 			return errors.New("source sharing seat is unavailable")
 		}
 		target, err := txApp.FindRecordById("sharing_seats", targetID)
-		if err != nil || target.GetString("user") != userID || target.GetString("status") == "archived" || target.GetString("status") != "vacant" && target.GetString("memberName") == "" {
+		if err != nil || target.GetString("user") != userID {
 			return errors.New("target sharing seat is unavailable")
 		}
-		fields := []string{"memberName", "contact", "contactType", "monthlyPrice", "currency", "billingMonths", "startDate", "expiresAt", "status", "notes"}
+		if source.Id == target.Id {
+			return errors.New("source and target seats must differ")
+		}
+		if sourceVersion != "" && (sharingSeatVersion(source) != sourceVersion || sharingSeatVersion(target) != targetVersion) {
+			return errSharingSeatConflict
+		}
+		if source.GetString("status") == "vacant" || source.GetString("status") == "archived" || source.GetString("memberName") == "" || target.GetString("status") == "archived" || target.GetString("status") != "vacant" && target.GetString("memberName") == "" {
+			return errors.New("sharing seat is unavailable")
+		}
+		sourcePlatform, err := sharingMovePlatform(txApp, userID, source)
+		if err != nil {
+			return err
+		}
+		targetPlatform, err := sharingMovePlatform(txApp, userID, target)
+		if err != nil {
+			return err
+		}
+		if !strings.EqualFold(sourcePlatform, targetPlatform) {
+			return errors.New("sharing platforms differ")
+		}
+		if err := ensureSharingSeatMembership(txApp, source); err != nil {
+			return err
+		}
+		if err := ensureSharingSeatMembership(txApp, target); err != nil {
+			return err
+		}
+		fields := []string{"membershipId", "memberName", "contact", "contactType", "monthlyPrice", "currency", "billingMonths", "startDate", "expiresAt", "status", "notes"}
 		sourceValues := make(map[string]interface{}, len(fields))
 		targetValues := make(map[string]interface{}, len(fields))
 		for _, field := range fields {
@@ -183,6 +225,10 @@ func moveSharingSeat(app core.App, userID, sourceID, targetID string) error {
 			target.Set(field, sourceValues[field])
 			source.Set(field, targetValues[field])
 		}
+		// A new revision prevents an old request becoming valid again even if
+		// the same members later swap back within the timestamp's precision.
+		source.Set("moveRevision", security.RandomStringWithAlphabet(24, "abcdefghijklmnopqrstuvwxyz0123456789"))
+		target.Set("moveRevision", security.RandomStringWithAlphabet(24, "abcdefghijklmnopqrstuvwxyz0123456789"))
 		for _, seatID := range []string{sourceID, targetID} {
 			if err := revokeInboxSeatLinks(txApp, userID, seatID); err != nil {
 				return err
@@ -191,26 +237,8 @@ func moveSharingSeat(app core.App, userID, sourceID, targetID string) error {
 		if err := txApp.Save(target); err != nil {
 			return err
 		}
-		receivables, err := txApp.FindRecordsByFilter(
-			"sharing_receivables",
-			"user = {:user} && (seat = {:source} || seat = {:target}) && (status = 'pending' || status = 'partial' || status = 'overdue')",
-			"created", 1000, 0, dbx.Params{"user": userID, "source": sourceID, "target": targetID},
-		)
-		if err != nil {
-			return err
-		}
-		for _, receivable := range receivables {
-			if receivable.GetString("seat") == sourceID {
-				receivable.Set("sharingAccount", target.GetString("sharingAccount"))
-				receivable.Set("seat", target.Id)
-			} else {
-				receivable.Set("sharingAccount", source.GetString("sharingAccount"))
-				receivable.Set("seat", source.Id)
-			}
-			if err := txApp.Save(receivable); err != nil {
-				return err
-			}
-		}
+		// Financial history stays on the account and seat where it was issued.
+		// Current charge lookup follows membershipId, including paid bills.
 		return txApp.Save(source)
 	})
 }
@@ -293,6 +321,9 @@ func saveSharingSeatAndReceivable(app core.App, userID string, original *core.Re
 		if err != nil || seat.GetString("user") != userID {
 			return errors.New("sharing seat not found")
 		}
+		if err := ensureSharingSeatMembership(txApp, seat); err != nil {
+			return err
+		}
 		identityChanged := seat.GetString("memberName") != body.MemberName || seat.GetString("contact") != body.Contact || seat.GetString("contactType") != body.ContactType
 		today := todayDateOnly(time.Now(), schedulerSettingsForUser(txApp, userID).Timezone)
 		linkEligible := (body.Status == "active" || body.Status == "paused") && body.ExpiresAt >= today
@@ -303,7 +334,7 @@ func saveSharingSeatAndReceivable(app core.App, userID string, original *core.Re
 		}
 		seat.Set("status", body.Status)
 		if body.Status == "vacant" {
-			for _, field := range []string{"memberName", "contact", "contactType", "monthlyPrice", "currency", "startDate", "expiresAt", "notes"} {
+			for _, field := range []string{"membershipId", "memberName", "contact", "contactType", "monthlyPrice", "currency", "startDate", "expiresAt", "notes"} {
 				seat.Set(field, "")
 			}
 			seat.Set("billingMonths", nil)
@@ -318,6 +349,9 @@ func saveSharingSeatAndReceivable(app core.App, userID string, original *core.Re
 		seat.Set("startDate", body.StartDate)
 		seat.Set("expiresAt", body.ExpiresAt)
 		seat.Set("notes", body.Notes)
+		if seat.GetString("membershipId") == "" {
+			seat.Set("membershipId", security.RandomStringWithAlphabet(24, "abcdefghijklmnopqrstuvwxyz0123456789"))
+		}
 		if err := txApp.Save(seat); err != nil {
 			return err
 		}
@@ -340,13 +374,17 @@ func saveSharingSeatAndReceivable(app core.App, userID string, original *core.Re
 }
 
 func upsertSharingReceivable(app core.App, userID string, seat *core.Record, body sharingSeatUpdateRequest) error {
+	filter := "user = {:user} && membershipId = {:membership} && periodStart = {:start} && periodEnd = {:end} && status != 'void'"
+	if seat.GetString("membershipId") == "" {
+		filter += " && seat = {:seat}"
+	}
 	rows, err := app.FindRecordsByFilter(
 		"sharing_receivables",
-		"user = {:user} && seat = {:seat} && periodStart = {:start} && periodEnd = {:end}",
+		filter,
 		"-created",
 		1,
 		0,
-		dbx.Params{"user": userID, "seat": seat.Id, "start": body.StartDate, "end": body.ExpiresAt},
+		dbx.Params{"user": userID, "seat": seat.Id, "membership": seat.GetString("membershipId"), "start": body.StartDate, "end": body.ExpiresAt},
 	)
 	if err != nil {
 		return err
@@ -372,6 +410,22 @@ func upsertSharingReceivable(app core.App, userID string, seat *core.Record, bod
 	if body.BillingAmount != "" {
 		amount = body.BillingAmount
 	}
+	// A metadata save echoes the binary payment selector. Preserve the original
+	// ledger (including partial/overdue/waived states) when its terms did not change.
+	if len(rows) > 0 {
+		storedAmount, parseErr := moneyUnits(moneyForRecord(receivable.GetString("amount")))
+		requestedAmount, requestedErr := moneyUnits(amount)
+		wasPaid := sharingReceivableAPIFromRecord(receivable).Status == "paid"
+		if parseErr == nil && requestedErr == nil && storedAmount == requestedAmount && receivable.GetString("currency") == body.Currency && wasPaid == (body.PaymentStatus == "paid") {
+			return nil
+		}
+	}
+
+	if len(rows) > 0 {
+		return errors.New("已有账单的金额、币种和收款请在历史账单管理中处理；更正账单需保留作废原因")
+	}
+
+	setSharingBillMemberSnapshot(receivable, seat)
 	receivable.Set("periodStart", body.StartDate)
 	receivable.Set("periodEnd", body.ExpiresAt)
 	receivable.Set("dueDate", body.StartDate)
@@ -388,7 +442,10 @@ func upsertSharingReceivable(app core.App, userID string, seat *core.Record, bod
 		receivable.Set("status", "pending")
 		receivable.Set("paidAt", "")
 	}
-	return app.Save(receivable)
+	if err := app.Save(receivable); err != nil {
+		return err
+	}
+	return recordSharingOpeningEvent(app, userID, receivable)
 }
 
 func sharingAccountDetailAPI(app core.App, record *core.Record) (sharingAccountDetailPayload, error) {
@@ -425,7 +482,13 @@ func sharingAccountDetailAPI(app core.App, record *core.Record) (sharingAccountD
 func sharingSeatAPIFromRecord(app core.App, record *core.Record) (sharingSeatResponse, error) {
 	// The current charge belongs to the seat's saved period, not the furthest
 	// historical end date (which can remain after a period is corrected).
-	receivables, err := app.FindRecordsByFilter("sharing_receivables", "user = {:user} && seat = {:seat} && periodStart = {:start} && periodEnd = {:end}", "-created", 1, 0, dbx.Params{"user": record.GetString("user"), "seat": record.Id, "start": record.GetString("startDate"), "end": record.GetString("expiresAt")})
+	filter := "user = {:user} && membershipId = {:membership} && periodStart = {:start} && periodEnd = {:end} && status != 'void'"
+	params := dbx.Params{"user": record.GetString("user"), "membership": record.GetString("membershipId"), "start": record.GetString("startDate"), "end": record.GetString("expiresAt")}
+	if record.GetString("membershipId") == "" {
+		filter = "user = {:user} && seat = {:seat} && membershipId = '' && periodStart = {:start} && periodEnd = {:end} && status != 'void'"
+		params["seat"] = record.Id
+	}
+	receivables, err := app.FindRecordsByFilter("sharing_receivables", filter, "-created,-id", 1, 0, params)
 	if err != nil {
 		return sharingSeatResponse{}, err
 	}
@@ -439,7 +502,7 @@ func sharingSeatAPIFromRecord(app core.App, record *core.Record) (sharingSeatRes
 		billingMonths = &value
 	}
 	return sharingSeatResponse{
-		ID: record.Id, SeatNumber: record.GetInt("seatNumber"), MemberName: optionalSharingString(record.GetString("memberName")),
+		Version: sharingSeatVersion(record), ID: record.Id, SeatNumber: record.GetInt("seatNumber"), MemberName: optionalSharingString(record.GetString("memberName")),
 		Contact: optionalSharingString(record.GetString("contact")), ContactType: optionalSharingString(record.GetString("contactType")),
 		MonthlyPrice: optionalSharingString(record.GetString("monthlyPrice")), Currency: optionalSharingString(record.GetString("currency")), BillingMonths: billingMonths,
 		StartDate: optionalSharingString(record.GetString("startDate")), ExpiresAt: optionalSharingString(record.GetString("expiresAt")), Status: record.GetString("status"),
@@ -448,30 +511,53 @@ func sharingSeatAPIFromRecord(app core.App, record *core.Record) (sharingSeatRes
 }
 
 func sharingReceivableAPIFromRecord(record *core.Record) sharingReceivableResponse {
+	status := record.GetString("status")
+	if status == "paid" {
+		if balance, err := sharingBillRemaining(record); err == nil && balance > 0 {
+			_, paid, _, refund, _ := sharingBillBalances(record)
+			status = "pending"
+			if paid > refund {
+				status = "partial"
+			}
+		}
+	}
 	return sharingReceivableResponse{
 		ID: record.Id, PeriodStart: record.GetString("periodStart"), PeriodEnd: record.GetString("periodEnd"), DueDate: record.GetString("dueDate"),
 		Amount: moneyForRecord(record.GetString("amount")), PaidAmount: moneyForRecord(record.GetString("paidAmount")), Currency: record.GetString("currency"),
-		Status: record.GetString("status"), PaidAt: optionalSharingString(record.GetString("paidAt")),
+		Status: status, PaidAt: optionalSharingString(record.GetString("paidAt")),
 	}
 }
 
 func sharingAccountTotalsAPI(app core.App, record *core.Record, account sharingAccountResponse) (sharingAccountTotalsResponse, error) {
-	receivables, err := app.FindRecordsByFilter("sharing_receivables", "user = {:user} && sharingAccount = {:account}", "dueDate,id", 500, 0, dbx.Params{"user": record.GetString("user"), "account": record.Id})
+	receivables, err := app.FindRecordsByFilter("sharing_receivables", "user = {:user} && sharingAccount = {:account}", "dueDate,id", 0, 0, dbx.Params{"user": record.GetString("user"), "account": record.Id})
 	if err != nil {
 		return sharingAccountTotalsResponse{}, err
 	}
-	var contracted, collected int64
-	for _, receivable := range receivables {
-		amount, amountErr := moneyUnits(moneyForRecord(receivable.GetString("amount")))
-		paid, paidErr := moneyUnits(moneyForRecord(receivable.GetString("paidAmount")))
-		if amountErr != nil || paidErr != nil {
-			return sharingAccountTotalsResponse{}, errInvalidMoney
+	contracted := map[string]int64{}
+	collected := map[string]int64{}
+	for _, bill := range receivables {
+		if bill.GetString("status") == "void" {
+			continue
 		}
-		contracted += amount
-		collected += paid
+		amount, paid, fee, refund, err := sharingBillBalances(bill)
+		if err != nil {
+			return sharingAccountTotalsResponse{}, err
+		}
+		currency := bill.GetString("currency")
+		contracted[currency] += amount + fee
+		collected[currency] += paid - refund
 	}
+	contractStrings, paidStrings := map[string]string{}, map[string]string{}
+	for key, value := range contracted {
+		contractStrings[key] = moneyUnitsToString(value)
+	}
+	for key, value := range collected {
+		paidStrings[key] = moneyUnitsToString(value)
+	}
+
 	return sharingAccountTotalsResponse{
-		MonthlyRevenue: account.MonthlyRevenue, ContractedRevenue: moneyUnitsToString(contracted), CollectedRevenue: moneyUnitsToString(collected),
+		MonthlyRevenue: account.MonthlyRevenue, ContractedRevenue: moneyUnitsToString(contracted[account.Currency]), CollectedRevenue: moneyUnitsToString(collected[account.Currency]),
+		ContractedRevenueByCurrency: contractStrings, CollectedRevenueByCurrency: paidStrings,
 		OutstandingAmount: account.OutstandingAmount, MonthlyProfit: account.MonthlyProfit,
 	}, nil
 }

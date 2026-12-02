@@ -29,8 +29,9 @@ test("general inbox links require folders and provide seat-scoped member links",
       revoked.push(id); links = links.map((link) => link.id === id ? { ...link, status: "revoked" } : link);
       await route.fulfill({ json: { ok: true, data: {} } });
     } else if (route.request().method() === "POST") {
-      const body = route.request().postDataJSON() as { seatId?: string; folderIds: string[]; windowMinutes: number };
+      const body = route.request().postDataJSON() as { replaceLinkId?: string; seatId?: string; folderIds: string[]; windowMinutes: number };
       expect(body.folderIds).toEqual(["inbox"]);
+      if (body.replaceLinkId) { revoked.push(body.replaceLinkId); links = links.map((link) => link.id === body.replaceLinkId ? { ...link, status: "revoked" } : link); }
       const suffix = body.seatId ?? "general";
       const link: Link = { id: `${suffix}-${links.length}`, seatId: body.seatId ?? null, shortUrl: `http://127.0.0.1:45173/s/${suffix}-${links.length}`, mailboxId: "inbox-mailbox", mailboxAddress: account.loginAccount, folderIds: body.folderIds, windowMinutes: body.windowMinutes, expiresAt: body.seatId ? "2099-01-01T23:59:00.000Z" : null, status: "active", createdAt: "2026-01-01", updatedAt: "2026-01-01" };
       links.unshift(link);
@@ -60,30 +61,31 @@ test("general inbox links require folders and provide seat-scoped member links",
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/sharing");
   await page.getByRole("button", { name: /^账号资料 ·/ }).click();
-  await page.getByRole("dialog", { name: "管理车友", exact: true }).getByRole("button", { name: "验证码链接", exact: true }).click();
-  const view = page.getByRole("dialog", { name: /车位链接/ });
-  await expect(view.locator("input").first()).toHaveValue(links[0]!.shortUrl);
+  await page.getByRole("dialog", { name: "管理车友", exact: true }).getByRole("tab", { name: "验证码链接", exact: true }).click();
+  const view = page.getByRole("dialog", { name: "管理车友", exact: true });
+  await expect(view.locator("input[readonly]").first()).toHaveValue(links[0]!.shortUrl);
   await expect(view.getByRole("button", { name: "生成链接", exact: true })).toHaveCount(2);
   await view.getByRole("button", { name: "生成链接", exact: true }).first().click();
   await expect(view.locator("[data-seat-links-table]").getByRole("button", { name: "复制链接", exact: true })).toBeVisible();
   expect(links.find((link) => link.seatId === "seat-1")).toMatchObject({ folderIds: ["inbox"], windowMinutes: 30 });
   await view.screenshot({ path: testInfo.outputPath("seat-inbox-links-desktop.png") });
   await page.setViewportSize({ width: 390, height: 844 });
-  const seatScrollArea = view.locator("[data-seat-links-scroll]");
+  const seatScrollArea = view.locator("[data-seat-links-scroll]").first();
   expect(await seatScrollArea.evaluate((element) => element.scrollWidth <= element.clientWidth + 1)).toBe(true);
   await expect(seatScrollArea).toHaveCSS("overflow-y", "auto");
   await seatScrollArea.evaluate((element) => { element.scrollTop = element.scrollHeight; });
   expect(await seatScrollArea.evaluate((element) => element.scrollHeight <= element.clientHeight || element.scrollTop > 0)).toBe(true);
   await view.screenshot({ path: testInfo.outputPath("seat-inbox-links-mobile.png") });
-  await view.getByRole("button", { name: "Close", exact: true }).click();
+  await view.locator("[data-dialog-close]").click();
   enabled = false;
+  links = links.map((link) => ({ ...link, status: "revoked" }));
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.reload();
   await page.getByRole("button", { name: /^账号资料 ·/ }).click();
-  await page.getByRole("dialog", { name: "管理车友", exact: true }).getByRole("button", { name: "验证码链接", exact: true }).click();
-  const unavailable = page.getByRole("dialog", { name: "分享管理" });
+  await page.getByRole("dialog", { name: "管理车友", exact: true }).getByRole("tab", { name: "验证码链接", exact: true }).click();
+  const unavailable = page.getByRole("dialog", { name: "管理车友", exact: true });
   await expect(unavailable).toContainText("请先在共享收件箱选择可查看的文件夹并开启通用分享");
-  await unavailable.getByRole("button", { name: "关闭", exact: true }).click();
+  await unavailable.locator("[data-dialog-close]").click();
 });
 
 test.describe("release smoke", () => {
@@ -424,8 +426,8 @@ test("release smoke @release task windows stay centered and do not stack", async
       const rect = await parent.boundingBox();
       expect(rect).not.toBeNull();
       expect(Math.abs(rect!.x + rect!.width / 2 - width / 2)).toBeLessThan(3);
-      await parent.getByRole("button", { name: "管理车位", exact: true }).first().click();
-      const editor = page.getByRole("dialog", { name: /^管理车位/ });
+      await parent.getByRole("button", { name: "添加成员", exact: true }).first().click();
+      const editor = page.getByRole("dialog", { name: /^添加成员/ });
       await expect(editor).toBeVisible();
       await expect(parent).toBeHidden();
       await expect(page.locator("[data-modal-content][data-modal-front]:visible")).toHaveCount(1);
@@ -435,7 +437,7 @@ test("release smoke @release task windows stay centered and do not stack", async
       await expect(editor.locator("[data-mobile-overlay-backdrop]")).toHaveCount(0);
       await page.getByRole("option").first().click();
       await expect(page.getByRole("listbox")).toBeHidden();
-      await expect(editor.getByRole("heading", { name: /^管理车位/ })).toBeVisible();
+      await expect(editor.getByRole("heading", { name: /^添加成员/ })).toBeVisible();
       await expect(editor).toBeVisible();
       await page.screenshot({ path: testInfo.outputPath(`task-window-${width}.png`) });
       await editor.getByRole("button", { name: "取消", exact: true }).first().click();

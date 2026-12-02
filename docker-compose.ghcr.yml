@@ -1,7 +1,7 @@
 services:
   web:
     # GHCR 镜像入口用于无法访问 Docker Hub 的部署；运行时契约与 Docker Hub compose 保持一致。
-    image: ghcr.io/zhiyingzzhou/renewlet:latest
+    image: ${RENEWLET_IMAGE:-ghcr.io/zxyszx/subnest:latest}
     environment:
       # PB_ENCRYPTION_KEY、CRON_SECRET 等 secret 由 .env 注入，不在 compose 中写死。
       GOMEMLIMIT: ${GOMEMLIMIT:-128MiB}
@@ -34,7 +34,7 @@ services:
       # 命名卷适合 compose 管理；迁移到其它宿主机时需要显式备份该 volume。
       - renewlet-pb-data:/pb_data
     ports:
-      - "${PORT:-3000}:3000"
+      - "${BIND_IP:-0.0.0.0}:${PORT:-3000}:3000"
     healthcheck:
       test: [ "CMD", "/renewlet", "healthcheck" ]
       interval: 30s

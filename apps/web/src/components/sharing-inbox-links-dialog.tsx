@@ -1,3 +1,4 @@
+import { SharingLinksSurface } from "@/components/sharing-links-surface";
 import { useCallback, useEffect, useState } from "react";
 import type { SharingAccount } from "@renewlet/shared/schemas/sharing";
 import { Loader2, Settings2 } from "lucide-react";
@@ -5,7 +6,7 @@ import { Link } from "react-router";
 import { SeatInboxLinksDialog } from "@/components/seat-inbox-links-dialog";
 import { SharingTotpLinksDialog } from "@/components/sharing-totp-links-dialog";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { authClient } from "@/lib/auth-client";
 import { useI18n } from "@/i18n/I18nProvider";
 import type { MessageKey } from "@/i18n/messages";
@@ -19,7 +20,7 @@ export function SharingInboxLinksDialog({ account, onClose }: { account: Sharing
 
 function UnconfiguredSharingLinks({ account, onClose }: { account: SharingAccount; onClose: () => void }) {
   const { t } = useI18n();
-  return <Dialog open onOpenChange={(open) => { if (!open) onClose(); }}><DialogContent><DialogHeader><DialogTitle>{t("sharing.viewLinks")}</DialogTitle><DialogDescription>{account.subscription.name} #{account.accountNumber}</DialogDescription></DialogHeader><p className="text-sm leading-6 text-muted-foreground">{t("sharing.configureGenericMailbox")}</p><Button variant="outline" className="min-h-11" onClick={onClose}>{t("common.close")}</Button></DialogContent></Dialog>;
+  return <SharingLinksSurface onClose={onClose}><DialogHeader><DialogTitle>{t("sharing.viewLinks")}</DialogTitle><DialogDescription>{account.subscription.name} #{account.accountNumber}</DialogDescription></DialogHeader><p className="text-sm leading-6 text-muted-foreground">{t("sharing.configureGenericMailbox")}</p><Button variant="outline" className="min-h-11" onClick={onClose}>{t("common.close")}</Button></SharingLinksSurface>;
 }
 
 function MailboxLinksDialog({ account, onClose }: { account: SharingAccount; onClose: () => void }) {
@@ -56,10 +57,10 @@ function MailboxLinksDialog({ account, onClose }: { account: SharingAccount; onC
   }, [account, isAdmin, retry]);
   const link = mailbox ? links.find((item) => item.mailboxId === mailbox.id && !item.seatId && item.status === "active" && item.folderIds.length > 0 && (!item.expiresAt || Date.parse(item.expiresAt) > now)) : null;
   if (isAdmin && mailbox && link && !loading && !error) return <SeatInboxLinksDialog boundAccount={account} mailbox={mailbox} links={links} onClose={onClose} onChanged={reloadLinks} />;
-  return <Dialog open onOpenChange={(open) => { if (!open) onClose(); }}><DialogContent className="max-w-lg"><DialogHeader><DialogTitle>{t("sharing.viewLinks")} · {account.subscription.platformName} #{account.accountNumber}</DialogTitle><DialogDescription className="break-all">{account.loginAccount}</DialogDescription></DialogHeader>
+  return <SharingLinksSurface onClose={onClose} className="max-w-lg"><DialogHeader><DialogTitle>{t("sharing.viewLinks")} · {account.subscription.platformName} #{account.accountNumber}</DialogTitle><DialogDescription className="break-all">{account.loginAccount}</DialogDescription></DialogHeader>
     {!isAdmin ? <p className="text-sm text-muted-foreground">{t("sharing.linkAdminOnly")}</p> : loading ? <div role="status" className="flex items-center gap-2 py-3 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" />{t("sharing.loadingLinks")}</div> : error ? <div className="space-y-3"><p role="alert" className="text-sm text-destructive">{t(error)}</p><Button variant="outline" onClick={() => setRetry((current) => current + 1)}>{t("sharing.retryLinks")}</Button></div> : <div className="grid gap-3">
       <p className="text-sm text-muted-foreground">{t("sharing.configureGenericMailbox")}</p>
       <div className="flex justify-end"><Button variant="outline" asChild><Link to="/shared-inboxes" onClick={onClose}><Settings2 className="h-4 w-4" />{t("sharing.manageGenericMailbox")}</Link></Button></div>
     </div>}
-  </DialogContent></Dialog>;
+  </SharingLinksSurface>;
 }

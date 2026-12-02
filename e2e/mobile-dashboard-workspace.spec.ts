@@ -10,6 +10,14 @@ test("dashboard supports horizontal desktop navigation, manual renewal and mobil
   page,
 }, testInfo) => {
   await page.clock.setFixedTime(new Date("2026-10-15T04:00:00Z"));
+  // The browser uses a fixed billing date; the server only captures its real current month.
+  // Keep report persistence deterministic without weakening the server's month validation.
+  await page.route(/\/api\/app\/exchange-rate-snapshots\/\d{4}-\d{2}$/, async (route) => {
+    const month = new URL(route.request().url()).pathname.split("/").at(-1);
+    await route.fulfill({ json: { ok: true, data: { snapshot: {
+      ...route.request().postDataJSON(), schemaVersion: 1, month, capturedAt: "2026-10-15T04:00:00Z",
+    } } } });
+  });
   const names = ["Netflix", "YouTube", "ChatGPT", "PrimeVideo", "Spotify"];
   const accounts = names.map((name, index) => ({
     id: `dashboard-account-${index}`,
@@ -115,6 +123,36 @@ test("dashboard supports horizontal desktop navigation, manual renewal and mobil
   await expect(page.getByText("扣款失败", { exact: true })).toHaveCount(0);
   const output = "artifacts/dashboard";
   await mkdir(output, { recursive: true });
+  const originalViewport = page.viewportSize()!;
+  for (const path of ["/", "/subscriptions", "/sharing"]) {
+    await page.goto(path);
+    for (const width of [1280, 1920, 2560]) {
+      await page.setViewportSize({ width, height: 900 });
+      await expect(page.locator("main.app-main")).toHaveCSS("max-width", "none");
+      const main = await page.locator("main.app-main").boundingBox();
+      const header = await page.getByTestId("app-header-inner").boundingBox();
+      expect(main?.width).toBeGreaterThan(width - 20);
+      expect(header?.width).toBeGreaterThan(width - 20);
+      await expect(page.getByTestId("app-header-desktop-nav").getByRole("button", { name: "更多", exact: true })).toHaveText("");
+      await expectNoHorizontalOverflow(page, `${path} ${width}px`);
+    }
+    if (path === "/sharing") {
+      await page.getByTestId("sharing-mobile-account").first().getByRole("button", { name: /账号资料/ }).click();
+      const accountDialog = page.getByRole("dialog", { name: "管理车友", exact: true });
+      await expect(accountDialog.getByRole("tab", { name: "家庭共享", exact: true })).toHaveAttribute("aria-selected", "true");
+      await expect.poll(() => accountDialog.locator(".sharing-section-switch [role=tab]").evaluateAll((tabs) => Math.abs(tabs[0]!.getBoundingClientRect().width - tabs[1]!.getBoundingClientRect().width))).toBeLessThanOrEqual(1);
+      await accountDialog.getByRole("tab", { name: "验证码链接", exact: true }).click();
+      await expect(page.getByRole("dialog")).toHaveCount(1);
+      await expect(accountDialog.getByText(/请先在共享收件箱/)).toBeVisible();
+      await page.screenshot({ path: `${output}/screenshot-verification-section.png`, animations: "disabled" });
+      await accountDialog.getByRole("tab", { name: "家庭共享", exact: true }).click();
+      await expect(accountDialog.getByRole("tab", { name: /车位/ })).toBeVisible();
+      await accountDialog.getByRole("button", { name: "取消", exact: true }).click();
+    }
+    await page.screenshot({ path: `${output}/screenshot-wide-${path.slice(1) || "dashboard"}.png`, animations: "disabled" });
+  }
+  await page.goto("/");
+  await page.setViewportSize(originalViewport);
   const sidebar = page.getByTestId("workspace-sidebar");
   const renewalWorkspace = page.getByTestId("dashboard-renewal-workspace");
   await expect(renewalWorkspace).toBeVisible();
@@ -240,8 +278,6 @@ test("dashboard supports horizontal desktop navigation, manual renewal and mobil
     await expect(page.getByTestId("sharing-mobile-account")).toHaveCount(5);
     await page.keyboard.press("/");
     await page.getByRole("searchbox").fill("1");
-    await page.keyboard.press("Control+Shift+S");
-    await expect(sidebar).toHaveCSS("width", "240px");
     await expect(page.getByTestId("sharing-mobile-account")).toHaveCount(1);
     await expect(page.getByTestId("sharing-mobile-account")).toContainText("member0@example.test");
     await page.getByRole("searchbox").fill("");
@@ -290,7 +326,7 @@ test("dashboard supports horizontal desktop navigation, manual renewal and mobil
     }
     await expect(page.getByRole("navigation", { name: "分页" })).toHaveCount(0);
     await page.screenshot({ path: `${output}/screenshot-renewal-cards-populated.png`, fullPage: true, animations: "disabled" });
-    await sidebar.getByTestId("account-menu-trigger").click();
+    await page.getByTestId("account-menu-trigger").click();
     await page.getByRole("menuitem", { name: "切换主题", exact: true }).click();
     await expect(page.locator("html")).not.toHaveClass(/dark/);
     await page.screenshot({ path: `${output}/screenshot-renewal-lists-light.png`, fullPage: true, animations: "disabled" });

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { expectNoConcurrentCoreRequests, recordResponseTiming } from "../e2e/cloudflare-check/support/network";
+import { expectNoConcurrentCoreRequests, recordResponseTiming } from "../e2e/support/network";
 
 const request = {
   method: "GET", pathname: "/api/app/settings", resourceType: "fetch",

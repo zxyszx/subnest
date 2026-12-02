@@ -25,10 +25,6 @@ const mocks = vi.hoisted(() => ({
   },
 }));
 
-vi.mock("@/services/runtime", () => ({
-  renewletRuntime: "pocketbase",
-  isCloudflareRuntime: false,
-}));
 
 vi.mock("@/lib/pocketbase", () => ({
   pb: mocks.pb,

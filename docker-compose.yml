@@ -37,7 +37,7 @@ services:
       - renewlet-pb-data:/pb_data
     ports:
       # 容器内固定监听 3000，宿主机端口由 PORT 控制，便于反代或多实例部署。
-      - "${PORT:-3000}:3000"
+      - "${BIND_IP:-0.0.0.0}:${PORT:-3000}:3000"
     healthcheck:
       test: [ "CMD", "/renewlet", "healthcheck" ]
       interval: 30s

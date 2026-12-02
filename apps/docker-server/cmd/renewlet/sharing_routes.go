@@ -1,10 +1,6 @@
 package main
 
 import (
-	"crypto/aes"
-	"crypto/cipher"
-	"crypto/rand"
-	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -12,6 +8,7 @@ import (
 	"net/url"
 	"regexp"
 	"sort"
+	"strconv"
 	"strings"
 	"time"
 
@@ -64,6 +61,8 @@ type sharingAccountResponse struct {
 type sharingAccountsResponse struct {
 	Accounts []sharingAccountResponse `json:"accounts"`
 	Total    int64                    `json:"total"`
+	Page     int                      `json:"page"`
+	PerPage  int                      `json:"perPage"`
 }
 
 type sharingAccountPayload struct {
@@ -183,12 +182,25 @@ type sharingAccountUpdateRequest struct {
 
 func handleSharingAccountsList(app core.App, e *core.RequestEvent) error {
 	locale := requestLocale(e.Request)
+	page := 1
+	if raw := e.Request.URL.Query().Get("page"); raw != "" {
+		parsed, err := strconv.Atoi(raw)
+		if err != nil || parsed < 1 || parsed > 1000000 {
+			return e.BadRequestError("SHARING_PAGE_INVALID", nil)
+		}
+		page = parsed
+	}
+	total, err := app.CountRecords("sharing_accounts", dbx.And(dbx.HashExp{"user": e.Auth.Id}, dbx.NewExp("status != 'archived'")))
+	if err != nil {
+		return e.InternalServerError(serverText(locale, "common.internalError"), err)
+	}
+
 	rows, err := app.FindRecordsByFilter(
 		"sharing_accounts",
 		"user = {:user} && status != 'archived'",
-		"subscription,accountNumber,created",
+		"subscription,accountNumber,created,id",
 		sharingAccountsLimit,
-		0,
+		(page-1)*sharingAccountsLimit,
 		dbx.Params{"user": e.Auth.Id},
 	)
 	if err != nil {
@@ -222,7 +234,7 @@ func handleSharingAccountsList(app core.App, e *core.RequestEvent) error {
 		}
 		return left < right
 	})
-	return apiSuccessJSON(e, http.StatusOK, sharingAccountsResponse{Accounts: accounts, Total: int64(len(accounts))})
+	return apiSuccessJSON(e, http.StatusOK, sharingAccountsResponse{Accounts: accounts, Total: total, Page: page, PerPage: sharingAccountsLimit})
 }
 
 func sharingNearestSeatExpiries(app core.App, userID string) (map[string]string, error) {
@@ -230,7 +242,7 @@ func sharingNearestSeatExpiries(app core.App, userID string) (map[string]string,
 		"sharing_seats",
 		"user = {:user} && (status = 'active' || status = 'paused') && expiresAt != ''",
 		"expiresAt,seatNumber",
-		sharingAccountsLimit*100,
+		0,
 		0,
 		dbx.Params{"user": userID},
 	)
@@ -592,10 +604,9 @@ func sharingAccountAPIFromRecord(app core.App, record *core.Record) (sharingAcco
 	if err != nil {
 		return sharingAccountResponse{}, err
 	}
-	today := todayDateOnly(time.Now(), schedulerSettingsForUser(app, record.GetString("user")).Timezone)
 	occupied := 0
 	for _, seat := range seats {
-		if seat.GetString("status") == "active" && sharingSeatWithinPaidPeriod(seat, today) {
+		if seat.GetString("memberName") != "" && (seat.GetString("status") == "active" || seat.GetString("status") == "paused") {
 			occupied++
 		}
 	}
@@ -752,114 +763,10 @@ func sharingSubscriptionMonthlyCostUnits(subscription *core.Record) (int64, erro
 	return (units + divisor/2) / divisor, nil
 }
 
-func sharingAccountFinancialUnits(app core.App, record *core.Record) (int64, map[string]string, int64, map[string]string, error) {
-	seats, err := app.FindRecordsByFilter(
-		"sharing_seats",
-		"user = {:user} && sharingAccount = {:account} && (status = 'active' || status = 'paused')",
-		"seatNumber",
-		100,
-		0,
-		dbx.Params{"user": record.GetString("user"), "account": record.Id},
-	)
-	if err != nil {
-		return 0, nil, 0, nil, err
-	}
-	var monthlyRevenue int64
-	monthlyRevenueByCurrencyUnits := map[string]int64{}
-	today := todayDateOnly(time.Now(), schedulerSettingsForUser(app, record.GetString("user")).Timezone)
-	for _, seat := range seats {
-		if !sharingSeatWithinPaidPeriod(seat, today) {
-			continue
-		}
-		units, parseErr := moneyUnits(moneyForRecord(seat.GetString("monthlyPrice")))
-		if parseErr != nil {
-			return 0, nil, 0, nil, parseErr
-		}
-		monthlyRevenue += units
-		currency := strings.ToUpper(strings.TrimSpace(seat.GetString("currency")))
-		if currency == "" {
-			currency = strings.ToUpper(strings.TrimSpace(record.GetString("currency")))
-		}
-		monthlyRevenueByCurrencyUnits[currency] += units
-	}
-	receivables, err := app.FindRecordsByFilter(
-		"sharing_receivables",
-		"user = {:user} && sharingAccount = {:account} && (status = 'pending' || status = 'partial' || status = 'overdue')",
-		"dueDate,id",
-		500,
-		0,
-		dbx.Params{"user": record.GetString("user"), "account": record.Id},
-	)
-	if err != nil {
-		return 0, nil, 0, nil, err
-	}
-	var outstanding int64
-	outstandingByCurrencyUnits := map[string]int64{}
-	for _, receivable := range receivables {
-		paidUnits, paidParseErr := moneyUnits(moneyForRecord(receivable.GetString("paidAmount")))
-		feeUnits, feeParseErr := moneyUnits(moneyForRecord(receivable.GetString("feeAmount")))
-		refundUnits, refundParseErr := moneyUnits(moneyForRecord(receivable.GetString("refundAmount")))
-		if paidParseErr != nil || feeParseErr != nil || refundParseErr != nil {
-			return 0, nil, 0, nil, errInvalidMoney
-		}
-		// Editing a period's end date creates another bill with the same start.
-		// A settled replacement remains authoritative after the seat renews again.
-		superseded := false
-		if paidUnits == 0 && feeUnits == 0 && refundUnits == 0 {
-			replacements, lookupErr := app.FindRecordsByFilter("sharing_receivables", "user = {:user} && seat = {:seat} && periodStart = {:start} && periodEnd != {:end} && status = 'paid'", "", 1, 0, dbx.Params{"user": record.GetString("user"), "seat": receivable.GetString("seat"), "start": receivable.GetString("periodStart"), "end": receivable.GetString("periodEnd")})
-			if lookupErr != nil {
-				return 0, nil, 0, nil, lookupErr
-			}
-			superseded = len(replacements) > 0
-		}
-		for _, seat := range seats {
-			if superseded {
-				break
-			}
-			if seat.Id != receivable.GetString("seat") || seat.GetString("startDate") != receivable.GetString("periodStart") || seat.GetString("expiresAt") == receivable.GetString("periodEnd") || paidUnits != 0 || feeUnits != 0 || refundUnits != 0 {
-				continue
-			}
-			current, lookupErr := app.FindRecordsByFilter("sharing_receivables", "user = {:user} && seat = {:seat} && periodStart = {:start} && periodEnd = {:end}", "", 1, 0, dbx.Params{"user": record.GetString("user"), "seat": seat.Id, "start": seat.GetString("startDate"), "end": seat.GetString("expiresAt")})
-			if lookupErr != nil {
-				return 0, nil, 0, nil, lookupErr
-			}
-			superseded = len(current) > 0
-			break
-		}
-		if superseded {
-			continue
-		}
-		amount, amountErr := moneyUnits(moneyForRecord(receivable.GetString("amount")))
-		paid, paidErr := moneyUnits(moneyForRecord(receivable.GetString("paidAmount")))
-		fee, feeErr := moneyUnits(moneyForRecord(receivable.GetString("feeAmount")))
-		refund, refundErr := moneyUnits(moneyForRecord(receivable.GetString("refundAmount")))
-		if amountErr != nil || paidErr != nil || feeErr != nil || refundErr != nil {
-			return 0, nil, 0, nil, errInvalidMoney
-		}
-		remaining := amount + fee - paid - refund
-		if remaining > 0 {
-			outstanding += remaining
-			currency := strings.ToUpper(strings.TrimSpace(receivable.GetString("currency")))
-			outstandingByCurrencyUnits[currency] += remaining
-		}
-	}
-	monthlyRevenueByCurrency := make(map[string]string, len(monthlyRevenueByCurrencyUnits))
-	for currency, units := range monthlyRevenueByCurrencyUnits {
-		monthlyRevenueByCurrency[currency] = moneyUnitsToString(units)
-	}
-	outstandingByCurrency := make(map[string]string, len(outstandingByCurrencyUnits))
-	for currency, units := range outstandingByCurrencyUnits {
-		outstandingByCurrency[currency] = moneyUnitsToString(units)
-	}
-	return monthlyRevenue, monthlyRevenueByCurrency, outstanding, outstandingByCurrency, nil
-}
-
-func sharingSeatWithinPaidPeriod(seat *core.Record, today string) bool {
-	expiresAt := strings.TrimSpace(seat.GetString("expiresAt"))
-	return expiresAt == "" || expiresAt >= today
-}
-
 func sharingCreatedAt(record *core.Record) string {
+	if date := record.GetDateTime("sourceCreatedAt"); !date.IsZero() {
+		return date.Time().UTC().Format(time.RFC3339Nano)
+	}
 	if record.GetDateTime("created").IsZero() {
 		return ""
 	}
@@ -872,52 +779,4 @@ func optionalSharingString(value string) *string {
 		return nil
 	}
 	return &value
-}
-
-func encryptSharingCredential(app core.App, plaintext string) (string, error) {
-	return transformSharingCredential(app, plaintext, true)
-}
-
-func decryptSharingCredential(app core.App, value string) (string, error) {
-	return transformSharingCredential(app, value, false)
-}
-
-func transformSharingCredential(app core.App, value string, encrypt bool) (string, error) {
-	ring, err := accountSecurityKeyRingForApp(app)
-	if err != nil {
-		return "", err
-	}
-	block, err := aes.NewCipher(ring.sharingCredential)
-	if err != nil {
-		return "", err
-	}
-	gcm, err := cipher.NewGCM(block)
-	if err != nil {
-		return "", err
-	}
-	if encrypt {
-		nonce := make([]byte, gcm.NonceSize())
-		if _, err := rand.Read(nonce); err != nil {
-			return "", err
-		}
-		ciphertext := gcm.Seal(nil, nonce, []byte(value), nil)
-		return "v1." + base64.RawURLEncoding.EncodeToString(nonce) + "." + base64.RawURLEncoding.EncodeToString(ciphertext), nil
-	}
-	parts := strings.Split(value, ".")
-	if len(parts) != 3 || parts[0] != "v1" {
-		return "", fmt.Errorf("invalid sharing credential ciphertext")
-	}
-	nonce, err := base64.RawURLEncoding.DecodeString(parts[1])
-	if err != nil {
-		return "", err
-	}
-	ciphertext, err := base64.RawURLEncoding.DecodeString(parts[2])
-	if err != nil {
-		return "", err
-	}
-	plaintext, err := gcm.Open(nil, nonce, ciphertext, nil)
-	if err != nil {
-		return "", err
-	}
-	return string(plaintext), nil
 }

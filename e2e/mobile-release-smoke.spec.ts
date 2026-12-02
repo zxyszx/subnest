@@ -21,6 +21,7 @@ const mobileReleasePages: Array<{ path: string; label: string; assertReady: (pag
     path: "/sharing",
     label: "release mobile sharing",
     assertReady: async (page) => {
+      await page.getByTestId("app-header-mobile-menu").click();
       await expect(page.getByTestId("app-header-mobile-nav").getByRole("link", { name: "会员共享" })).toHaveAttribute("aria-current", "page");
     },
   },
@@ -28,6 +29,7 @@ const mobileReleasePages: Array<{ path: string; label: string; assertReady: (pag
     path: "/online-2fa",
     label: "release mobile online 2FA",
     assertReady: async (page) => {
+      await page.getByTestId("app-header-mobile-menu").click();
       await expect(page.getByTestId("app-header-mobile-nav").getByRole("link", { name: "在线 2FA" })).toHaveAttribute("aria-current", "page");
     },
   },
@@ -36,7 +38,7 @@ const mobileReleasePages: Array<{ path: string; label: string; assertReady: (pag
     label: "release mobile shared inbox",
     assertReady: async (page) => {
       await expect(page.getByRole("heading", { name: "共享收件箱", level: 1 })).toBeVisible();
-      await expect(page.getByTestId("app-header-mobile-nav").getByRole("button", { name: "更多" })).toHaveAttribute("aria-current", "page");
+      await expect(page.getByTestId("app-header-mobile-menu")).toHaveAttribute("aria-expanded", "false");
     },
   },
   {
@@ -85,20 +87,14 @@ test("installed mobile app exposes standalone PWA chrome and compact navigation"
   expect(manifest.start_url).toBe("/");
   expect(manifest.icons?.map((icon) => icon.sizes)).toEqual(expect.arrayContaining(["192x192", "512x512"]));
 
+  await expect(page.getByTestId("app-header-mobile-nav")).toHaveCount(0);
+  await page.getByTestId("app-header-mobile-menu").click();
   const mobileNav = page.getByTestId("app-header-mobile-nav");
-  await expect(mobileNav).toHaveCSS("position", "fixed");
-  await expect(mobileNav.getByRole("link")).toHaveCount(4);
-  const navBox = await mobileNav.boundingBox();
-  const viewport = page.viewportSize();
-  expect(navBox).not.toBeNull();
-  expect(viewport).not.toBeNull();
-  expect(Math.abs((navBox!.y + navBox!.height) - viewport!.height)).toBeLessThanOrEqual(1);
-  await page.screenshot({ path: testInfo.outputPath("mobile-subscriptions.png"), fullPage: false });
-  await mobileNav.getByRole("button", { name: "更多" }).click();
-  await expect(page.getByRole("menuitem", { name: "共享收件箱" })).toBeVisible();
-  await expect(page.getByRole("menuitem", { name: "退出登录" })).toHaveCount(0);
-  await page.screenshot({ path: testInfo.outputPath("mobile-more-menu.png"), fullPage: false });
-  await page.getByRole("menuitem", { name: "共享收件箱" }).click();
+  await expect(mobileNav.getByRole("link", { name: "共享收件箱" })).toBeVisible();
+  await expectNoHorizontalOverflow(page, "expanded mobile navigation");
+  await page.screenshot({ path: testInfo.outputPath("mobile-expanded-menu.png"), fullPage: false });
+  await mobileNav.getByRole("link", { name: "共享收件箱" }).click();
+  await expect(mobileNav).toHaveCount(0);
   await expect(page).toHaveURL(/\/shared-inboxes$/);
   await expect(page.getByRole("heading", { name: "共享收件箱", level: 1 })).toBeVisible();
   await page.getByTestId("app-header").getByTestId("account-menu-trigger").click();

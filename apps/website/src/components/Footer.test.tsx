@@ -10,15 +10,15 @@ describe('Footer', () => {
 
     const githubLink = screen.getByRole('link', { name: 'GitHub' })
     const dockerLink = screen.getByRole('link', { name: 'Docker' })
-    const cloudflareLink = screen.getByRole('link', { name: 'Cloudflare' })
+    const scriptLink = screen.getByRole('link', { name: 'Install' })
     const licenseLink = screen.getByRole('link', { name: 'License' })
 
     expect(githubLink).toHaveAttribute('href', links.github)
     expect(dockerLink).toHaveAttribute('href', links.docker)
-    expect(cloudflareLink).toHaveAttribute('href', localizedUrl(links.cloudflare, 'zh'))
+    expect(scriptLink).toHaveAttribute('href', localizedUrl(links.script, 'zh'))
     expect(licenseLink).toHaveAttribute('href', links.license)
 
-    for (const link of [githubLink, dockerLink, cloudflareLink, licenseLink]) {
+    for (const link of [githubLink, dockerLink, scriptLink, licenseLink]) {
       expect(link).toHaveAttribute('target', '_blank')
       expect(link).toHaveAttribute('rel', 'noopener noreferrer')
     }

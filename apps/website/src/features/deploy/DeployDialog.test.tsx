@@ -12,12 +12,12 @@ describe('DeployDialog', () => {
     expect(screen.getByRole('dialog')).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: /选择 Renewlet 部署方式/i })).toBeInTheDocument()
     const dockerLink = screen.getByRole('link', { name: /Docker 单容器/i })
-    const cloudflareLink = screen.getByRole('link', { name: /Cloudflare Workers/i })
+    const scriptLink = screen.getByRole('link', { name: /一键安装脚本/i })
 
     expect(dockerLink).toBeInTheDocument()
     expect(dockerLink).toHaveAttribute('href', links.docker)
-    expect(cloudflareLink).toHaveAttribute('href', localizedUrl(links.cloudflare, 'zh'))
-    for (const link of [dockerLink, cloudflareLink]) {
+    expect(scriptLink).toHaveAttribute('href', localizedUrl(links.script, 'zh'))
+    for (const link of [dockerLink, scriptLink]) {
       expect(link).toHaveAttribute('target', '_blank')
       expect(link).toHaveAttribute('rel', 'noopener noreferrer')
     }

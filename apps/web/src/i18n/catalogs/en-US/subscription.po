@@ -1484,7 +1484,7 @@ msgstr "Export backup ZIP"
 #. js-lingui-explicit-id
 #: src/i18n/descriptors/subscription.ts:315
 msgid "subscriptions.exportJsonWithSecrets"
-msgstr "Export backup ZIP with notification secrets"
+msgstr "Export backup ZIP (with notification secrets and sharing passwords)"
 
 #. js-lingui-explicit-id
 #: src/i18n/descriptors/subscription.ts:317
@@ -4039,3 +4039,24 @@ msgstr "Switch to list"
 #. js-lingui-explicit-id
 msgid "subscriptions.showCards"
 msgstr "Switch to cards"
+
+
+#. js-lingui-explicit-id
+msgid "import.sharingCounts"
+msgstr "Sharing accounts {accounts} · Seats {seats} · Bills {receivables} · Expenses {expenses} · Audit entries {events}"
+
+#. js-lingui-explicit-id
+msgid "import.sharingRestoreHint"
+msgstr "Sharing ledgers are restored with all relationships. Individual subscriptions cannot be skipped and existing sharing data is not overwritten. Use an empty account or fresh installation; configure verification access again."
+
+#. js-lingui-explicit-id
+msgid "import.sharingCredentialsHint"
+msgstr "This file contains plaintext shared-account credentials. Store it securely. Credentials are re-encrypted in the destination environment."
+
+#. js-lingui-explicit-id
+msgid "import.sharingNoCredentialsHint"
+msgstr "This backup excludes shared passwords; enter them again after restoring. Database backups and business ZIP files have different recovery scopes."
+
+#. js-lingui-explicit-id
+msgid "subscriptions.exportTooLarge"
+msgstr "Backup exceeds the current restore limit (1000 subscriptions or 8 MiB). Use a complete database backup."

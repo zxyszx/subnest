@@ -322,7 +322,7 @@ test("mobile sharing accounts keep actions visible without inline expansion", as
     await expect(account.getByRole("heading", { name: subscriptionName, exact: true })).toBeVisible();
     await expect(account.getByText(loginAccount, { exact: true })).toBeVisible();
     await expect(account.getByText(/最近到期/)).toBeVisible();
-    await expect(account.getByText("1/2", { exact: true })).toBeVisible();
+    await expect(account.getByText("2/2", { exact: true })).toBeVisible();
     await expect(account.getByTitle("车位 2 · 停用")).toBeVisible();
     await expectNoHorizontalOverflow(page, "mobile sharing status summary");
     await account.screenshot({ path: testInfo.outputPath("mobile-sharing-compact.png") });

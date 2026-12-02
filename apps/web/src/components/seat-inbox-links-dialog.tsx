@@ -154,18 +154,18 @@ export function SeatInboxLinksDialog({ mailbox, links: initialLinks, onClose, on
     if (working) return;
     setWorking(true);
     try {
-      if (link) {
+      if (link && action === "revoke") {
         await newszxcnService.revoke(link.id);
         setLinks((current) => current.map((item) => item.id === link.id ? { ...item, status: "revoked" } : item));
       }
       if (action !== "revoke") {
-        const result = await newszxcnService.create({ mailboxId: mailbox.id, seatId: seat.id, folderIds: link?.folderIds ?? folderIds, windowMinutes: link?.windowMinutes ?? windowMinutes });
-        setLinks((current) => [result.link, ...current]);
+        const result = await newszxcnService.create({ mailboxId: mailbox.id, seatId: seat.id, ...(link ? { replaceLinkId: link.id } : {}), folderIds: link?.folderIds ?? folderIds, windowMinutes: link?.windowMinutes ?? windowMinutes });
+        setLinks((current) => [result.link, ...current.map((item) => item.id === link?.id ? { ...item, status: "revoked" as const } : item)]);
       }
       toast.success(action === "revoke" ? "此车位链接已撤销" : action === "reset" ? "此车位链接已重置" : "此车位链接已生成");
     } catch (cause) { toast.error(cause instanceof Error ? cause.message : "操作失败，请重试"); }
     finally {
-      // Reload even if replacement creation failed after the old link was revoked.
+      // Reconcile server state after both successful and failed attempts.
       try { await onChanged(); }
       catch { toast.error("链接已变更，但列表刷新失败，请重新打开管理窗口。"); }
       finally { setWorking(false); }

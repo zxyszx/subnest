@@ -1,5 +1,8 @@
+import type { SharingBackup } from "@renewlet/shared/schemas/sharing-backup";
 import {
   RENEWLET_EXPORT_SCHEMA_VERSION,
+  IMPORT_PREVIEW_MAX_BYTES,
+  IMPORT_PREVIEW_SUBSCRIPTION_LIMIT,
   renewletExportManifestV1Schema,
   renewletExportV1Schema,
   type RenewletExportAsset,
@@ -36,6 +39,7 @@ export async function exportRenewletBackup(options: {
   settings: AppSettings;
   customConfig: CustomConfig;
   includeSecrets: boolean;
+  sharing?: SharingBackup;
   exchangeRateSnapshots?: readonly ExchangeRateSnapshotV1[];
 }, execution: {
   signal?: AbortSignal;
@@ -102,12 +106,22 @@ export async function exportRenewletBackup(options: {
     })),
   };
 
+  const sharing = options.sharing && !options.includeSecrets ? {
+    ...options.sharing,
+    includesCredentials: false,
+    records: {
+      ...options.sharing.records,
+      sharing_accounts: options.sharing.records.sharing_accounts.map(({ credentials: _credentials, ...record }) => record),
+    },
+  } : options.sharing;
+  if (options.subscriptions.length > IMPORT_PREVIEW_SUBSCRIPTION_LIMIT) throw new Error("BACKUP_RESTORE_LIMIT_EXCEEDED");
   const exportedAt = new Date().toISOString();
   const data = renewletExportV1Schema.parse({
     kind: "renewlet-export",
     schemaVersion: RENEWLET_EXPORT_SCHEMA_VERSION,
     exportedAt,
     data: {
+      ...(sharing ? { sharing } : {}),
       subscriptions,
       settings: sanitizeSettingsForExport(options.settings, options.includeSecrets),
       customConfig,
@@ -124,9 +138,11 @@ export async function exportRenewletBackup(options: {
     // missingAssets 是导出审计，不参与导入写库；失败资产已从 data.json 的 logo/icon 字段移除。
     missingAssets,
   });
+  const dataJson = JSON.stringify(data, null, 2);
+  if (new Blob([dataJson]).size > IMPORT_PREVIEW_MAX_BYTES) throw new Error("BACKUP_RESTORE_LIMIT_EXCEEDED");
   entries.push(
     { name: "manifest.json", data: JSON.stringify(manifest, null, 2) },
-    { name: "data.json", data: JSON.stringify(data, null, 2) },
+    { name: "data.json", data: dataJson },
   );
   const transfer = entries.flatMap((entry) => entry.data instanceof ArrayBuffer ? [entry.data] : []);
   const result = await runWorkerJob<RenewletExportWorkerPayload, RenewletExportWorkerResult>({
@@ -137,6 +153,7 @@ export async function exportRenewletBackup(options: {
     ...(execution.onProgress ? { onProgress: execution.onProgress } : {}),
   });
   const blob = new Blob([result.buffer], { type: "application/zip" });
+  if (blob.size > IMPORT_PREVIEW_MAX_BYTES) throw new Error("BACKUP_RESTORE_LIMIT_EXCEEDED");
   downloadFile(blob, `renewlet-export-v1-${exportedAt.slice(0, 10)}.zip`);
 }
 

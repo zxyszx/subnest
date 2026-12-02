@@ -1,6 +1,7 @@
 import { mkdir } from "node:fs/promises";
 import { expect, test } from "./support/test";
 import { createProductSubscriptionSeed, deleteProductSubscriptionsByName, productApiFetch } from "./support/product-api";
+import { SUBSCRIPTION_SEARCH_PLACEHOLDER } from "./support/subscriptions";
 import { expectNoHorizontalOverflow } from "./support/layout";
 
 test("subscription detail copies full website and notes on desktop and phone", async ({ page, context }) => {
@@ -19,6 +20,7 @@ test("subscription detail copies full website and notes on desktop and phone", a
       await page.goto("/subscriptions");
       await expect(page.getByRole("heading", { name: "订阅列表", exact: true })).toBeVisible();
       await page.evaluate(() => document.documentElement.classList.remove("dark"));
+      await page.getByPlaceholder(SUBSCRIPTION_SEARCH_PLACEHOLDER).fill(name);
       const openDetail = page.getByRole("button", { name: `查看 ${name} 的详情`, exact: true });
       await openDetail.click({ timeout: 10000, ...(width < 768 ? { position: { x: 8, y: 8 } } : {}) });
       const dialog = page.getByRole("dialog", { name, exact: true });

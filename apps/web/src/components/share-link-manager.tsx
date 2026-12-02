@@ -1,4 +1,5 @@
-import { useMemo, useRef, useState, type ReactNode } from "react";
+import { EmbeddedSharingLinksContext } from "@/components/sharing-links-surface";
+import { useContext, useMemo, useRef, useState, type ReactNode } from "react";
 import { ArrowUpDown, CalendarDays, CheckCircle2, ChevronRight, Copy, Link2, PowerOff, Search, Settings2, UsersRound } from "lucide-react";
 import type { SharingAccount, SharingSeat } from "@renewlet/shared/schemas/sharing";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -16,11 +17,13 @@ export function ShareLinkManager({ account, seats, busy, onClose, children }: {
   onClose: () => void;
   children: ReactNode;
 }) {
+  const embedded = useContext(EmbeddedSharingLinksContext);
   const { t } = useI18n();
   const titleRef = useRef<HTMLHeadingElement>(null);
   const today = dateToDateOnly(new Date());
   const occupied = seats.filter((seat) => sharingSeatDisplayState(seat, today) === "active").length;
   const nearestExpiry = seats.map((seat) => seat.expiresAt).filter((value): value is string => value !== null && value >= today).sort()[0];
+  if (embedded) return <div className="min-w-0">{children}</div>;
   return <Dialog open onOpenChange={(open) => { if (!open && !busy) onClose(); }}>
     <DialogContent layout="frame" overlayClassName="bg-black/40" onOpenAutoFocus={(event) => {
       event.preventDefault();
@@ -109,7 +112,7 @@ export function ResponsiveSeatList({ items }: { items: SeatLinkItem[] }) {
   const visible = useMemo(() => items.filter(({ seat }) => `${seat.seatNumber} ${seat.memberName ?? ""}`.toLowerCase().includes(query.trim().toLowerCase())).sort((a, b) => sort === "expiry" ? (a.seat.expiresAt ?? "9999").localeCompare(b.seat.expiresAt ?? "9999") : a.seat.seatNumber - b.seat.seatNumber), [items, query, sort]);
   return <section aria-labelledby="seat-link-list-title">
     <div className="mb-2 flex flex-col gap-2 sm:flex-row sm:items-center"><h3 id="seat-link-list-title" className="mr-auto font-semibold">{t("sharing.seatListTitle", { count: items.length })}</h3><label className="relative"><Search className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-muted-foreground" /><Input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={t("sharing.searchSeats")} className="h-10 pl-9 sm:w-56" /></label><button type="button" className="inline-flex min-h-10 items-center justify-center gap-2 rounded-md border bg-background px-3 text-sm" onClick={() => setSort((value) => value === "seat" ? "expiry" : "seat")}><ArrowUpDown className="h-4 w-4" />{t(sort === "seat" ? "sharing.sortBySeat" : "sharing.sortByExpiry")}</button></div>
-    <div data-seat-links-table className="hidden overflow-hidden rounded-md border md:block"><div className="grid grid-cols-[minmax(12rem,1.25fr)_minmax(12rem,1.5fr)_5rem_7rem_7rem_minmax(13rem,auto)] gap-3 border-b bg-muted/40 px-3 py-2 text-xs font-medium text-muted-foreground"><span>{t("sharing.seatMemberColumn")}</span><span>{t("sharing.linkColumn")}</span><span>{t("sharing.statusColumn")}</span><span>{t("sharing.expiryColumn")}</span><span>{t("sharing.remainingDaysColumn")}</span><span className="text-right">{t("sharing.operationColumn")}</span></div><div className="divide-y">{visible.map((item) => <SeatRow key={item.seat.id} item={item} />)}</div></div>
+    <div data-seat-links-table className="hidden overflow-x-auto rounded-md border md:block"><div className="grid min-w-5xl grid-cols-[minmax(12rem,1.25fr)_minmax(12rem,1.5fr)_5rem_7rem_7rem_minmax(13rem,auto)] gap-3 border-b bg-muted/40 px-3 py-2 text-xs font-medium text-muted-foreground"><span>{t("sharing.seatMemberColumn")}</span><span>{t("sharing.linkColumn")}</span><span>{t("sharing.statusColumn")}</span><span>{t("sharing.expiryColumn")}</span><span>{t("sharing.remainingDaysColumn")}</span><span className="text-right">{t("sharing.operationColumn")}</span></div><div className="divide-y">{visible.map((item) => <SeatRow key={item.seat.id} item={item} />)}</div></div>
     <div data-seat-links-cards className="grid gap-3 md:hidden">{visible.map((item) => <SeatCard key={item.seat.id} item={item} />)}</div>
   </section>;
 }
@@ -121,7 +124,7 @@ function SeatIdentity({ seat }: { seat: SharingSeat }) {
 }
 
 function SeatRow({ item }: { item: SeatLinkItem }) {
-  return <div className="grid min-h-16 grid-cols-[minmax(12rem,1.25fr)_minmax(12rem,1.5fr)_5rem_7rem_7rem_minmax(13rem,auto)] items-center gap-3 px-3 py-2"><SeatIdentity seat={item.seat} /><p className="truncate rounded-md bg-muted/40 px-2.5 py-2 font-mono text-xs text-muted-foreground" title={item.href}>{item.href || item.fallbackText}</p><span className={item.valid ? "inline-flex items-center gap-1 text-xs font-medium text-emerald-600" : "text-xs text-muted-foreground"}>{item.valid ? <CheckCircle2 className="h-3.5 w-3.5" /> : null}{item.statusText}</span><span className="text-sm">{item.seat.expiresAt || "-"}</span><ExpiryBadge expiresAt={item.seat.expiresAt} /><div className="flex min-w-0 justify-end gap-1.5">{item.actions}</div></div>;
+  return <div className="grid min-h-16 min-w-5xl grid-cols-[minmax(12rem,1.25fr)_minmax(12rem,1.5fr)_5rem_7rem_7rem_minmax(13rem,auto)] items-center gap-3 px-3 py-2"><SeatIdentity seat={item.seat} /><p className="truncate rounded-md bg-muted/40 px-2.5 py-2 font-mono text-xs text-muted-foreground" title={item.href}>{item.href || item.fallbackText}</p><span className={item.valid ? "inline-flex items-center gap-1 text-xs font-medium text-emerald-600" : "text-xs text-muted-foreground"}>{item.valid ? <CheckCircle2 className="h-3.5 w-3.5" /> : null}{item.statusText}</span><span className="text-sm">{item.seat.expiresAt || "-"}</span><ExpiryBadge expiresAt={item.seat.expiresAt} /><div className="flex min-w-0 justify-end gap-1.5">{item.actions}</div></div>;
 }
 
 function SeatCard({ item }: { item: SeatLinkItem }) {

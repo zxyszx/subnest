@@ -43,6 +43,7 @@ type importApplyRequest struct {
 
 type importPayload struct {
 	Source                string                    `json:"source"`
+	Sharing               *sharingBackupSnapshot    `json:"sharing,omitempty"`
 	Subscriptions         []importSubscription      `json:"subscriptions"`
 	Settings              json.RawMessage           `json:"settings,omitempty"`
 	CustomConfig          *customConfigPayload      `json:"customConfig,omitempty"`
@@ -84,12 +85,13 @@ type importSubscription struct {
 }
 
 type importPreviewResponse struct {
-	Summary                       importSummary       `json:"summary"`
-	Items                         []importPreviewItem `json:"items"`
-	IncludesSettings              bool                `json:"includesSettings"`
-	IncludesCustomConfig          bool                `json:"includesCustomConfig"`
-	IncludesExchangeRateSnapshots bool                `json:"includesExchangeRateSnapshots"`
-	ExchangeRateSnapshotsCount    int                 `json:"exchangeRateSnapshotsCount"`
+	SharingSummary                *sharingBackupCounts `json:"sharingSummary,omitempty"`
+	Summary                       importSummary        `json:"summary"`
+	Items                         []importPreviewItem  `json:"items"`
+	IncludesSettings              bool                 `json:"includesSettings"`
+	IncludesCustomConfig          bool                 `json:"includesCustomConfig"`
+	IncludesExchangeRateSnapshots bool                 `json:"includesExchangeRateSnapshots"`
+	ExchangeRateSnapshotsCount    int                  `json:"exchangeRateSnapshotsCount"`
 }
 
 type importApplyResponse struct {
@@ -214,6 +216,18 @@ func isImportTooLargeError(err error) bool {
 }
 
 func validateImportPayload(payload importPayload, conflictMode string, skipIndexes []int, maxSubscriptions int, _ appLocale) error {
+	if payload.Sharing != nil {
+		if payload.Source != "renewlet" {
+			return errors.New("共享备份仅支持原生备份恢复")
+		}
+		if len(payload.Sharing.Records["sharing_accounts"]) > 0 && len(skipIndexes) > 0 {
+			return errors.New("共享备份必须恢复完整关系，不能跳过部分订阅")
+		}
+		if err := validateSharingBackup(payload.Sharing); err != nil {
+			return err
+		}
+	}
+
 	if conflictMode != "replace" && conflictMode != "skip" {
 		return errors.New("IMPORT_CONFLICT_MODE_INVALID")
 	}
@@ -258,6 +272,10 @@ func validateImportPayload(payload importPayload, conflictMode string, skipIndex
 }
 
 func previewImportPayload(app core.App, user *core.Record, payload importPayload, conflictMode string, skipIndexes []int) (importPreviewResponse, error) {
+	if err := validateSharingBackupTargets(app, user, payload); err != nil {
+		return importPreviewResponse{}, err
+	}
+
 	rows, err := listOwnedSubscriptionRecords(app, user.Id)
 	if err != nil {
 		return importPreviewResponse{}, err
@@ -265,6 +283,11 @@ func previewImportPayload(app core.App, user *core.Record, payload importPayload
 	skippedIndexes, err := importSkippedIndexSet(skipIndexes, len(payload.Subscriptions))
 	if err != nil {
 		return importPreviewResponse{}, err
+	}
+	// Sharing snapshots never replace subscriptions already present in the target.
+	// This prevents normal projection hooks from changing restored metadata on retry.
+	if payload.Sharing != nil {
+		conflictMode = "skip"
 	}
 	existingMatches := existingSubscriptionMatches(rows)
 	items := make([]importPreviewItem, 0, len(payload.Subscriptions))
@@ -327,6 +350,7 @@ func previewImportPayload(app core.App, user *core.Record, payload importPayload
 	}
 	return importPreviewResponse{
 		Summary:                       summarizeImportItems(items),
+		SharingSummary:                sharingBackupSummary(payload.Sharing),
 		Items:                         items,
 		IncludesSettings:              len(strings.TrimSpace(string(payload.Settings))) > 0,
 		IncludesCustomConfig:          payload.CustomConfig != nil,
@@ -336,6 +360,9 @@ func previewImportPayload(app core.App, user *core.Record, payload importPayload
 }
 
 func applyImportPayload(app core.App, user *core.Record, payload importPayload, conflictMode string, skipIndexes []int) error {
+	if payload.Sharing != nil {
+		conflictMode = "skip"
+	}
 	// 导入写入包在 PocketBase 事务内完成；任意订阅、settings 或 custom config 失败都不能留下半套迁移数据。
 	return app.RunInTransaction(func(txApp core.App) error {
 		rows, err := listOwnedSubscriptionRecords(txApp, user.Id)
@@ -388,7 +415,7 @@ func applyImportPayload(app core.App, user *core.Record, payload importPayload, 
 		if err := applyImportedExchangeRateSnapshots(txApp, user, payload.ExchangeRateSnapshots); err != nil {
 			return err
 		}
-		return nil
+		return restoreSharingBackup(txApp, user, payload.Sharing)
 	})
 }
 

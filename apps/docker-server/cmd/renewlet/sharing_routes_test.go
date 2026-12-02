@@ -270,7 +270,7 @@ func TestSharingAccountCreateListAndCredentialAccess(t *testing.T) {
 	if detailEnvelope.Data.Account.OutstandingAmountByCurrency["CNY"] != "45" {
 		t.Fatalf("outstanding bills must retain their currency: %#v", detailEnvelope.Data.Account.OutstandingAmountByCurrency)
 	}
-	moveSeat := serveTestRequest(t, app, http.MethodPost, "/api/app/sharing/seats/"+seats[1].Id+"/move", `{"targetSeatId":"`+seats[2].Id+`"}`, token)
+	moveSeat := serveTestRequest(t, app, http.MethodPost, "/api/app/sharing/seats/"+seats[1].Id+"/move", sharingMoveBodyForTest(t, app, seats[1].Id, seats[2].Id), token)
 	if moveSeat.Code != http.StatusOK {
 		t.Fatalf("move seat status = %d body=%s", moveSeat.Code, moveSeat.Body.String())
 	}
@@ -296,8 +296,8 @@ func TestSharingAccountCreateListAndCredentialAccess(t *testing.T) {
 		0,
 		map[string]interface{}{"user": user.Id},
 	)
-	if err != nil || len(pendingReceivables) != 1 || pendingReceivables[0].GetString("seat") != seats[2].Id {
-		t.Fatalf("pending receivable did not follow target seat: rows=%#v err=%v", pendingReceivables, err)
+	if err != nil || len(pendingReceivables) != 1 || pendingReceivables[0].GetString("seat") != seats[1].Id {
+		t.Fatalf("pending receivable must retain original billing seat: rows=%#v err=%v", pendingReceivables, err)
 	}
 	paidReceivables, err := app.FindRecordsByFilter(
 		"sharing_receivables",
@@ -310,7 +310,7 @@ func TestSharingAccountCreateListAndCredentialAccess(t *testing.T) {
 	if err != nil || len(paidReceivables) != 1 || paidReceivables[0].GetString("seat") != seats[0].Id {
 		t.Fatalf("paid receivable must remain on its original seat: rows=%#v err=%v", paidReceivables, err)
 	}
-	moveIntoOccupied := serveTestRequest(t, app, http.MethodPost, "/api/app/sharing/seats/"+seats[0].Id+"/move", `{"targetSeatId":"`+seats[2].Id+`"}`, token)
+	moveIntoOccupied := serveTestRequest(t, app, http.MethodPost, "/api/app/sharing/seats/"+seats[0].Id+"/move", sharingMoveBodyForTest(t, app, seats[0].Id, seats[2].Id), token)
 	if moveIntoOccupied.Code != http.StatusOK {
 		t.Fatalf("swap occupied seats status = %d body=%s", moveIntoOccupied.Code, moveIntoOccupied.Body.String())
 	}
@@ -333,8 +333,8 @@ func TestSharingAccountCreateListAndCredentialAccess(t *testing.T) {
 		0,
 		map[string]interface{}{"user": user.Id},
 	)
-	if err != nil || len(pendingReceivables) != 1 || pendingReceivables[0].GetString("seat") != seats[0].Id {
-		t.Fatalf("pending receivable did not follow swapped member: rows=%#v err=%v", pendingReceivables, err)
+	if err != nil || len(pendingReceivables) != 1 || pendingReceivables[0].GetString("seat") != seats[1].Id {
+		t.Fatalf("swap rewrote original billing seat: rows=%#v err=%v", pendingReceivables, err)
 	}
 	secondSubscription := createRouteTestSubscription(t, app, user.Id, map[string]interface{}{
 		"name":            "Netflix second car",
@@ -385,7 +385,7 @@ func TestSharingAccountCreateListAndCredentialAccess(t *testing.T) {
 	if charlieSeat.Code != http.StatusOK {
 		t.Fatalf("second account seat update status = %d body=%s", charlieSeat.Code, charlieSeat.Body.String())
 	}
-	crossAccountSwap := serveTestRequest(t, app, http.MethodPost, "/api/app/sharing/seats/"+seats[2].Id+"/move", `{"targetSeatId":"`+secondSeats[0].Id+`"}`, token)
+	crossAccountSwap := serveTestRequest(t, app, http.MethodPost, "/api/app/sharing/seats/"+seats[2].Id+"/move", sharingMoveBodyForTest(t, app, seats[2].Id, secondSeats[0].Id), token)
 	if crossAccountSwap.Code != http.StatusOK {
 		t.Fatalf("cross account swap status = %d body=%s", crossAccountSwap.Code, crossAccountSwap.Body.String())
 	}
@@ -406,12 +406,12 @@ func TestSharingAccountCreateListAndCredentialAccess(t *testing.T) {
 		"created",
 		10,
 		0,
-		map[string]interface{}{"user": user.Id, "seat": seats[2].Id},
+		map[string]interface{}{"user": user.Id, "seat": secondSeats[0].Id},
 	)
-	if err != nil || len(charlieReceivables) != 1 || charlieReceivables[0].GetString("sharingAccount") != accountID {
-		t.Fatalf("cross-account pending receivable did not follow Charlie: rows=%#v err=%v", charlieReceivables, err)
+	if err != nil || len(charlieReceivables) != 1 || charlieReceivables[0].GetString("sharingAccount") != secondEnvelope.Data.Account.ID {
+		t.Fatalf("cross-account swap rewrote original bill: rows=%#v err=%v", charlieReceivables, err)
 	}
-	foreignMove := serveTestRequest(t, app, http.MethodPost, "/api/app/sharing/seats/"+seats[0].Id+"/move", `{"targetSeatId":"`+seats[3].Id+`"}`, foreignToken)
+	foreignMove := serveTestRequest(t, app, http.MethodPost, "/api/app/sharing/seats/"+seats[0].Id+"/move", sharingMoveBodyForTest(t, app, seats[0].Id, seats[3].Id), foreignToken)
 	if foreignMove.Code != http.StatusNotFound {
 		t.Fatalf("foreign move status = %d, want 404", foreignMove.Code)
 	}
@@ -426,7 +426,7 @@ func TestSharingAccountCreateListAndCredentialAccess(t *testing.T) {
 		"paymentStatus":"paid","notes":"quarterly"
 	}`
 	crossCurrency := serveTestRequest(t, app, http.MethodPut, "/api/app/sharing/seats/"+seats[0].Id, crossCurrencyBody, token)
-	if crossCurrency.Code != http.StatusOK || !containsJSONText(crossCurrency.Body.Bytes(), "USD") {
+	if crossCurrency.Code != http.StatusBadRequest {
 		t.Fatalf("cross-currency seat update status = %d body=%s", crossCurrency.Code, crossCurrency.Body.String())
 	}
 

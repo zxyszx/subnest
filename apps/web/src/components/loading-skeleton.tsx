@@ -24,6 +24,7 @@ function HeaderSkeleton({ showAddAction = false }: { showAddAction?: boolean }) 
       <RouteProgress />
       <div className={headerLayout.inner} data-testid="app-header-skeleton-inner">
         <div className={headerLayout.primaryCluster}>
+          <SkeletonBox className="h-11 w-11 shrink-0 rounded-lg lg:hidden" />
           <div className={headerLayout.brandCluster}>
             <SkeletonBox className="h-10 w-10 shrink-0 rounded-xl" />
             <div className={headerLayout.brandTextGroup}>
@@ -47,14 +48,7 @@ function HeaderSkeleton({ showAddAction = false }: { showAddAction?: boolean }) 
           <SkeletonBox className="hidden h-9 w-9 rounded-md lg:block" />
         </div>
       </div>
-      <nav className={headerLayout.mobileNav} data-testid="app-header-mobile-nav-skeleton">
-        {range(5).map((index) => (
-          <div key={index} className="flex min-h-16 min-w-0 flex-col items-center justify-center gap-1 px-1 py-2">
-            <SkeletonBox className="h-5 w-5 rounded" />
-            <SkeletonBox className="h-3 w-10" />
-          </div>
-        ))}
-      </nav>
+
     </header>
   );
 }

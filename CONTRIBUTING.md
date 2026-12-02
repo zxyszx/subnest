@@ -4,7 +4,7 @@ Thanks for helping improve Renewlet. Issues, documentation fixes, tests, and pul
 
 ## Local Setup
 
-Renewlet is a pnpm workspace with a React/Vite client, a Go/PocketBase Docker server, a Cloudflare Worker runtime, and shared TypeScript schemas.
+Renewlet is a pnpm workspace with a React/Vite client, a Go/PocketBase Docker server, and shared TypeScript schemas.
 
 Requirements:
 
@@ -35,10 +35,8 @@ Useful development commands:
 ```bash
 pnpm --filter @renewlet/client dev
 pnpm --dir apps/docker-server start
-pnpm dev:cloudflare
 ```
 
-Cloudflare local development uses direct network access by default. On macOS, set `RENEWLET_CLOUDFLARE_DEV_SYSTEM_PROXY=1` only when Worker upstream requests must use the active system HTTP/HTTPS proxy; Wrangler will then print its expected proxy-use notice.
 
 ## Quality Checks
 
@@ -48,11 +46,9 @@ Use the narrowest check that covers your change:
 pnpm check:file-lines
 pnpm check:deploy
 pnpm check:public-api-docs
-pnpm check:route-parity
 pnpm lint
 pnpm --filter @renewlet/client test:run
 pnpm --dir apps/docker-server test
-pnpm check:cloudflare
 pnpm test:scripts
 pnpm test:perf
 pnpm build:all
@@ -62,7 +58,7 @@ pnpm typecheck:e2e
 pnpm test:e2e
 ```
 
-Before opening a pull request, run the relevant type checks and tests. Root operations scripts must pass both `pnpm typecheck:scripts` and `pnpm test:scripts`; `pnpm typecheck:all` is the complete monorepo type gate. For cross-runtime API/schema work, run the Docker server, client, and Cloudflare checks together.
+Before opening a pull request, run the relevant type checks and tests. Root operations scripts must pass both `pnpm typecheck:scripts` and `pnpm test:scripts`; `pnpm typecheck:all` is the complete monorepo type gate. For API/schema work, run the server, shared schemas and client checks together.
 
 Performance changes must report the affected dataset size and operation count. Client builds enforce the committed gzip/brotli budgets; do not raise a budget without attaching the new build output and explaining the user-visible tradeoff.
 
@@ -77,7 +73,7 @@ pnpm generate:public-api-docs
 pnpm check:public-api-docs
 ```
 
-The generator compares the registry with both Go and Cloudflare Worker `/api/public/v1/*` route registrations so one runtime cannot drift from the documented contract.
+The generator compares the registry with Go `/api/public/v1/*` route registrations so the server cannot drift from the documented contract.
 
 ## Playwright E2E
 
@@ -94,12 +90,12 @@ The full Playwright suite still runs through `pnpm test:e2e`. AI provider calls 
 
 ## Code Style
 
-- Keep API contracts in shared Zod schemas when they cross the client, Go server, and Worker runtimes.
+- Keep API contracts in shared Zod schemas when they cross the client and Go server.
 - Keep user-visible client text in Lingui catalogs.
 - Do not hard-code secrets, real credentials, or private deployment data.
 - Add comments only for business intent, historical workarounds, implicit constraints, or core state transitions. Avoid comments that restate ordinary syntax.
 - Document exported Go APIs with Go doc comments and cross-module TypeScript helpers with TSDoc when callers need non-obvious guarantees, side effects, or failure behavior.
-- Explain Cloudflare/D1/R2, Docker, retry, concurrency, and recovery ordering at the boundary where the platform constraint matters; test names should describe behavior without line-by-line fixture narration.
+- Explain Docker/systemd, SQLite, retry, concurrency, and recovery ordering at the boundary where the platform constraint matters; test names should describe behavior without line-by-line fixture narration.
 - Do not weaken strict JSON parsing, user isolation, CSRF/session boundaries, private asset checks, or Public API bearer-token separation.
 
 ## Pull Requests

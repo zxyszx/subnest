@@ -6,12 +6,24 @@ allowBuilds:
   '@tsparticles/engine': true
   esbuild: true
   sharp: true
-  workerd: true
 # pnpm 11.20 无法定向更新未直接声明的传递依赖；只将 Browserslist 漏洞范围重定向到官方修复线，不能用 audit ignore 绕过。
 overrides:
+  "undici@<8.12.2": "8.12.2"
+  "tinypool@<2.1.2": "2.1.2"
+  "brace-expansion@<5.0.11": "5.0.11"
+  "source-map-js@<1.2.2": "1.2.2"
+  "cross-spawn@<7.1.0": "7.1.0"
   "browserslist@<=4.28.6": "^4.28.7"
 # pnpm 11 默认拦截发布不足 24 小时的包；本轮明确升级到 same-day latest 时只放行精确版本，避免用 minimumReleaseAge: 0 关闭整个供应链冷却期。
 minimumReleaseAgeExclude:
+  - zod@4.6.7
+  - react-router@8.5.3
+  - vite@8.2.4
+  - undici@8.12.2
+  - tinypool@2.1.2
+  - brace-expansion@5.0.11
+  - source-map-js@1.2.2
+  - cross-spawn@7.1.0
   - '@ai-sdk/anthropic@4.0.33'
   - '@ai-sdk/gateway@4.0.43'
   - '@ai-sdk/google@4.0.36'
@@ -25,13 +37,5 @@ minimumReleaseAgeExclude:
   - ai@7.0.55
   - lucide-react@1.29.0
   - tsx@4.23.9
-  # Wrangler 与官方同批 workerd/类型一起升级；仅放行这批精确版本，不关闭全仓冷却期或放行整个命名空间。
-  - wrangler@4.131.1
-  - miniflare@5.20260911.0-alpha
-  - workerd@1.20260911.1
-  - '@cloudflare/workers-types@5.20260911.1'
-  - '@cloudflare/workerd-darwin-64@1.20260911.1'
-  - '@cloudflare/workerd-darwin-arm64@1.20260911.1'
-  - '@cloudflare/workerd-linux-64@1.20260911.1'
-  - '@cloudflare/workerd-linux-arm64@1.20260911.1'
-  - '@cloudflare/workerd-windows-64@1.20260911.1'
+
+# Exact patched versions for the candidate security review; retain the default age policy.

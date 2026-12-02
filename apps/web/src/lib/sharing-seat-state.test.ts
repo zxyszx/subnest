@@ -18,8 +18,10 @@ describe("sharing seat state", () => {
     expect(sharingSeatDisplayState(seat("vacant", null, null), "2026-10-13")).toBe("vacant");
   });
 
-  it("treats expired, stopped, and vacant seats as vacancy candidates", () => {
+  it("only treats genuinely vacant seats as immediately available", () => {
     expect(sharingAccountHasVacancy([seat("active", "2026-10-21")], "2026-10-13")).toBe(false);
-    expect(sharingAccountHasVacancy([seat("active", "2026-10-21"), seat("paused", "2026-10-30")], "2026-10-13")).toBe(true);
+    expect(sharingAccountHasVacancy([seat("active", "2026-10-21"), seat("paused", "2026-10-30")], "2026-10-13")).toBe(false);
+    expect(sharingAccountHasVacancy([seat("active", "2026-10-12")], "2026-10-13")).toBe(false);
+    expect(sharingAccountHasVacancy([seat("vacant", null, null)], "2026-10-13")).toBe(true);
   });
 });

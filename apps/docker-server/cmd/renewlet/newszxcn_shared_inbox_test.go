@@ -1,6 +1,7 @@
 package main
 
 import (
+	"errors"
 	"net/http"
 	"testing"
 
@@ -230,5 +231,35 @@ func assertSharedInboxSubscriptionLink(t *testing.T, app core.App, id, expected 
 	}
 	if actual := record.GetString("sharingVerificationLink"); actual != expected {
 		t.Fatalf("expected sharing link %q, got %q", expected, actual)
+	}
+}
+
+func TestSeatInboxReplacementIsTransactionalAndRejectsStaleReset(t *testing.T) {
+	app := newSchemaTestApp(t)
+	if err := ensureSchema(app); err != nil {
+		t.Fatal(err)
+	}
+	user := createSchemaTestUser(t, app, "reset-owner@example.com")
+	link := saveInboxTestLink(t, app, user.Id, "", "old-reset-key")
+	body := sharedInboxLinkRequest{ReplaceLinkID: link.Id, MailboxID: link.GetString("mailboxId"), SeatID: link.GetString("seatId")}
+	err := app.RunInTransaction(func(tx core.App) error {
+		if err := replaceSharedInboxLink(tx, user.Id, body); err != nil {
+			return err
+		}
+		return errors.New("new link could not be saved")
+	})
+	if err == nil {
+		t.Fatal("expected save failure")
+	}
+	assertInboxTestStatus(t, app, link.Id, "active")
+	if err := replaceSharedInboxLink(app, "another-owner", body); err == nil {
+		t.Fatal("cross-owner replacement allowed")
+	}
+	if err := app.RunInTransaction(func(tx core.App) error { return replaceSharedInboxLink(tx, user.Id, body) }); err != nil {
+		t.Fatal(err)
+	}
+	assertInboxTestStatus(t, app, link.Id, "revoked")
+	if err := replaceSharedInboxLink(app, user.Id, body); err == nil {
+		t.Fatal("stale reset allowed")
 	}
 }

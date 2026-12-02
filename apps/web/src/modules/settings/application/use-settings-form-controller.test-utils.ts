@@ -222,11 +222,6 @@ vi.mock("@/contexts/CustomConfigContext", () => ({
   useCustomConfigActions: () => ({ saveConfig: mocks.saveConfig }),
 }));
 
-vi.mock("@/services/runtime", () => ({
-  get isCloudflareRuntime() {
-    return mocks.isCloudflareRuntime;
-  },
-}));
 
 vi.mock("@/i18n/I18nProvider", () => {
   const messages: Record<string, string | ((params: Record<string, string | number>) => string)> = {

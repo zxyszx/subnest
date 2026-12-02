@@ -48,7 +48,7 @@ test("mobile subscription and sharing everyday operation audit", async ({ page }
     });
     expect(assigned.ok, assigned.body).toBe(true);
 
-    // An old, longer period must not override a corrected current period.
+    // Correcting dates must not silently erase the old debt. Void it explicitly.
     const laterPeriod = await productApiFetch(page, `/api/app/sharing/seats/${seat.id}`, {
       method: "PUT", body: { memberName: "Audit Member", contact: "", contactType: "", billingAmount: "45", monthlyPrice: "15", currency: "CNY", billingMonths: 3, startDate: dateAtOffset(-30), expiresAt: dateAtOffset(60), status: "active", notes: "", paymentStatus: "pending" },
     });
@@ -62,8 +62,15 @@ test("mobile subscription and sharing everyday operation audit", async ({ page }
     expect(correctedSeat.currentReceivable.amount).toBe("15");
     expect(correctedSeat.currentReceivable.status).toBe("paid");
     const correctedAccount = (corrected.json as { data: { account: { outstandingAmount: string; outstandingAmountByCurrency: Record<string, string> } } }).data.account;
-    expect(correctedAccount.outstandingAmount).toBe("0");
-    expect(correctedAccount.outstandingAmountByCurrency).toEqual({});
+    expect(correctedAccount.outstandingAmountByCurrency).toEqual({ CNY: "45" });
+    const ledger = await productApiFetch(page, `/api/app/sharing/accounts/${account.id}/ledger`);
+    const bills = (ledger.json as { data: { bills: { id: string; status: string; amount: string; version: string }[] } }).data.bills;
+    const oldBill = bills.find((bill) => bill.status === "pending" && bill.amount === "45")!;
+    const replacement = bills.find((bill) => bill.status === "paid" && bill.amount === "15")!;
+    const voided = await productApiFetch(page, `/api/app/sharing/receivables/${oldBill.id}/commands`, {
+      method: "POST", body: { requestId: crypto.randomUUID(), expectedVersion: oldBill.version, action: "void", amount: "0", reason: "Corrected billing period", replacementId: replacement.id },
+    });
+    expect(voided.ok, voided.body).toBe(true);
 
     await page.reload();
     const search = page.getByPlaceholder(SUBSCRIPTION_SEARCH_PLACEHOLDER);
@@ -71,9 +78,8 @@ test("mobile subscription and sharing everyday operation audit", async ({ page }
     // Other suites may leave accounts before this fixture in the virtualized list.
     await search.fill(names[0]!);
     await expect(subscriptionCard(page, names[0]!)).toBeVisible();
-    const bottomNav = await page.getByTestId("app-header-mobile-nav").boundingBox();
-    expect(bottomNav).not.toBeNull();
-    expect(Math.round(bottomNav!.y + bottomNav!.height)).toBe(844);
+    await expect(page.getByTestId("app-header-mobile-menu")).toBeVisible();
+    await expect(page.getByTestId("app-header-mobile-nav")).toHaveCount(0);
     const addButton = page.getByRole("button", { name: "添加订阅", exact: true });
     await expect(addButton).toBeVisible();
     await addButton.click({ trial: true });
@@ -126,18 +132,23 @@ test("mobile subscription and sharing everyday operation audit", async ({ page }
     await shot("06-sharing-account-actions");
     await mobileAccount.getByRole("button", { name: /^账号资料 ·/ }).click();
     const accountPanel = page.getByRole("dialog", { name: "管理车友", exact: true });
-    await expect(accountPanel).toHaveCSS("width", "390px");
-    await expect(accountPanel).toHaveCSS("height", "844px");
+    const panelBounds = await accountPanel.boundingBox();
+    expect(panelBounds).not.toBeNull();
+    expect(panelBounds!.x).toBeGreaterThanOrEqual(15);
+    expect(panelBounds!.width).toBeLessThanOrEqual(358);
+    expect(panelBounds!.height).toBeLessThanOrEqual(812);
     const seats = page.getByTestId("sharing-seat-mobile-list");
     await expect(seats).toBeVisible();
     const vacantRow = seats.locator("article").filter({ hasText: "空闲" }).first();
     await expect(vacantRow).toBeVisible();
     expect((await vacantRow.boundingBox())!.height).toBeLessThanOrEqual(80);
-    await vacantRow.getByRole("button", { name: "管理车位", exact: true }).click();
-    const vacantEditor = page.getByRole("dialog").filter({ has: page.getByRole("heading", { name: /管理车位.*#2/ }) });
+    await vacantRow.getByRole("button", { name: "添加成员", exact: true }).click();
+    const vacantEditor = page.getByRole("dialog").filter({ has: page.getByRole("heading", { name: /添加成员.*#2/ }) });
     await expect(vacantEditor).toBeVisible();
     await vacantEditor.locator("form").getByRole("button", { name: "取消", exact: true }).click();
+    await expect(vacantEditor).toBeHidden();
     const mobileActions = seats.getByTestId("sharing-seat-mobile-actions").first();
+    await expect(mobileActions.getByRole("button")).toHaveCount(3);
     const actionBounds = await mobileActions.getByRole("button").evaluateAll((buttons) => buttons.map((button) => {
       const rect = button.getBoundingClientRect();
       return { top: rect.top, height: rect.height, width: rect.width };
@@ -187,9 +198,11 @@ test("mobile subscription and sharing everyday operation audit", async ({ page }
     expect(persistedSeat.currentReceivable.status).toBe("paid");
     expect((persisted.json as { data: { account: { outstandingAmountByCurrency: Record<string, string> } } }).data.account.outstandingAmountByCurrency).toEqual({});
     await seats.getByRole("button", { name: /管理车位/ }).first().click();
-    const editSeat = page.getByRole("dialog").filter({ has: page.getByRole("heading", { name: /管理车位.*#1/ }) });
+    const editSeat = page.getByRole("dialog").filter({ has: page.getByRole("heading", { name: /编辑成员.*#1/ }) });
     await expect(editSeat.locator("#sharing-seat-price")).toHaveValue("15");
     await expect(editSeat.locator("#sharing-seat-payment")).toHaveText("已收");
+    await expect(editSeat.locator("#sharing-seat-price")).toBeDisabled();
+    await expect(editSeat.locator("#sharing-seat-payment")).toBeDisabled();
     await editSeat.locator("form").getByRole("button", { name: "取消", exact: true }).click();
     await seats.getByRole("button", { name: /续费/ }).first().click();
     // A new renewal intentionally starts a new pending period; capture it separately.
@@ -202,7 +215,23 @@ test("mobile subscription and sharing everyday operation audit", async ({ page }
     await seats.getByRole("button", { name: "换位", exact: true }).first().click();
     const moveDialog = page.getByRole("dialog").filter({ has: page.getByRole("heading", { name: "同平台换车位", exact: true }) });
     await expect(moveDialog).toBeVisible();
+    await page.setViewportSize({ width: 320, height: 440 });
+    await expect(moveDialog.getByRole("heading", { name: "同平台换车位", exact: true })).toBeInViewport();
+    await expect(moveDialog.getByRole("button", { name: "取消", exact: true }).first()).toBeInViewport();
+    await expect(moveDialog.getByRole("button", { name: "确认换位", exact: true })).toBeInViewport();
+    await expectNoHorizontalOverflow(page, "move dialog in reduced phone viewport");
+    await expect.poll(async () => moveDialog.getByRole("button", { name: "取消", exact: true }).first().evaluate((button) => {
+      const bounds = button.getBoundingClientRect();
+      const hit = document.elementFromPoint(bounds.left + bounds.width / 2, bounds.top + bounds.height / 2);
+      return hit === button || button.contains(hit);
+    })).toBe(true);
+
+    const moveScroll = moveDialog.getByTestId("sharing-move-scroll");
+    await expect.poll(async () => moveScroll.evaluate((element) => element.scrollHeight > element.clientHeight)).toBe(true);
+    await shot("08-move-small-height-large-text");
+
     await moveDialog.getByRole("button", { name: "取消", exact: true }).first().click();
+    await page.setViewportSize({ width: 320, height: 740 });
     await page.evaluate(() => { document.documentElement.style.removeProperty("font-size"); });
     await page.goto("/sharing");
     await page.setViewportSize({ width: 320, height: 740 });
@@ -250,8 +279,9 @@ test("mobile subscription and sharing everyday operation audit", async ({ page }
         await expect(accountPanel).toBeVisible();
         const panelBox = (await accountPanel.boundingBox())!;
         expect(panelBox.x).toBeGreaterThan(0);
-        expect(Math.round(panelBox.x + panelBox.width)).toBe(width);
-        expect(Math.round(panelBox.height)).toBe(1000);
+        expect(Math.round(panelBox.x + panelBox.width / 2)).toBe(width / 2);
+        expect(panelBox.y).toBeGreaterThanOrEqual(15);
+        expect(panelBox.height).toBeLessThanOrEqual(968);
         await shot("13-sharing-desktop-members-panel");
         await accountPanel.getByRole("button", { name: "取消", exact: true }).click();
         await expect(accountPanel).toBeHidden();

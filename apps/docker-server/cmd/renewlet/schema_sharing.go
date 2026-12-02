@@ -32,7 +32,13 @@ func ensureSharingCollections(app core.App, users *core.Collection) error {
 	if err := ensureSharingReceivablesCollection(app, users, accounts, seats); err != nil {
 		return err
 	}
-	return ensureSharingExpensesCollection(app, users, accounts)
+	if err := ensureSharingLedgerCollection(app, users); err != nil {
+		return err
+	}
+	if err := ensureSharingExpensesCollection(app, users, accounts); err != nil {
+		return err
+	}
+	return ensureSharingBackupMetadata(app)
 }
 
 // Sharing collections contain credentials and financial records. They stay closed to
@@ -84,6 +90,8 @@ func ensureSharingAccountsCollection(app core.App, users, subscriptions *core.Co
 			&core.NumberField{Name: "accountNumber", Required: true, OnlyInt: true, Min: &minOne},
 			&core.TextField{Name: "loginAccount", Required: true, Max: 320},
 			&core.TextField{Name: "encryptedCredentials", Max: sharingCredentialMaxLength},
+			&core.TextField{Name: "backupSourceId", Max: 128},
+			&core.TextField{Name: "backupDigest", Max: 64},
 			&core.URLField{Name: "verificationLink"},
 			sharingMoneyField("monthlyCost", true),
 			&core.TextField{Name: "currency", Required: true, Max: 8, Pattern: `^[A-Z]{3}$`},
@@ -122,6 +130,8 @@ func ensureSharingSeatsCollection(app core.App, users, accounts *core.Collection
 			sharingRelation("sharingAccount", accounts, true),
 			&core.NumberField{Name: "seatNumber", Required: true, OnlyInt: true, Min: &minOne},
 			&core.TextField{Name: "memberName", Max: 120},
+			&core.TextField{Name: "membershipId", Max: 32},
+			&core.TextField{Name: "moveRevision", Max: 32},
 			&core.TextField{Name: "contact", Max: 320},
 			&core.SelectField{Name: "contactType", Values: []string{"wechat", "telegram", "ns", "xianyu", "email", "phone", "other"}},
 			sharingMoneyField("monthlyPrice", false),
@@ -153,6 +163,10 @@ func ensureSharingReceivablesCollection(app core.App, users, accounts, seats *co
 			userRelation(users),
 			sharingRelation("sharingAccount", accounts, true),
 			sharingRelation("seat", seats, true),
+			&core.TextField{Name: "membershipId", Max: 32},
+			&core.TextField{Name: "memberName", Max: 120},
+			&core.TextField{Name: "memberContact", Max: 320},
+			&core.TextField{Name: "memberContactType", Max: 32},
 			sharingDateField("periodStart", true),
 			sharingDateField("periodEnd", true),
 			sharingDateField("dueDate", true),
@@ -161,7 +175,7 @@ func ensureSharingReceivablesCollection(app core.App, users, accounts, seats *co
 			sharingMoneyField("feeAmount", true),
 			sharingMoneyField("refundAmount", true),
 			&core.TextField{Name: "currency", Required: true, Max: 8, Pattern: `^[A-Z]{3}$`},
-			&core.SelectField{Name: "status", Required: true, Values: []string{"pending", "partial", "paid", "overdue", "waived"}},
+			&core.SelectField{Name: "status", Required: true, Values: []string{"pending", "partial", "paid", "overdue", "waived", "void"}},
 			sharingDateTimeField("paidAt"),
 			&core.TextField{Name: "notes", Max: sharingNotesMaxLength},
 		}
@@ -173,6 +187,7 @@ func ensureSharingReceivablesCollection(app core.App, users, accounts, seats *co
 		if err := ensureAutodates(c); err != nil {
 			return err
 		}
+		c.AddIndex("idx_sharing_receivables_user_membership", false, "user, membershipId, periodStart, id", "")
 		c.AddIndex("idx_sharing_receivables_user_due", false, "user, dueDate, status, id", "")
 		c.AddIndex("idx_sharing_receivables_user_account_period", false, "user, sharingAccount, periodStart, id", "")
 		return nil

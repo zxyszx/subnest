@@ -1,7 +1,7 @@
 // 日历弹窗可访问性测试保护移动/桌面详情弹层的标题、焦点和订阅入口语义。
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { assertDateOnly } from "@/lib/time/date-only";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { subscriptionQueryKeys } from "@/hooks/subscription-query-cache";
@@ -11,6 +11,9 @@ import {
   type SubscriptionFixtureOverrides,
 } from "@/test/subscription-fixtures";
 import { SubscriptionCalendar } from "./subscription-calendar";
+import { preloadAddToCalendarDialog } from "./add-to-calendar-dialog";
+
+beforeAll(async () => { await preloadAddToCalendarDialog(); });
 
 type SubscriptionBaseFixture = Omit<Subscription, "billingCycle" | "customDays" | "customCycleUnit" | "oneTimeTermCount" | "oneTimeTermUnit">;
 type SubscriptionOverrides = SubscriptionFixtureOverrides<Subscription>;

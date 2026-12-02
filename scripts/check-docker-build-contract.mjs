@@ -235,7 +235,7 @@ export function checkDockerBuildContract(repoRoot) {
   checkWorkflowRuntimeSmoke(repoRoot);
 
   const ci = readRepoFile(repoRoot, ".github/workflows/ci.yml");
-  for (const snippet of ["run: pnpm check:i18n", "run: pnpm build:all", "run: pnpm check:route-parity", "run: pnpm test:perf"]) {
+  for (const snippet of ["run: pnpm check:i18n", "run: pnpm build:all", "run: pnpm test:perf"]) {
     if (!ci.includes(snippet)) {
       throw new Error(`CI must keep resource/contract gate: ${snippet}`);
     }

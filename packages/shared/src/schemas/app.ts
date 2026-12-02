@@ -46,8 +46,8 @@ export const passwordResetStatusResponseSchema = apiSuccessResponseSchema(passwo
  *
  * deployment 是实际运行面；updateMode 是管理员版本弹窗该暴露的升级路径，前端不能再从 buildType 猜。
  */
-export const systemDeploymentSchema = z.enum(["docker", "cloudflare", "source"]);
-export const systemUpdateModeSchema = z.enum(["in-app-binary", "docker-compose", "cloudflare-deploy", "source-manual"]);
+export const systemDeploymentSchema = z.enum(["docker", "source"]);
+export const systemUpdateModeSchema = z.enum(["in-app-binary", "docker-compose", "source-manual"]);
 
 /** 构建信息由 CI ldflags 或 Wrangler vars 注入；不能用于权限判断，只用于版本弹窗展示。 */
 export const systemBuildInfoSchema = z.object({

@@ -1,5 +1,7 @@
 # SubNest
 
+> This branch prepares **v0.3.133-rc.4**, a pre-release. Use the pinned candidate assets and commands in the [release notes](docs/release-notes/v0.3.133-en.md). Stable promotion is still pending.
+
 <p align="center">
   <img src="./apps/web/public/logo.svg" alt="SubNest" width="320">
 </p>
@@ -7,14 +9,13 @@
 <p align="center">
   <img alt="Self-hosted" src="https://img.shields.io/badge/self--hosted-0f172a?style=flat-square">
   <img alt="Docker" src="https://img.shields.io/badge/Docker-ready-2496ed?style=flat-square">
-  <img alt="Cloudflare Workers" src="https://img.shields.io/badge/Cloudflare%20Workers-ready-f38020?style=flat-square">
   <img alt="Memory 20-30MiB" src="https://img.shields.io/badge/memory-20--30MiB-10b981?style=flat-square">
   <img alt="MIT License" src="https://img.shields.io/badge/license-MIT-111827?style=flat-square">
 </p>
 
 SubNest 是一个自托管的订阅与合租管理工具。它统一管理订阅成本、账号续费、合租车位、车友到期、应收款与利润。
 
-可以用 Docker 单容器运行，也可以部署到 Cloudflare Workers。
+推荐Docker Compose部署，也支持更轻量的Linux二进制 + systemd一键安装，两种方式均可使用1Panel反向代理。
 
 ## 在线演示
 
@@ -37,60 +38,122 @@ SubNest 是一个自托管的订阅与合租管理工具。它统一管理订阅
 - 账号安全：使用身份验证器、恢复码或通行密钥，也可以为密码登录开启 Cloudflare Turnstile。
 - 自动化：通过只读 [Public API](docs/public-api.md) 接入 CLI、Shortcuts 和其他工具。
 
-## 快速部署
+## 安装方式
 
-需要 Docker 和 Docker Compose v2。
+| 方式 | 适合场景 | 需要安装 |
+| --- | --- | --- |
+| **Docker Compose（推荐）** | 普通用户、1Panel容器编排、方便维护与迁移 | Docker Engine、Docker Compose v2 |
+| **二进制 + systemd（轻量）** | Debian/Ubuntu小服务器 | curl、tar、sha256sum、systemd，无需Docker |
 
-```bash
-mkdir -p renewlet && cd renewlet
-curl -fsSL https://raw.githubusercontent.com/zxyszx/subnest/main/deploy/docker-deploy.sh | bash
-docker compose up -d
-```
+两种方式都使用同一套Go/PocketBase/SQLite后端，前端嵌入程序，无需额外安装Node.js、MySQL或Redis。支持Linux amd64/arm64。Cloudflare Worker部署已移除；Turnstile验证码功能继续保留。
 
-启动后打开：
+### 当前候选版：v0.3.133-rc.4
 
-```text
-http://localhost:3000/setup
-```
+此版本是第一批修复预览，不是稳定版。测试前备份已有数据；不要用 `latest` 来安装候选版。完整变更和已知限制见[候选版说明](docs/release-notes/v0.3.133-zh.md)。
 
-创建第一个管理员。部署脚本会生成 `docker-compose.yml`、`.env` 和 `data/`，并写入 `PB_ENCRYPTION_KEY` 与 `CRON_SECRET`。
+### Docker Compose安装（推荐）
 
-正式使用时建议固定版本：
+先确认 `docker --version`、`docker compose version` 可用，并准备 `curl`、`unzip`、`openssl` 和 CA 证书。精简 Debian/Ubuntu 可先执行：
 
 ```bash
-sed -i.bak 's#RENEWLET_IMAGE=.*#RENEWLET_IMAGE="ghcr.io/zxyszx/subnest:0.3.132"#' .env
+sudo apt-get update
+sudo apt-get install -y curl unzip openssl ca-certificates
+```
+
+以下命令用于**新建空目录**，不要覆盖已有 `.env`：
+
+```bash
+mkdir -p subnest && cd subnest
+curl -fL https://github.com/zxyszx/subnest/releases/download/v0.3.133-rc.4/renewlet-docker-v0.3.133-rc.4.zip -o subnest-docker.zip
+unzip subnest-docker.zip
+cd renewlet-docker-v0.3.133-rc.4
+bash docker-deploy.sh --start
+```
+
+脚本生成加密密钥与调度密钥、校验Compose并启动容器。配置在 `.env`，数据在当前目录 `data/`；重新运行脚本保留原配置及密钥。打开 `http://服务器IP:3000/setup` 创建第一个管理员。
+
+需要手动维护时，复制发行包中的 `env.example` 为 `.env`，填写两个密钥后启动：
+
+```bash
+cp -n env.example .env
+sed -i.bak "s/^PB_ENCRYPTION_KEY=.*/PB_ENCRYPTION_KEY=\"$(openssl rand -hex 16)\"/" .env
+sed -i.bak "s/^CRON_SECRET=.*/CRON_SECRET=\"$(openssl rand -hex 32)\"/" .env
+rm -f .env.bak
+chmod 600 .env
+mkdir -p data
+docker compose config --quiet
 docker compose pull
 docker compose up -d
 ```
 
-SubNest 镜像只从本仓库的 GHCR 发布，不会拉取 Renewlet 的镜像。
+手动密钥生成步骤仅用于首次空库安装。已有数据必须保留原 `PB_ENCRYPTION_KEY`。发行包的 `RENEWLET_IMAGE` 已固定为候选版，不依赖未来的latest。
 
-## Cloudflare Workers
+<a id="一键安装"></a>
 
-<a href="https://deploy.workers.cloudflare.com/?url=https://github.com/zxyszx/subnest"><img src="https://deploy.workers.cloudflare.com/button" alt="Deploy to Cloudflare"></a>
+### Docker一键脚本
 
-点击上方按钮直接部署。需要自己管理 Cloudflare 资源时，请按 [Cloudflare Workers 部署](docs/cloudflare-workers-deploy.zh-CN.md) 操作。
-
-升级已有实例时不要再次点击部署按钮，按部署文档同步现有仓库即可。
-
-## 升级
-
-升级前先备份数据和配置：
+已安装Docker Compose v2的Linux主机，可在空目录执行：
 
 ```bash
-tar -czf renewlet-backup-$(date +%F).tgz .env docker-compose.yml data
+mkdir -p subnest && cd subnest
+curl -fsSL https://raw.githubusercontent.com/zxyszx/subnest/v0.3.133-rc.4/deploy/docker-deploy.sh -o docker-deploy.sh
+RENEWLET_RAW_BASE=https://raw.githubusercontent.com/zxyszx/subnest/v0.3.133-rc.4/deploy bash docker-deploy.sh
+sed -i.bak 's#^RENEWLET_IMAGE=.*#RENEWLET_IMAGE="ghcr.io/zxyszx/subnest:0.3.133-rc.4"#' .env
+RENEWLET_RAW_BASE=https://raw.githubusercontent.com/zxyszx/subnest/v0.3.133-rc.4/deploy bash docker-deploy.sh --start
 ```
 
-更新 Docker 镜像：
+上面的第一次运行只准备文件和密钥，固定候选镜像后第二次才启动。后续稳定版安装可使用main分支脚本，其默认通道为稳定版latest。
+
+### 一键二进制安装（最轻量）
+
+Debian/Ubuntu + systemd，以独立系统用户运行，支持amd64/arm64：
 
 ```bash
-sed -i.bak 's#RENEWLET_IMAGE=.*#RENEWLET_IMAGE="ghcr.io/zxyszx/subnest:0.3.132"#' .env
+curl -fsSL https://github.com/zxyszx/subnest/releases/download/v0.3.133-rc.4/install.sh -o subnest-install.sh
+sudo bash subnest-install.sh install 0.3.133-rc.4
+sudo systemctl status subnest --no-pager
+```
+
+脚本校验发行包SHA-256并配置开机自启。程序在 `/opt/subnest/current/renewlet`，配置在 `/etc/subnest/subnest.env`，数据在 `/var/lib/subnest`。默认监听 `127.0.0.1:3000`，通过反向代理或SSH隧道访问 `/setup`；无需开放后端公网端口。
+
+### 1Panel/OpenResty反向代理
+
+两种安装均支持1Panel。创建网站并配置HTTPS，把同域请求反代到应用3000端口；设置 `APP_URL=https://你的域名`。二进制在宿主机，Docker可映射到宿主机端口。
+
+**OpenResty若运行在隔离容器内，127.0.0.1指向代理容器自身，不能直接作为宿主机应用地址。** 应使用可达的宿主机网关或同一Docker网络中的服务名，并限制端口访问。详细网络、代理头、上传和502排查见[安装与1Panel指南](docs/install-and-1panel.zh-CN.md)。
+
+1Panel实际安装验收尚未完成，不能把配置说明视为已在你的服务器验证。
+
+## 升级、备份和卸载
+
+升级前停止服务，备份完整数据、资产和原配置密钥。业务ZIP不是数据库灾备，程序回退也不会回退数据库迁移。
+
+Docker在原安装目录执行：
+
+```bash
+docker compose stop
+tar -czf "subnest-backup-$(date +%F-%H%M%S).tgz" .env docker-compose.yml data
+# 候选版使用明确版本，不要改成latest：
+sed -i.bak 's#^RENEWLET_IMAGE=.*#RENEWLET_IMAGE="ghcr.io/zxyszx/subnest:0.3.133-rc.4"#' .env
 docker compose pull
 docker compose up -d
-docker compose logs -f
+docker compose ps
 ```
 
-也可以点击页面顶部的版本号，在“系统更新”中完成更新。
+稳定版提升后才可改用 `ghcr.io/zxyszx/subnest:0.3.133`。自定义env/Compose/数据路径时，备份与管理命令使用你实际的路径。
+
+二进制安装：
+
+```bash
+sudo systemctl stop subnest
+sudo tar -czf "/root/subnest-backup-$(date +%F-%H%M%S).tgz" /etc/subnest /var/lib/subnest /opt/subnest
+sudo bash subnest-install.sh update 0.3.133-rc.4
+sudo systemctl status subnest --no-pager
+```
+
+如果更新失败，先检查 `journalctl -u subnest` 和原配置；安装器尝试回退旧程序，但数据库需要时应从完整备份恢复。升级成功后刷新网页。
+
+Docker停止/卸载服务用 `docker compose down`，保留 `.env` 和 `data/`；二进制服务卸载用 `sudo bash subnest-install.sh uninstall`，保留配置和业务数据。不要把删除数据目录当成普通卸载步骤。
 
 ## 常用命令
 
@@ -138,7 +201,7 @@ docker compose up -d --force-recreate
 
 需要接入 [Microsoft Clarity](https://learn.microsoft.com/zh-cn/clarity/setup-and-installation/clarity-setup) 等第三方服务时，把服务商提供的 `<head>` 代码原样填入 `RENEWLET_CUSTOM_HEAD_HTML`。Docker `.env` 中的多行代码用单引号包裹。
 
-只添加你信任的代码，它可以访问 Renewlet 页面中的数据。修改后，Docker 部署需重启容器，Cloudflare 部署需重新构建并部署。
+只添加你信任的代码，它可以访问 Renewlet 页面中的数据。修改后，部署后需重启容器。
 
 ## 截图
 

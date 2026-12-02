@@ -127,7 +127,7 @@ test("calendar H5 day drawer items stay inside the drawer container", async ({ p
     }
 
     const listRect = element.getBoundingClientRect();
-    const drawerRect = element.closest<HTMLElement>("[data-vaul-drawer]")?.getBoundingClientRect();
+    const drawerRect = element.closest<HTMLElement>("[data-modal-content]")?.getBoundingClientRect();
     if (!drawerRect) {
       throw new Error("Missing mobile calendar day drawer container");
     }

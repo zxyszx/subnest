@@ -81,6 +81,11 @@ export function ImportPreviewPanel({
         <SummaryBadge label={t("import.summaryWarning")} value={preview.summary.warnings} />
         <SummaryBadge label={t("import.summaryError")} value={preview.summary.errors} danger={preview.summary.errors > 0} />
       </div>
+      {preview.sharingSummary ? <div className="space-y-2 rounded-lg border bg-muted/30 p-3 text-sm" role="status">
+        <p className="font-medium">{t("import.sharingCounts", { accounts: preview.sharingSummary.accounts, seats: preview.sharingSummary.seats, receivables: preview.sharingSummary.receivables, expenses: preview.sharingSummary.expenses, events: preview.sharingSummary.events })}</p>
+        <p className="text-xs leading-5 text-muted-foreground">{t("import.sharingRestoreHint")}</p>
+        <p className="text-xs leading-5 text-muted-foreground">{t(preview.sharingSummary.includesCredentials ? "import.sharingCredentialsHint" : "import.sharingNoCredentialsHint")}</p>
+      </div> : null}
       {showImportOptions ? (
         <div className="flex flex-col gap-3 rounded-lg border border-border bg-secondary/20 p-3 md:flex-row md:items-start md:justify-between">
           <div className="min-w-0">
@@ -125,7 +130,7 @@ export function ImportPreviewPanel({
               labelClassName="text-xs font-medium text-muted-foreground"
             >
               {({ id }) => (
-                <Select value={conflictMode} onValueChange={(value) => onConflictModeChange(value as ImportConflictMode)}>
+                <Select value={prepared.payload.sharing ? "skip" : conflictMode} disabled={Boolean(prepared.payload.sharing)} onValueChange={(value) => onConflictModeChange(value as ImportConflictMode)}>
                   <SelectTrigger id={id} className="h-9 min-w-44 border-border bg-background">
                     <SelectValue />
                   </SelectTrigger>

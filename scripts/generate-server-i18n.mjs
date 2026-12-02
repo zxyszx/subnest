@@ -16,7 +16,6 @@ const sourceDir = path.join(rootDir, "packages/shared/data/server-i18n");
 const sharedConfigOutPath = path.join(rootDir, "packages/shared/src/i18n-config.ts");
 const serverOutDir = path.join(rootDir, "apps/docker-server/cmd/renewlet/i18n");
 const goConfigOutPath = path.join(rootDir, "apps/docker-server/cmd/renewlet/i18n_config_gen.go");
-const workerOutPath = path.join(rootDir, "apps/worker/src/server-i18n-catalog.ts");
 const clientBootstrapTemplatePath = path.join(rootDir, "apps/web/scripts/renewlet-client-bootstrap.template.js");
 const clientBootstrapOutPath = path.join(rootDir, "apps/web/public/renewlet-client-bootstrap.js");
 const checkMode = process.argv.includes("--check");
@@ -209,7 +208,6 @@ const outputs = [
     path: path.join(serverOutDir, `active.${locale}.json`),
     source: stableStringify(catalogs[locale]),
   })),
-  { path: workerOutPath, source: tsSource },
 ];
 
 for (const output of outputs) {

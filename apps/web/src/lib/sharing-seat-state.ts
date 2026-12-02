@@ -26,5 +26,5 @@ export function sharingAccountHasVacancy(
   seats: readonly Pick<SharingSeat, "status" | "memberName" | "expiresAt">[],
   today: DateOnly | string,
 ) {
-  return seats.some((seat) => sharingSeatDisplayState(seat, today) !== "active");
+  return seats.some((seat) => sharingSeatDisplayState(seat, today) === "vacant");
 }
