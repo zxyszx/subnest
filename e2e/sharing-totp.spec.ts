@@ -1,6 +1,6 @@
 import { expect, test } from "./support/test";
 import { createProductSubscriptionSeed, deleteProductSubscriptionsByName, productApiFetch } from "./support/product-api";
-import { uniqueE2EName } from "./support/subscriptions";
+import { SUBSCRIPTION_SEARCH_PLACEHOLDER, uniqueE2EName } from "./support/subscriptions";
 
 test("family 2FA matches accounts, wraps long emails and shows general and seat links", async ({ page }, testInfo) => {
   const name = uniqueE2EName(testInfo, "family-totp");
@@ -32,6 +32,7 @@ test("family 2FA matches accounts, wraps long emails and shows general and seat 
     expect(patched.ok, patched.body).toBe(true);
     await page.setViewportSize({ width: 375, height: 900 });
     await page.goto("/subscriptions");
+    await page.getByPlaceholder(SUBSCRIPTION_SEARCH_PLACEHOLDER).fill(name);
     const card = page.getByTestId("subscription-card").filter({ hasText: account });
     const email = card.getByTestId("subscription-card-family-account");
     await expect(email).toHaveText(account);
