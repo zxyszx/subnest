@@ -2,7 +2,7 @@
 
 SubNest 只有一套 Go/PocketBase/SQLite 后端，前端嵌入程序。可选 Docker Compose 或 Linux 二进制 + systemd。两种方式均支持同域反向代理，无需另装 Node.js、MySQL 或 Redis。
 
-当前首批发行版为 **v0.3.133-rc.4**。候选版请使用[README安装步骤](../README.zh-CN.md#安装方式)的固定版本附件，避免默认latest安装回旧稳定版；提升稳定版后再使用main脚本和latest通道。
+当前首批正式发行版为 **v0.3.133**。安装请使用[README安装步骤](../README.zh-CN.md#安装方式)的固定版本附件，也可使用 main 脚本和 latest 稳定通道；固定版本更便于复现部署。
 
 ## Docker Compose
 
@@ -32,11 +32,11 @@ sudo apt-get install -y curl tar openssl ca-certificates coreutils util-linux
 ```
 
 ```bash
-curl -fsSL https://github.com/zxyszx/subnest/releases/download/v0.3.133-rc.4/install.sh -o subnest-install.sh
-sudo bash subnest-install.sh install 0.3.133-rc.4
+curl -fsSL https://github.com/zxyszx/subnest/releases/download/v0.3.133/install.sh -o subnest-install.sh
+sudo bash subnest-install.sh install 0.3.133
 ```
 
-上面的命令安装明确指定的候选版本；省略版本时，安装器从本仓库 GitHub Releases 解析最新正式版。支持 amd64、arm64，下载发行包与 checksums.txt 并校验 SHA-256。程序含前端；程序位置 `/opt/subnest/current/renewlet`，配置 `/etc/subnest/subnest.env`，数据 `/var/lib/subnest`。
+上面的命令安装明确指定的版本；省略版本时，安装器从本仓库 GitHub Releases 解析最新正式版。支持 amd64、arm64，下载发行包与 checksums.txt 并校验 SHA-256。程序含前端；程序位置 `/opt/subnest/current/renewlet`，配置 `/etc/subnest/subnest.env`，数据 `/var/lib/subnest`。
 
 首次安装默认仅监听 `127.0.0.1:3000`。设置域名：
 
@@ -64,17 +64,17 @@ sudo journalctl -u subnest -n 100 --no-pager
 sudo systemctl stop subnest
 sudo tar -czf /root/subnest-backup-$(date +%F-%H%M%S).tgz /var/lib/subnest /etc/subnest
 sudo systemctl start subnest
-sudo bash subnest-install.sh update 0.3.133-rc.4
+sudo bash subnest-install.sh update 0.3.133
 ```
 
-可在update后追加明确版本，例如 `update 0.3.133-rc.4`。重新安装与更新保留已有配置及密钥。启动检查失败时尝试恢复上一版程序；这不能回退已执行的数据库迁移，必要时从完整备份恢复。
+可在update后追加明确版本，例如 `update 0.3.133`。重新安装与更新保留已有配置及密钥。启动检查失败时尝试恢复上一版程序；这不能回退已执行的数据库迁移，必要时从完整备份恢复。
 
 ```bash
 # 卸载systemd服务，保留程序、数据和配置
 sudo bash subnest-install.sh uninstall
 ```
 
-候选版安装器及程序以本次 GitHub Pre-release 附件为准。RC3 已通过公开 GitHub 下载地址在独立 Debian ARM64 环境完成二进制安装、systemd 启动、更新与卸载保留数据验收；Compose ZIP 安装、重复运行保持配置和健康检查也已通过。amd64 包已下载并校验 SHA-256 与架构，尚未实机运行。实际 1Panel 验收仍未完成。
+安装器及程序以本次 GitHub Release 附件为准。RC3 已通过公开 GitHub 下载地址在独立 Debian ARM64 环境完成二进制安装、systemd 启动、更新与卸载保留数据验收；Compose ZIP 安装、重复运行保持配置和健康检查也已通过。amd64 包已下载并校验 SHA-256 与架构，尚未实机运行。实际 1Panel 验收仍未完成。
 
 ## 1Panel 设置
 
@@ -124,4 +124,4 @@ location / {
 
 业务ZIP恢复适合空白账号或新安装，不覆盖目标已有共享账务。当前上限为1000个订阅、8 MiB；超过限制会拒绝导出，不截断数据。200条以上订阅分批恢复，前批成功后不会因末批失败自动回滚整份文件；核对错误后可重试。
 
-系统升级前仍应备份完整数据目录、资产与原配置密钥。业务ZIP不能代替数据库灾备。具体范围和已知限制见[候选版说明](release-notes/v0.3.133-zh.md)。
+系统升级前仍应备份完整数据目录、资产与原配置密钥。业务ZIP不能代替数据库灾备。具体范围和已知限制见[版本说明](release-notes/v0.3.133-zh.md)。
