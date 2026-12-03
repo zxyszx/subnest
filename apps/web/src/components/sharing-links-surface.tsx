@@ -1,6 +1,8 @@
 import { createContext, useContext, type ReactNode } from "react";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 
+export const SharingLinkTargetContext = createContext<string | null>(null);
+
 export const EmbeddedSharingLinksContext = createContext(false);
 
 /** Reuse link management in an account tab and in the standalone inbox workflow. */

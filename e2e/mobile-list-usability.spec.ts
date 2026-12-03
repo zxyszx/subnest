@@ -148,25 +148,26 @@ test("mobile subscription and sharing everyday operation audit", async ({ page }
     await vacantEditor.locator("form").getByRole("button", { name: "取消", exact: true }).click();
     await expect(vacantEditor).toBeHidden();
     const mobileActions = seats.getByTestId("sharing-seat-mobile-actions").first();
-    await expect(mobileActions.getByRole("button")).toHaveCount(3);
+    await expect(mobileActions.getByRole("button")).toHaveCount(4);
     const actionBounds = await mobileActions.getByRole("button").evaluateAll((buttons) => buttons.map((button) => {
       const rect = button.getBoundingClientRect();
       return { top: rect.top, height: rect.height, width: rect.width };
     }));
-    expect(new Set(actionBounds.map((bounds) => bounds.top)).size).toBe(1);
+    expect(new Set(actionBounds.map((bounds) => bounds.top)).size).toBeLessThanOrEqual(2);
     for (const bounds of actionBounds) {
       expect(bounds.height).toBeGreaterThanOrEqual(44);
       expect(bounds.width).toBeGreaterThanOrEqual(44);
     }
     const finances = page.getByTestId("sharing-financial-details");
     const credentials = page.getByTestId("sharing-credentials-details");
-    await expect(finances).toBeHidden();
-    await expect(credentials).toBeHidden();
-    await page.getByRole("tab", { name: "账号经营概览", exact: true }).click();
+    await expect(finances).not.toHaveAttribute("open");
+    await expect(credentials).not.toHaveAttribute("open");
+    await page.getByTestId("sharing-financial-details").locator("summary").click();
     await expect(finances.getByRole("region", { name: "账号经营概览" })).toBeVisible();
-    await page.getByRole("tab", { name: "账号资料", exact: true }).click();
+    await page.getByTestId("sharing-credentials-details").locator("summary").click();
     await expect(credentials.getByRole("button", { name: "复制账号", exact: true })).toBeVisible();
-    await page.getByRole("tab", { name: /^车位/ }).click();
+    await finances.locator("summary").click();
+    await credentials.locator("summary").click();
     await seats.locator("article").first().scrollIntoViewIfNeeded();
     await shot("07-sharing-members");
     await seats.getByRole("button", { name: /续费/ }).first().click();

@@ -128,10 +128,23 @@ describe("SharingAccountDetailDialog account credentials", () => {
     expect(screen.getAllByRole("dialog")).toHaveLength(1);
     expect(screen.getByText("sharing.configureGenericMailbox")).toBeVisible();
     await user.click(screen.getByRole("tab", { name: "subscription.familySharing.title" }));
-    expect(screen.queryByText("sharing.configureGenericMailbox")).not.toBeInTheDocument();
+    expect(screen.getByText("sharing.configureGenericMailbox").closest("[role=tabpanel]")).toHaveAttribute("hidden");
     view.rerender(<SharingAccountDetailDialog {...props} open={false} />);
     view.rerender(<SharingAccountDetailDialog {...props} />);
     expect(screen.getByRole("tab", { name: "subscription.familySharing.title" })).toHaveAttribute("aria-selected", "true");
+  });
+
+  it("keeps member management primary and preserves expanded account details across switches", async () => {
+    const user = userEvent.setup();
+    render(<SharingAccountDetailDialog account={{ ...account, familySharingEnabled: false }} open onOpenChange={vi.fn()} />);
+    expect(screen.getAllByRole("tab")).toHaveLength(2);
+    const credentials = screen.getByTestId("sharing-credentials-details");
+    expect(credentials).not.toHaveAttribute("open");
+    await user.click(credentials.querySelector("summary")!);
+    expect(credentials).toHaveAttribute("open");
+    await user.click(screen.getByRole("tab", { name: "sharing.verificationLinks" }));
+    await user.click(screen.getByRole("tab", { name: "subscription.familySharing.title" }));
+    expect(credentials).toHaveAttribute("open");
   });
 
   it("includes historical outstanding balances even when current seat bills are paid", async () => {
@@ -143,7 +156,7 @@ describe("SharingAccountDetailDialog account credentials", () => {
       currentReceivable: { id: "current", periodStart: "2026-10-16", periodEnd: "2026-11-16", dueDate: "2026-10-16", amount: "15", paidAmount: "15", currency: "CNY", status: "paid", paidAt: null },
     }];
     render(<SharingAccountDetailDialog account={account} mode="seats" open onOpenChange={vi.fn()} />);
-    await userEvent.setup().click(screen.getByRole("tab", { name: "sharing.accountSummary" }));
+    await userEvent.setup().click(screen.getByTestId("sharing-financial-details").querySelector("summary")!);
     expect(screen.getByText("sharing.outstandingAmount").parentElement).toHaveTextContent("45.00 CNY");
   });
 
@@ -170,6 +183,7 @@ describe("SharingAccountDetailDialog account credentials", () => {
       />,
     );
 
+    await user.click(screen.getByTestId("sharing-credentials-details").querySelector("summary")!);
     await user.click(screen.getByRole("button", { name: "sharing.copyAccount" }));
     await user.click(screen.getByRole("button", { name: "sharing.copyPassword" }));
     await user.click(screen.getByRole("button", { name: "复制验证码链接" }));
