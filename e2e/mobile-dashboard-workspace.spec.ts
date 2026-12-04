@@ -146,7 +146,8 @@ test("dashboard supports horizontal desktop navigation, manual renewal and mobil
       await expect(accountDialog.getByText(/请先在共享收件箱/)).toBeVisible();
       await page.screenshot({ path: `${output}/screenshot-verification-section.png`, animations: "disabled" });
       await accountDialog.getByRole("tab", { name: "家庭共享", exact: true }).click();
-      await expect(accountDialog.getByRole("tab", { name: /车位/ })).toBeVisible();
+      await expect(accountDialog.getByTestId("sharing-seat-mobile-list").or(accountDialog.locator("table"))).toHaveCount(2);
+      await expect(accountDialog.getByTestId("sharing-account-scroll")).toBeVisible();
       await accountDialog.getByRole("button", { name: "取消", exact: true }).click();
     }
     await page.screenshot({ path: `${output}/screenshot-wide-${path.slice(1) || "dashboard"}.png`, animations: "disabled" });
