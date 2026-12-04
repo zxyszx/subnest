@@ -188,6 +188,16 @@ export function SubscriptionFamilySharingFields({ id, subscriptionId, value, onC
           return <label key={choice} className={`relative flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-md border px-3 text-sm font-medium transition-colors focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2 ${selected ? "border-primary bg-primary/10 text-primary" : "border-border bg-background hover:bg-muted/50"}`}><input className="absolute inset-0 cursor-pointer opacity-0" type="radio" name={id("verificationMode")} value={choice} checked={selected} onChange={() => setVerificationMode(choice)} /><Icon className="h-4 w-4" />{t(label)}</label>;
         })}
       </div></fieldset>
+      {mode === "totp" ? <FormField id={id("familySharingTotpAccount")} label={t("sharing.totpSelect")}>{(field) => <>
+        <select id={field.id} aria-label={t("sharing.totpRecord")} aria-describedby={field.describedBy} className="min-h-11 w-full min-w-0 rounded-md border border-border bg-background px-3 text-sm" value={value.totpAccountId ?? ""} disabled={totpLoading || totpFailed || totpMatches.length === 0} onChange={(event) => update("totpAccountId", event.target.value)}>
+          <option value="">{t("sharing.totpSelectPlaceholder")}</option>
+          {totpMatches.map((account) => <option key={account.id} value={account.id}>{account.platformName} #{account.accountNumber} · {account.account}{account.serviceName ? ` · ${account.serviceName}` : ""}</option>)}
+        </select>
+        <div className="text-xs" role="status">
+          {totpLoading ? <span className="text-muted-foreground">{t("sharing.totpMatching")}</span> : totpFailed ? <span className="text-destructive">{t("sharing.totpLoadError")}</span> : totpMatches.length === 0 ? <span className="text-destructive">{t("sharing.totpMissing")}</span> : totpMatches.length === 1 ? <span className="text-primary">{t("sharing.totpMatched")}{totpMatches[0]!.platformName} #{totpMatches[0]!.accountNumber}</span> : null}
+        </div>
+      </>}</FormField> : null}
+
       {mode === "email" ? <FormField id={id("familySharingMailbox")} label={t("sharing.mailboxSelection")}>{(field) => <SearchableSelect
         id={field.id}
         value={matchedMailbox?.id ?? "__unselected__"}
@@ -255,9 +265,6 @@ export function SubscriptionFamilySharingFields({ id, subscriptionId, value, onC
           onChange({ ...value, additionalCredentialName: "", additionalCredentialValue: "", removeAdditionalCredential: true });
         }}>{t("subscription.familySharing.removeAdditionalCredential")}</Button> : null}
       </div>
-      {mode === "totp" ? <div className="grid gap-2 text-xs" role="status">
-        {totpLoading ? <span className="text-muted-foreground">{t("sharing.totpMatching")}</span> : totpFailed ? <span className="text-destructive">{t("sharing.totpLoadError")}</span> : totpMatches.length === 0 ? <span className="text-destructive">{t("sharing.totpMissing")}</span> : totpMatches.length === 1 ? <span className="text-primary">{t("sharing.totpMatched")}{totpMatches[0]!.platformName} #{totpMatches[0]!.accountNumber}</span> : <label className="grid gap-1">{t("sharing.totpSelect")}<select aria-label={t("sharing.totpRecord")} className="h-9 rounded-md border border-border bg-background px-2" value={value.totpAccountId ?? ""} onChange={(event) => update("totpAccountId", event.target.value)}><option value="">{t("sharing.totpSelectPlaceholder")}</option>{totpMatches.map((account) => <option key={account.id} value={account.id}>{account.platformName} #{account.accountNumber} · {account.serviceName}</option>)}</select></label>}
-      </div> : null}
       {showEnabledControl && mode === "email" ? <div className="rounded-md border border-border bg-muted/25 p-3" role="status">
         <p className={matchedInboxLink ? "text-xs text-primary" : inboxFailed || (!inboxLoading && !matchedMailbox) ? "text-xs text-destructive" : "text-xs text-muted-foreground"}>
           {inboxLoading ? t("sharing.loadingLinks") : inboxFailed ? t("sharing.loadLinksFailed") : !matchedMailbox ? t("sharing.selectMailboxPlaceholder") : matchedInboxLink ? t("sharing.mailboxLinkReady") : t("sharing.mailboxLinkWillCreate")}

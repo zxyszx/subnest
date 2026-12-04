@@ -123,6 +123,9 @@ test("family sharing switch and verification mode changes keep the edit dialog v
     const totpMode = dialog.getByText("在线 2FA 验证", { exact: true });
     await totpMode.click();
     await expect(totpMode).toBeInViewport();
+    const totpAccount = dialog.getByRole("combobox", { name: "在线 2FA 记录", exact: true });
+    await expect(totpAccount).toBeVisible();
+    await expect(totpAccount).toBeInViewport();
     await expect(dialog.getByLabel("登录账号", { exact: true })).toBeInViewport();
     await expect(masterSwitch).toBeInViewport();
     await expect(title).toBeVisible();
