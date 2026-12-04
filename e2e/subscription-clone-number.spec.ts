@@ -44,6 +44,8 @@ test("copying an earlier subscription recommends the next platform number and ke
     await expect(subscriptionCard(page, names[3]!).getByLabel("账号编号 9")).toBeVisible();
     for (const width of [1280, 1536]) {
       await page.setViewportSize({ width, height: 1000 });
+      await page.locator("#root").evaluate((root) => root.scrollTo({ top: 0 }));
+      await expect(subscriptionCard(page, names[0]!)).toBeVisible();
       const boxes = await Promise.all(names.slice(0, 3).map((name) => subscriptionCard(page, name).getByTestId("subscription-card-meta-date-group").boundingBox()));
       expect(boxes.every(Boolean)).toBe(true);
       expect(Math.max(...boxes.map((box) => box!.height)) - Math.min(...boxes.map((box) => box!.height))).toBeLessThan(2);
