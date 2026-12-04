@@ -79,6 +79,10 @@ func sharingAccountFinancialUnits(app core.App, record *core.Record) (int64, map
 }
 
 func sharingSeatWithinPaidPeriod(seat *core.Record, today string) bool {
+	startDate := strings.TrimSpace(seat.GetString("startDate"))
+	if startDate != "" && startDate > today {
+		return false
+	}
 	expiresAt := strings.TrimSpace(seat.GetString("expiresAt"))
 	return expiresAt == "" || expiresAt >= today
 }
