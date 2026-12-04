@@ -144,6 +144,33 @@ describe("SubscriptionFamilySharingFields isolated seat sharing", () => {
     await user.type(screen.getByLabelText("subscription.familySharing.loginAccount"), "unmatched@example.com");
     expect(screen.getByText("sharing.totpMissing")).toBeInTheDocument();
   });
+  it("shows the account picker immediately below 2FA even with one matching account", async () => {
+    const user = userEvent.setup();
+    render(<Harness />);
+    await user.click(screen.getByRole("radio", { name: "sharing.totpMethod" }));
+    const picker = screen.getByRole("combobox", { name: "sharing.totpRecord" });
+    await waitFor(() => expect(picker).toHaveValue("otp16"));
+    expect(picker).toBeEnabled();
+    const methods = screen.getByRole("radio", { name: "sharing.totpMethod" }).closest("fieldset")!;
+    const password = screen.getByLabelText("subscription.familySharing.password");
+    expect(methods.compareDocumentPosition(picker) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(picker.compareDocumentPosition(password) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("keeps an explicit selector visible when loading fails or there are no matching accounts", async () => {
+    mocks.totpList.mockRejectedValue(new Error("unavailable"));
+    const user = userEvent.setup();
+    render(<Harness />);
+    await user.click(screen.getByRole("radio", { name: "sharing.totpMethod" }));
+    expect(await screen.findByText("sharing.totpLoadError")).toBeInTheDocument();
+    expect(screen.getByRole("combobox", { name: "sharing.totpRecord" })).toBeDisabled();
+    await user.click(screen.getByRole("radio", { name: "sharing.disabledMethod" }));
+    mocks.totpList.mockResolvedValue({ accounts: [] });
+    await user.click(screen.getByRole("radio", { name: "sharing.totpMethod" }));
+    expect(await screen.findByText("sharing.totpMissing")).toBeInTheDocument();
+    expect(screen.getByRole("combobox", { name: "sharing.totpRecord" })).toBeDisabled();
+  });
+
   it("does not choose an arbitrary key when multiple records match", async () => {
     mocks.totpList.mockResolvedValue({ accounts: [1,2].map((number) => ({ id: `otp${number}`, account: "netflix16@example.com", platformName: "Netflix", accountNumber: number, enabled: true })) });
     const user = userEvent.setup(); render(<Harness />);

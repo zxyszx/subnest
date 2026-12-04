@@ -1,5 +1,5 @@
-import { EmbeddedSharingLinksContext } from "@/components/sharing-links-surface";
-import { useContext, useMemo, useRef, useState, type ReactNode } from "react";
+import { EmbeddedSharingLinksContext, SharingLinkTargetContext } from "@/components/sharing-links-surface";
+import { useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ArrowUpDown, CalendarDays, CheckCircle2, ChevronRight, Copy, Link2, PowerOff, Search, Settings2, UsersRound } from "lucide-react";
 import type { SharingAccount, SharingSeat } from "@renewlet/shared/schemas/sharing";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -106,14 +106,27 @@ export type SeatLinkItem = {
 };
 
 export function ResponsiveSeatList({ items }: { items: SeatLinkItem[] }) {
-  const { t } = useI18n();
   const [query, setQuery] = useState("");
+  const target = useContext(SharingLinkTargetContext);
+  const listRef = useRef<HTMLElement>(null);
+  const focusedTarget = useRef<string | null>(null);
+  useEffect(() => { if (target) setQuery(""); else focusedTarget.current = null; }, [target]);
+  useEffect(() => {
+    if (!target || focusedTarget.current === target) return;
+    const frame = requestAnimationFrame(() => {
+      const nodes = listRef.current?.querySelectorAll<HTMLElement>("[data-link-seat]");
+      const node = Array.from(nodes ?? []).find((item) => item.dataset["linkSeat"] === target && item.getClientRects().length > 0);
+      if (node) { node.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "instant" }); node.focus({ preventScroll: true }); focusedTarget.current = target; }
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [target, items]);
+  const { t } = useI18n();
   const [sort, setSort] = useState<"seat" | "expiry">("seat");
   const visible = useMemo(() => items.filter(({ seat }) => `${seat.seatNumber} ${seat.memberName ?? ""}`.toLowerCase().includes(query.trim().toLowerCase())).sort((a, b) => sort === "expiry" ? (a.seat.expiresAt ?? "9999").localeCompare(b.seat.expiresAt ?? "9999") : a.seat.seatNumber - b.seat.seatNumber), [items, query, sort]);
-  return <section aria-labelledby="seat-link-list-title">
+  return <section ref={listRef} aria-labelledby="seat-link-list-title">
     <div className="mb-2 flex flex-col gap-2 sm:flex-row sm:items-center"><h3 id="seat-link-list-title" className="mr-auto font-semibold">{t("sharing.seatListTitle", { count: items.length })}</h3><label className="relative"><Search className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-muted-foreground" /><Input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={t("sharing.searchSeats")} className="h-10 pl-9 sm:w-56" /></label><button type="button" className="inline-flex min-h-10 items-center justify-center gap-2 rounded-md border bg-background px-3 text-sm" onClick={() => setSort((value) => value === "seat" ? "expiry" : "seat")}><ArrowUpDown className="h-4 w-4" />{t(sort === "seat" ? "sharing.sortBySeat" : "sharing.sortByExpiry")}</button></div>
-    <div data-seat-links-table className="hidden overflow-x-auto rounded-md border md:block"><div className="grid min-w-5xl grid-cols-[minmax(12rem,1.25fr)_minmax(12rem,1.5fr)_5rem_7rem_7rem_minmax(13rem,auto)] gap-3 border-b bg-muted/40 px-3 py-2 text-xs font-medium text-muted-foreground"><span>{t("sharing.seatMemberColumn")}</span><span>{t("sharing.linkColumn")}</span><span>{t("sharing.statusColumn")}</span><span>{t("sharing.expiryColumn")}</span><span>{t("sharing.remainingDaysColumn")}</span><span className="text-right">{t("sharing.operationColumn")}</span></div><div className="divide-y">{visible.map((item) => <SeatRow key={item.seat.id} item={item} />)}</div></div>
-    <div data-seat-links-cards className="grid gap-3 md:hidden">{visible.map((item) => <SeatCard key={item.seat.id} item={item} />)}</div>
+    <div data-seat-links-table className="hidden overflow-x-auto rounded-md border md:block"><div className="grid min-w-5xl grid-cols-[minmax(12rem,1.25fr)_minmax(12rem,1.5fr)_5rem_7rem_7rem_minmax(13rem,auto)] gap-3 border-b bg-muted/40 px-3 py-2 text-xs font-medium text-muted-foreground"><span>{t("sharing.seatMemberColumn")}</span><span>{t("sharing.linkColumn")}</span><span>{t("sharing.statusColumn")}</span><span>{t("sharing.expiryColumn")}</span><span>{t("sharing.remainingDaysColumn")}</span><span className="text-right">{t("sharing.operationColumn")}</span></div><div className="divide-y">{visible.map((item) => <div key={item.seat.id} data-link-seat={item.seat.id} data-selected={target === item.seat.id} tabIndex={-1} className="rounded-md data-[selected=true]:bg-primary/5 data-[selected=true]:ring-2 data-[selected=true]:ring-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"><SeatRow item={item} /></div>)}</div></div>
+    <div data-seat-links-cards className="grid gap-3 md:hidden">{visible.map((item) => <div key={item.seat.id} data-link-seat={item.seat.id} data-selected={target === item.seat.id} tabIndex={-1} className="rounded-md data-[selected=true]:bg-primary/5 data-[selected=true]:ring-2 data-[selected=true]:ring-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"><SeatCard item={item} /></div>)}</div>
   </section>;
 }
 

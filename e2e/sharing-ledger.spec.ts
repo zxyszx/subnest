@@ -31,7 +31,7 @@ test("historical bills retain debt until explicit payments or audited voids", as
     expect(debt.remainingAmount).toBe("100");
     await page.reload();
     await page.getByTestId("sharing-mobile-account").filter({ hasText: name }).getByRole("button", { name: new RegExp(name) }).click();
-    await page.getByRole("tab", { name: "账号经营概览" }).click();
+    await page.getByTestId("sharing-financial-details").locator("summary").click();
     await page.getByRole("button", { name: "历史账单与收款" }).click();
     const ledger = page.getByRole("dialog", { name: "历史账单与收款", exact: true });
     await expect(ledger).toBeVisible();
@@ -79,7 +79,7 @@ test("historical bills retain debt until explicit payments or audited voids", as
     expect(newSeat.currentReceivable?.id).not.toBe(paidBill.id);
     await page.reload();
     await page.getByTestId("sharing-mobile-account").filter({ hasText: name }).getByRole("button", { name: new RegExp(name) }).click();
-    await page.getByRole("tab", { name: "账号经营概览" }).click();
+    await page.getByTestId("sharing-financial-details").locator("summary").click();
     await page.getByRole("button", { name: "历史账单与收款" }).click();
     const reopened = page.getByRole("dialog", { name: "历史账单与收款", exact: true });
     await expect(reopened.locator("article").filter({ hasText: paidBill.id }).getByText("Ledger Member", { exact: true })).toBeVisible();
