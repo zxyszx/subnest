@@ -18,7 +18,7 @@ export function sharingSeatLinkEligible(
   today: DateOnly | string,
 ) {
   return Boolean(seat.memberName)
-    && (seat.status === "active" || seat.status === "paused")
+    && seat.status === "active"
     && (!seat.expiresAt || seat.expiresAt >= today);
 }
 

@@ -5,9 +5,9 @@ import { sharingAccountHasVacancy, sharingSeatDisplayState, sharingSeatLinkEligi
 const seat = (status: SharingSeat["status"], expiresAt: string | null, memberName: string | null = "Alice") => ({ status, expiresAt, memberName });
 
 describe("sharing seat state", () => {
-  it("keeps a scheduled-stop seat link usable through its expiry date", () => {
-    expect(sharingSeatLinkEligible(seat("paused", "2026-10-21"), "2026-10-13")).toBe(true);
-    expect(sharingSeatLinkEligible(seat("paused", "2026-10-13"), "2026-10-13")).toBe(true);
+  it("disables a paused seat link immediately", () => {
+    expect(sharingSeatLinkEligible(seat("paused", "2026-10-21"), "2026-10-13")).toBe(false);
+    expect(sharingSeatLinkEligible(seat("paused", "2026-10-13"), "2026-10-13")).toBe(false);
     expect(sharingSeatLinkEligible(seat("paused", "2026-10-12"), "2026-10-13")).toBe(false);
   });
 

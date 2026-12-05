@@ -110,6 +110,9 @@ func handleSharingSeatUpdate(app core.App, e *core.RequestEvent) error {
 	if err := saveSharingSeatAndReceivable(app, e.Auth.Id, seat, body); err != nil {
 		return e.BadRequestError(validationErrorMessage(locale, "common.invalidRequestBody", err), err)
 	}
+	if err := ensureMemberInboxLink(app, e.Auth.Id, seat.Id); err != nil {
+		app.Logger().Warn("member verification link setup failed", "seatId", seat.Id)
+	}
 	payload, err := sharingAccountDetailAPI(app, account)
 	if err != nil {
 		return e.InternalServerError(serverText(locale, "common.internalError"), err)
@@ -326,8 +329,8 @@ func saveSharingSeatAndReceivable(app core.App, userID string, original *core.Re
 		}
 		identityChanged := seat.GetString("memberName") != body.MemberName || seat.GetString("contact") != body.Contact || seat.GetString("contactType") != body.ContactType
 		today := todayDateOnly(time.Now(), schedulerSettingsForUser(txApp, userID).Timezone)
-		linkEligible := (body.Status == "active" || body.Status == "paused") && body.ExpiresAt >= today
-		if !linkEligible || identityChanged {
+		linkEligible := body.Status == "active" && body.ExpiresAt >= today
+		if body.Status == "vacant" || body.Status == "archived" || identityChanged {
 			if err := revokeInboxSeatLinks(txApp, userID, seat.Id); err != nil {
 				return err
 			}
@@ -367,6 +370,10 @@ func saveSharingSeatAndReceivable(app core.App, userID string, original *core.Re
 			return err
 		}
 		if linkEligible && sub.GetBool("familySharingEnabled") && familyVerificationMode(sub) == "totp" {
+			// Billing remains independent of a missing or disabled verification binding.
+			if _, _, bindingErr := familyTotpBinding(txApp, userID, account.Id, seat.Id); bindingErr != nil {
+				return nil
+			}
 			return ensureFamilyTotpLink(txApp, userID, account.Id, seat.Id, identityChanged)
 		}
 		return nil

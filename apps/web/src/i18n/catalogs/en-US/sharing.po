@@ -26,7 +26,7 @@ msgstr "{count} seats"
 #. js-lingui-explicit-id
 #: src/i18n/descriptors/sharing.ts:202
 msgid "sharing.pausedSeatsAlertTitle"
-msgstr "{count} seats set to stop at expiry"
+msgstr "{count} seats disabled"
 
 #. js-lingui-explicit-id
 #: src/i18n/descriptors/sharing.ts:255
@@ -276,12 +276,12 @@ msgstr "Expired"
 #. js-lingui-explicit-id
 #: src/i18n/descriptors/sharing.ts:140
 msgid "sharing.paused"
-msgstr "Stop at expiry"
+msgstr "Disabled"
 
 #. js-lingui-explicit-id
 #: src/i18n/descriptors/sharing.ts:203
 msgid "sharing.pausedSeatsAlertHelp"
-msgstr "Seats and share links remain usable through the expiry date, then stop automatically. Renew or switch back to active to restore them."
+msgstr "Disabled seats cannot access verification links. Switch back to active while unexpired, or renew first after expiry."
 
 #. js-lingui-explicit-id
 #: src/i18n/descriptors/sharing.ts:119

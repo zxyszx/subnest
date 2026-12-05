@@ -158,16 +158,9 @@ test("mobile subscription and sharing everyday operation audit", async ({ page }
       expect(bounds.height).toBeGreaterThanOrEqual(44);
       expect(bounds.width).toBeGreaterThanOrEqual(44);
     }
-    const finances = page.getByTestId("sharing-financial-details");
-    const credentials = page.getByTestId("sharing-credentials-details");
-    await expect(finances).not.toHaveAttribute("open");
-    await expect(credentials).not.toHaveAttribute("open");
-    await page.getByTestId("sharing-financial-details").locator("summary").click();
-    await expect(finances.getByRole("region", { name: "账号经营概览" })).toBeVisible();
-    await page.getByTestId("sharing-credentials-details").locator("summary").click();
+    await expect(page.getByTestId("sharing-financial-details")).toHaveCount(0);
+    const credentials = page.getByTestId("sharing-account-credentials");
     await expect(credentials.getByRole("button", { name: "复制账号", exact: true })).toBeVisible();
-    await finances.locator("summary").click();
-    await credentials.locator("summary").click();
     await seats.locator("article").first().scrollIntoViewIfNeeded();
     await shot("07-sharing-members");
     await seats.getByRole("button", { name: /续费/ }).first().click();
