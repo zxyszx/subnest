@@ -278,6 +278,9 @@ func handleSharedInboxProxy(app core.App, e *core.RequestEvent, suffix string) e
 		return e.NotFoundError("短链接不存在或已失效", nil)
 	}
 	if code := sharingSeatAccessCode(app, record.GetString("user"), record.GetString("seatId")); code != "" {
+		if code == "SHARING_LINK_UNAVAILABLE" {
+			return e.NotFoundError("车位分享已关闭", nil)
+		}
 		return apiErrorJSON(e, http.StatusForbidden, code, code, nil)
 	}
 	if seatID := record.GetString("seatId"); seatID != "" {
