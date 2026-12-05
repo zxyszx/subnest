@@ -1,3 +1,4 @@
+import { ApiError } from "@/lib/api-client";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -49,6 +50,14 @@ describe("PublicOnlineTotpPage", () => {
       code: "123456",
       validUntil: "2099-01-01T00:00:00.000Z",
     });
+  });
+
+  it.each([["SHARING_SEAT_PAUSED", "已停用"], ["SHARING_SEAT_EXPIRED", "续费已到期，请联系管理员续费"]])("hides credentials when access is %s", async (code, message) => {
+    mocks.publicAccount.mockRejectedValue(new ApiError(code, 403, undefined, code));
+    render(<PublicOnlineTotpPage />);
+    expect(await screen.findByRole("heading", { name: message })).toBeVisible();
+    expect(screen.queryByRole("button", { name: "复制验证码" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "复制密码" })).not.toBeInTheDocument();
   });
 
   it("hides a duplicate service name and shows inline copy confirmation", async () => {

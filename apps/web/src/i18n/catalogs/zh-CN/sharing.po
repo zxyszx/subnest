@@ -26,7 +26,7 @@ msgstr "{count} 个车位"
 #. js-lingui-explicit-id
 #: src/i18n/descriptors/sharing.ts:202
 msgid "sharing.pausedSeatsAlertTitle"
-msgstr "{count} 个车位设置为到期停用"
+msgstr "{count} 个车位设置为停用"
 
 #. js-lingui-explicit-id
 #: src/i18n/descriptors/sharing.ts:255
@@ -276,12 +276,12 @@ msgstr "到期"
 #. js-lingui-explicit-id
 #: src/i18n/descriptors/sharing.ts:140
 msgid "sharing.paused"
-msgstr "到期停用"
+msgstr "停用"
 
 #. js-lingui-explicit-id
 #: src/i18n/descriptors/sharing.ts:203
 msgid "sharing.pausedSeatsAlertHelp"
-msgstr "到期日前车位和分享链接仍可使用；到期后自动停用，续费或改回使用中即可恢复。"
+msgstr "停用后验证链接立即禁止访问；改回使用中且未到期时恢复，到期后请先续费。"
 
 #. js-lingui-explicit-id
 #: src/i18n/descriptors/sharing.ts:119

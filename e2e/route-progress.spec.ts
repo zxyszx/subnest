@@ -97,3 +97,26 @@ test("reduced-motion navigation keeps a static bar and clears it on readiness", 
     if (!page.isClosed()) await page.unroute(matchesCollection, holdCollection);
   }
 });
+
+test("reference topbar keeps fixed height and reachable navigation across widths", async ({ page }, testInfo) => {
+  await page.goto("/sharing");
+  const header = page.getByTestId("app-header");
+  for (const width of [320, 390, 768, 900, 1280, 1920]) {
+    await page.setViewportSize({ width, height: 900 });
+    await expect(header).toBeVisible();
+    await expect.poll(async () => Math.round((await header.boundingBox())!.height)).toBe(65);
+    expect(await header.evaluate((node) => node.scrollWidth <= node.clientWidth + 1)).toBe(true);
+    const mobile = page.getByTestId("app-header-mobile-menu");
+    if (width < 768) {
+      await expect(mobile).toBeVisible();
+      await mobile.click();
+      await expect(page.getByTestId("app-header-mobile-nav")).toBeVisible();
+      await page.keyboard.press("Escape");
+      await expect(page.getByTestId("app-header-mobile-nav")).toBeHidden();
+    } else {
+      await expect(page.getByTestId("app-header-desktop-nav")).toBeVisible();
+      await expect(mobile).toBeHidden();
+    }
+    await header.screenshot({ path: testInfo.outputPath(`reference-topbar-${width}.png`) });
+  }
+});

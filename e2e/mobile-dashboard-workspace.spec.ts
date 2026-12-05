@@ -139,14 +139,9 @@ test("dashboard supports horizontal desktop navigation, manual renewal and mobil
     if (path === "/sharing") {
       await page.getByTestId("sharing-mobile-account").first().getByRole("button", { name: /账号资料/ }).click();
       const accountDialog = page.getByRole("dialog", { name: "管理车友", exact: true });
-      await expect(accountDialog.getByRole("tab", { name: "家庭共享", exact: true })).toHaveAttribute("aria-selected", "true");
-      await expect.poll(() => accountDialog.locator(".sharing-section-switch [role=tab]").evaluateAll((tabs) => Math.abs(tabs[0]!.getBoundingClientRect().width - tabs[1]!.getBoundingClientRect().width))).toBeLessThanOrEqual(1);
-      await accountDialog.getByRole("tab", { name: "验证码链接", exact: true }).click();
-      await expect(page.getByRole("dialog")).toHaveCount(1);
-      await expect(accountDialog.getByText(/请先在共享收件箱/)).toBeVisible();
-      await page.screenshot({ path: `${output}/screenshot-verification-section.png`, animations: "disabled" });
-      await accountDialog.getByRole("tab", { name: "家庭共享", exact: true }).click();
-      await expect(accountDialog.getByTestId("sharing-seat-mobile-list").or(accountDialog.locator("table"))).toHaveCount(2);
+      await expect(accountDialog.getByRole("tab")).toHaveCount(0);
+      await expect(accountDialog.getByTestId("sharing-account-credentials")).toBeVisible();
+      await expect(accountDialog.locator("details")).toHaveCount(0);
       await expect(accountDialog.getByTestId("sharing-account-scroll")).toBeVisible();
       await accountDialog.getByRole("button", { name: "取消", exact: true }).click();
     }

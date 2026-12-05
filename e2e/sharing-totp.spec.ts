@@ -88,12 +88,12 @@ test("family 2FA matches accounts, wraps long emails and shows general and seat 
     await expect(targetLink).toBeFocused();
     await memberDialog.getByRole("button", { name: "车位", exact: true }).click();
     await expect(memberLinkButton).toBeFocused();
-    await memberDialog.getByRole("tab", { name: "验证码链接", exact: true }).click();
+    await memberLinkButton.click();
     const dialog = page.getByRole("dialog", { name: "管理车友", exact: true });
     await expect(dialog.getByRole("heading", { name: /公共验证链接/ })).toBeVisible();
-    await expect(dialog.getByRole("tab", { name: "验证码链接", exact: true })).toBeFocused();
+    await expect(targetLink).toBeFocused();
     await expect(dialog.getByRole("textbox", { name: "公共验证链接", exact: true })).not.toBeFocused();
-    await expect(dialog.locator("[data-seat-links-table]").getByRole("button", { name: "更多链接操作", exact: true })).toHaveCount(2);
+    await expect(dialog.locator("[data-seat-links-table]").getByRole("button", { name: "更多链接操作", exact: true })).toHaveCount(1);
     const desktopSeatList = dialog.locator("[data-seat-links-table]");
     await expect(desktopSeatList.getByText(/车位 1/)).toBeVisible();
     await expect(desktopSeatList.getByText(/车位 2/)).toBeVisible();
@@ -130,7 +130,7 @@ test("family 2FA matches accounts, wraps long emails and shows general and seat 
     await expect(dialog.locator(`[data-seat-links-cards] [data-link-seat="${seats[0]!.id}"]`)).toBeFocused();
     await dialog.getByRole("button", { name: "车位", exact: true }).click();
     await expect(mobileMemberLink).toBeFocused();
-    await dialog.getByRole("tab", { name: "验证码链接", exact: true }).click();
+    await mobileMemberLink.click();
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.evaluate(() => document.documentElement.classList.add("dark"));
     await dialog.screenshot({ path: testInfo.outputPath("totp-links-dark.png") });
