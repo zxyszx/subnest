@@ -236,7 +236,7 @@ export function Header({ onAddSubscription, availableTags, platformSuggestions, 
                 onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}>
                 {resolvedTheme === "dark" ? <Sun className={headerLayout.desktopNavIcon} /> : <Moon className={headerLayout.desktopNavIcon} />}
               </button>
-              <AccountMenu compact onOpenVersion={() => setSystemDialogOpen(true)} className="reference-nav-button border-2 border-border bg-background/75 md:min-h-9 md:w-9" />
+              <AccountMenu compact onOpenVersion={() => setSystemDialogOpen(true)} className="reference-nav-button border-2 border-border bg-background/75 md:min-h-9 md:w-9 xl:w-auto xl:max-w-28 xl:gap-2 xl:px-1.5" />
             </>
           ) : null}
 

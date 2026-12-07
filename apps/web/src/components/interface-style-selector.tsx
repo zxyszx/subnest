@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from "react";
-import { Cake, Cat, Contrast, Crown, Droplets, Gamepad2, LayoutPanelTop, Sparkles, Square } from "lucide-react";
+import { Cake, Cat, Contrast, Crown, Droplets, Gamepad2, Palette, Sparkles, Square } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DropdownMenuLabel, DropdownMenuRadioGroup, DropdownMenuRadioItem } from "@/components/ui/dropdown-menu";
 import { useI18n } from "@/i18n/I18nProvider";
@@ -13,7 +13,6 @@ const styles = {
   meow: ["theme.styleMeow", Cat],
   naive: ["theme.styleNaive", Cake],
   ink: ["theme.styleInk", Contrast],
-  classic: ["theme.styleDefault", LayoutPanelTop],
 } as const;
 
 type InterfaceStyle = keyof typeof styles;
@@ -22,7 +21,7 @@ const styleChange = "subnest:interface-style";
 
 function getInitialStyle(): InterfaceStyle {
   const value = document.documentElement.dataset["interfaceStyle"];
-  return value && Object.hasOwn(styles, value) ? (value as InterfaceStyle) : "classic";
+  return value && Object.hasOwn(styles, value) ? (value as InterfaceStyle) : "pixel";
 }
 
 function subscribe(listener: () => void) {
@@ -43,12 +42,12 @@ function selectStyle(next: string) {
 
 export default function InterfaceStyleSelector({ menu = false }: { menu?: boolean }) {
   const { t } = useI18n();
-  const style = useSyncExternalStore(subscribe, getInitialStyle, () => "classic" as const);
+  const style = useSyncExternalStore(subscribe, getInitialStyle, () => "pixel" as const);
   const options = Object.keys(styles) as InterfaceStyle[];
 
   if (menu) return (
     <>
-      <DropdownMenuLabel>{t("theme.style")}</DropdownMenuLabel>
+      <DropdownMenuLabel className="flex items-center gap-2 text-xs text-muted-foreground"><Palette className="size-3.5" />{t("theme.style")}</DropdownMenuLabel>
       <DropdownMenuRadioGroup value={style} onValueChange={selectStyle} className="interface-style-menu grid grid-cols-3 gap-1 p-1">
         {options.map((option) => {
           const [label, Icon] = styles[option];
