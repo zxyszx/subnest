@@ -8,7 +8,16 @@ test("copying an earlier subscription recommends the next platform number and ke
   const output = "artifacts/clone-number-audit";
   await mkdir(output, { recursive: true });
   await page.setViewportSize({ width: 1536, height: 1000 });
-  await page.goto("/subscriptions");
+  await page.goto("/api/app/health");
+  await deleteProductSubscriptionsByName(page, names);
+  const searchCloneFixtures = async () => {
+    const results = page.waitForResponse((response) => {
+      const url = new URL(response.url());
+      return url.pathname === "/api/app/subscriptions/index" && url.searchParams.get("q") === "Clone Audit" && response.ok();
+    });
+    await page.getByPlaceholder(SUBSCRIPTION_SEARCH_PLACEHOLDER).fill("Clone Audit");
+    await results;
+  };
   try {
     for (const [index, number] of [1, 4, 8].entries()) {
       const id = await createProductSubscriptionSeed(page, {
@@ -20,8 +29,8 @@ test("copying an earlier subscription recommends the next platform number and ke
       });
       expect(patched.ok, patched.body).toBe(true);
     }
-    await page.reload();
-    await page.getByPlaceholder(SUBSCRIPTION_SEARCH_PLACEHOLDER).fill("Clone Audit");
+    await page.goto("/subscriptions");
+    await searchCloneFixtures();
     const source = subscriptionCard(page, names[0]!);
     await source.getByRole("button", { name: "更多操作" }).click();
     await page.getByRole("menuitem", { name: "复制", exact: true }).click();
@@ -40,7 +49,7 @@ test("copying an earlier subscription recommends the next platform number and ke
     await expect(dialog).toBeHidden();
     await expect(subscriptionCard(page, names[3]!)).toBeVisible();
     await page.reload();
-    await page.getByPlaceholder(SUBSCRIPTION_SEARCH_PLACEHOLDER).fill("Clone Audit");
+    await searchCloneFixtures();
     await expect(subscriptionCard(page, names[3]!).getByLabel("账号编号 9")).toBeVisible();
     for (const width of [1280, 1536]) {
       await page.setViewportSize({ width, height: 1000 });

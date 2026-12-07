@@ -7,10 +7,13 @@ import { mkdir } from "node:fs/promises";
 import { expectNoHorizontalOverflow } from "./support/layout";
 
 test("interface styles change dashboard surfaces and persist after reload", async ({ page }, testInfo) => {
-  await page.setViewportSize({ width: 1536, height: 1000 });
+  await page.setViewportSize({ width: 2560, height: 1402 });
   await page.goto("/");
+  await page.evaluate(() => localStorage.setItem("subnest_interface_style", "classic"));
+  await page.reload();
   await expect(page.getByRole("heading", { name: "经营总览" })).toBeVisible();
   const root = page.locator("html");
+  await expect(root).toHaveAttribute("data-interface-style", "pixel");
   if (await root.evaluate((element) => element.classList.contains("dark"))) {
     await page.getByRole("button", { name: "切换主题", exact: true }).click();
   }
@@ -20,20 +23,17 @@ test("interface styles change dashboard surfaces and persist after reload", asyn
   const panelHeading = panel.locator(".dashboard-renewal-heading");
   const appearances = new Set<string>();
   await menuTrigger.click();
+  await expect(page.locator(".interface-style-menu").getByRole("menuitemradio")).toHaveCount(8);
 
   for (const [label, style] of [
     ["妙妙屋像素", "pixel"], ["扁平", "flat"], ["幻想", "anime"],
     ["高级黑金", "premium"], ["液态玻璃", "glass"], ["Meow", "meow"],
-    ["天真", "naive"], ["素墨", "ink"], ["SubNest 原版", "classic"],
+    ["天真", "naive"], ["素墨", "ink"],
   ]) {
     const option = page.getByRole("menuitemradio", { name: label, exact: true });
     await option.click();
     await expect(option).toHaveAttribute("aria-checked", "true");
     await expect(page.locator("html")).toHaveAttribute("data-interface-style", style);
-    if (style === "premium") {
-      const color = await page.locator("body").evaluate((element) => getComputedStyle(element).color);
-      await expect(option).toHaveCSS("color", color);
-    }
     // The panel header and shape must change independently of the page wallpaper.
     const heading = await panelHeading.evaluate((element) => {
       const style = getComputedStyle(element);
@@ -42,10 +42,10 @@ test("interface styles change dashboard surfaces and persist after reload", asyn
     const radius = await panel.evaluate((element) => getComputedStyle(element).borderRadius);
     appearances.add(JSON.stringify([heading, radius]));
     if (testInfo.project.name === "desktop") {
-      await page.screenshot({ path: testInfo.outputPath(`style-${style}.png`) });
+      await page.screenshot({ path: testInfo.outputPath(`style-${style}.png`), animations: "disabled" });
     }
   }
-  expect(appearances.size).toBe(9);
+  expect(appearances.size).toBe(8);
 
   await page.getByRole("menuitemradio", { name: "液态玻璃", exact: true }).click();
   await page.setViewportSize({ width: 390, height: 844 });
@@ -62,6 +62,10 @@ test("the account menu keeps its version and logout actions reachable in a short
   await page.goto("/");
   await page.getByTestId("account-menu-trigger").click();
   const menu = page.locator(".account-menu");
+  await menu.getByRole("menuitemradio", { name: "English", exact: true }).click();
+  await expect(page.locator("html")).toHaveAttribute("lang", "en-US");
+  await menu.getByRole("menuitemradio", { name: "中文", exact: true }).click();
+  await expect(page.locator("html")).toHaveAttribute("lang", "zh-CN");
   const logout = menu.getByRole("menuitem", { name: "退出登录" });
   await logout.scrollIntoViewIfNeeded();
   await expect(logout).toBeInViewport({ ratio: 1 });

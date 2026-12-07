@@ -51,8 +51,9 @@ test("interface styles apply to navigation and dialogs and survive reload", asyn
   await expect(page.getByRole("menuitemradio", { name: "Meow", exact: true })).toHaveAttribute("aria-checked", "true");
   await page.keyboard.press("Escape");
   await expect(styles.getByRole("button", { name: "Meow", exact: true })).toHaveAttribute("aria-pressed", "true");
-  await styles.getByRole("button", { name: "SubNest 原版" }).click();
-  await expect(root).toHaveAttribute("data-interface-style", "classic");
+  await expect(styles.getByRole("button")).toHaveCount(8);
+  await styles.getByRole("button", { name: "妙妙屋像素", exact: true }).click();
+  await expect(root).toHaveAttribute("data-interface-style", "pixel");
   await expect(page.getByTestId("app-header-mobile-menu")).toBeVisible();
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.getByRole("button", { name: "切换到侧边栏" }).click();

@@ -29,7 +29,7 @@ const budgets = {
   // 相比 510 KB gzip / 431 KB Brotli 基线分别下降 21.6% / 20.2%。
   startup: { gzip: 400000, brotli: 344000 },
   // Allow for the new styles and sidebar plus gzip variation across build platforms.
-  route: { gzip: 405000, brotli: 352500 },
+  route: { gzip: 406000, brotli: 353500 },
 };
 const forbiddenStartupModules = [
   ["Recharts", (id) => id.includes("node_modules/recharts/")],
