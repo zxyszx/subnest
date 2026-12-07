@@ -63,6 +63,10 @@ test("copying an earlier subscription recommends the next platform number and ke
     await page.screenshot({ path: `${output}/mobile-number.png` });
     await dialog.getByRole("button", { name: "取消", exact: true }).click();
   } finally {
-    await deleteProductSubscriptionsByName(page, names);
+    if (!page.isClosed()) {
+      // Unmount the list before cleanup so background detail requests cannot race the deletes.
+      await page.goto("/api/app/health");
+      await deleteProductSubscriptionsByName(page, names);
+    }
   }
 });
