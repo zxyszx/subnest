@@ -48,7 +48,7 @@ export function SharingUpcomingRenewals({ items, pending = false, limit = 5, sho
           className={cn(
             "grid min-h-14 min-w-0 items-center",
             compact
-              ? "min-h-26 grid-cols-[minmax(0,1fr)_6rem] py-3"
+              ? "dashboard-renewal-row min-h-26 grid-cols-[minmax(0,1fr)_6rem] py-3"
               : "grid-cols-[minmax(0,1fr)_auto] first:pt-0 last:pb-0 sm:grid-cols-[minmax(8rem,1fr)_7rem_6rem]",
             "gap-x-3 gap-y-2 py-2.5",
             daysUntilExpiry < 0

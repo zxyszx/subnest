@@ -1,41 +1,104 @@
-/* Theme surfaces use SubNest's HSL tokens so existing accent and mode controls compose with each style. */
+/* Interface styles own the surfaces. Explicit color presets can still supply the primary hue. */
+:root[data-interface-style]:not([data-interface-style="classic"]) {
+  --style-header: hsl(var(--card) / 0.96);
+  --style-panel-heading: hsl(var(--secondary));
+  --style-control: hsl(var(--secondary));
+  --style-field-outline: hsl(var(--border));
+  --radius: max(4px, var(--style-radius));
+  --card-foreground: var(--foreground);
+  --popover: var(--card);
+  --popover-foreground: var(--foreground);
+  --secondary-foreground: var(--foreground);
+  --accent: var(--secondary);
+  --accent-foreground: var(--foreground);
+  --muted: var(--secondary);
+  --input: var(--border);
+  --sidebar-background: var(--background);
+  --sidebar-foreground: var(--foreground);
+  --sidebar-primary: var(--primary);
+  --sidebar-primary-foreground: var(--primary-foreground);
+  --sidebar-border: var(--border);
+}
+
+:root[data-interface-style]:not([data-interface-style="classic"]):is(:not([data-theme]), [data-theme="emerald"]) {
+  --primary: var(--style-primary);
+  --primary-glow: var(--style-primary);
+  --ring: var(--style-primary);
+}
+
 :root[data-interface-style="pixel"] {
   --style-radius: 0px;
   --style-border-width: 2px;
-  --style-outline: color-mix(in srgb, hsl(var(--border)) 75%, hsl(var(--primary)));
+  --style-primary: 15 65% 39%;
+  --foreground: 18 37% 18%;
+  --muted-foreground: 18 25% 38%;
+  --secondary: 25 55% 93%;
+  --background: 23 37% 97%;
+  --border: 17 29% 74%;
+  --style-outline: hsl(var(--border));
   --style-shadow: 4px 4px 0 hsl(var(--foreground) / 0.22);
-  --style-wallpaper: linear-gradient(135deg, #fff3eb, #fcfbf9 62%);
+  --style-wallpaper: #fcfaf8;
+  --style-row-padding: 0.5rem;
 }
 
 :root[data-interface-style="pixel"].dark {
-  --style-wallpaper: linear-gradient(135deg, #251b19, #171516 62%);
+  --style-primary: 16 83% 70%;
+  --foreground: 22 45% 91%;
+  --muted-foreground: 22 24% 70%;
+  --secondary: 17 20% 19%;
+  --background: 330 9% 9%;
+  --border: 17 24% 34%;
+  --style-wallpaper: #191517;
 }
 
 :root[data-interface-style="flat"] {
-  --style-radius: 8px;
+  --style-radius: 10px;
+  --style-control-radius: 6px;
   --style-border-width: 1px;
-  --style-shadow: 0 1px 3px hsl(var(--foreground) / 0.09);
+  --style-primary: 216 69% 42%;
+  --style-wallpaper: hsl(var(--background));
+  --style-shadow: none;
+  --style-row-padding: 0.5rem;
 }
 
+:root[data-interface-style="flat"].dark { --style-primary: 215 90% 74%; }
+
 :root[data-interface-style="anime"] {
-  --style-radius: 12px;
+  --style-radius: 14px;
+  --style-primary: 266 59% 43%;
+  --background: 267 42% 95%;
+  --foreground: 264 45% 21%;
+  --muted-foreground: 264 24% 40%;
+  --card: 265 57% 98%;
+  --secondary: 268 67% 94%;
+  --border: 270 39% 83%;
   --style-outline: hsl(272 62% 70% / 0.65);
   --style-shadow: 0 7px 24px hsl(271 60% 42% / 0.16);
   --style-wallpaper: linear-gradient(125deg, #f6eef9, #eeedf9 54%, #fbf0f6);
+  --style-sheen: linear-gradient(160deg, hsl(var(--secondary) / 0.55), transparent 55%);
 }
 
 :root[data-interface-style="anime"].dark {
+  --style-primary: 264 88% 78%;
+  --background: 260 32% 12%;
+  --foreground: 264 52% 94%;
+  --muted-foreground: 264 35% 76%;
+  --card: 263 28% 16%;
+  --secondary: 267 30% 23%;
+  --border: 269 31% 36%;
   --style-wallpaper: linear-gradient(125deg, #291c39, #1b1632 54%, #352038);
 }
 
 :root[data-interface-style="premium"] {
   --style-radius: 2px;
+  --style-primary: 43 71% 68%;
+  --primary-foreground: 35 30% 10%;
   --style-outline: hsl(42 60% 54% / 0.58);
   --style-shadow: 0 8px 24px #0005, inset 0 1px hsl(44 70% 80% / 0.09);
-  --style-wallpaper: linear-gradient(130deg, #282218, #151412 52%, #221e16);
-  --background: 35 13% 9%;
-  --foreground: 45 37% 94%;
-  --card: 35 14% 13%;
+  --style-wallpaper: radial-gradient(ellipse at 18% 8%, #d7a63d19, transparent 32rem), #080909;
+  --background: 180 6% 3%;
+  --foreground: 43 49% 92%;
+  --card: 90 6% 6%;
   --card-foreground: var(--foreground);
   --popover: 35 16% 14%;
   --popover-foreground: var(--foreground);
@@ -45,56 +108,137 @@
   --muted-foreground: 42 22% 73%;
   --border: 40 25% 28%;
   --input: 40 25% 30%;
+  --destructive: 7 82% 72%;
+  --destructive-foreground: 7 45% 13%;
+  --style-fill: hsl(var(--card));
+  --style-sheen: linear-gradient(155deg, #e7c88112, transparent 60%);
+}
+
+:root[data-interface-style="premium"]:not(.dark) {
+  --style-primary: 40 69% 33%;
+  --primary-foreground: 45 100% 98%;
+  --background: 44 41% 95%;
+  --foreground: 38 29% 11%;
+  --card: 43 100% 98%;
+  --popover: var(--card);
+  --secondary: 40 39% 89%;
+  --muted-foreground: 38 12% 37%;
+  --border: 41 34% 73%;
+  --input: 41 34% 73%;
+  --destructive: 4 62% 45%;
+  --destructive-foreground: 0 0% 100%;
+  --style-wallpaper: radial-gradient(ellipse at 18% 8%, #d7a63d20, transparent 32rem), #f7f4ec;
+  --style-shadow: 0 5px 16px #634b211b, inset 0 1px #fff;
 }
 
 :root[data-interface-style="glass"] {
-  --style-radius: 12px;
+  --style-radius: 18px;
+  --style-primary: 212 75% 37%;
   --style-wallpaper: linear-gradient(145deg, #c2dafa, #e2dbf7 42%, #bae4e3 77%, #dbe7fb);
   --style-sheen: linear-gradient(145deg, #ffffff5c, transparent 46%);
   --style-fill: hsl(var(--card) / 0.74);
   --style-outline: hsl(var(--card-foreground) / 0.19);
   --style-shadow: inset 0 1px 0 #ffffff60, 0 10px 30px #182b4924;
   --style-filter: blur(18px) saturate(1.45);
+  --style-header: var(--style-fill);
+  --style-panel-heading: hsl(var(--card) / 0.48);
+  --style-control: hsl(var(--card) / 0.65);
+  --style-control-radius: 10px;
 }
 
 :root[data-interface-style="glass"].dark {
+  --style-primary: 204 88% 77%;
   --style-wallpaper: linear-gradient(145deg, #122543, #282044 42%, #12353c 77%, #121f36);
   --style-sheen: linear-gradient(145deg, #ffffff16, transparent 46%);
   --style-shadow: inset 0 1px 0 #ffffff2a, 0 10px 30px #0005;
 }
 
 :root[data-interface-style="meow"] {
-  --style-radius: 16px;
+  --style-radius: 18px;
+  --style-control-radius: 12px;
+  --style-primary: 336 59% 44%;
+  --background: 33 53% 97%;
+  --foreground: 276 19% 16%;
+  --muted-foreground: 288 8% 38%;
+  --card: 0 0% 100%;
+  --secondary: 32 38% 92%;
+  --border: 31 21% 81%;
   --style-outline: hsl(20 60% 55% / 0.35);
   --style-shadow: 0 4px 12px hsl(20 35% 30% / 0.13);
-  --style-wallpaper: linear-gradient(120deg, #fff3e9, #f7e9de);
+  --style-wallpaper: #fbf7f2;
+  --style-heading-font: ui-rounded, "SF Pro Rounded", "Hiragino Maru Gothic ProN", system-ui, sans-serif;
 }
 
 :root[data-interface-style="naive"] {
-  --style-radius: 12px;
+  --style-radius: 20px;
+  --style-control-radius: 14px;
+  --style-primary: 332 58% 41%;
+  --background: 337 73% 97%;
+  --foreground: 326 33% 21%;
+  --muted-foreground: 328 22% 39%;
+  --secondary: 336 70% 94%;
+  --border: 333 51% 79%;
   --style-border-width: 2px;
   --style-outline: hsl(334 63% 67% / 0.52);
   --style-shadow: 3px 3px 0 hsl(334 70% 65% / 0.21);
-  --style-wallpaper: linear-gradient(120deg, #fff0f4, #fff3df 62%, #e5f5ef);
+  --style-wallpaper: linear-gradient(145deg, #fff6fa, #f8f2ff 70%, #fff5eb);
+  --style-heading-font: ui-rounded, "SF Pro Rounded", system-ui, sans-serif;
 }
 
 :root[data-interface-style="ink"] {
-  --style-radius: 4px;
+  --style-radius: 14px;
+  --style-control-radius: 10px;
+  --style-primary: 240 6% 10%;
+  --background: 240 7% 97%;
+  --foreground: 240 6% 7%;
+  --muted-foreground: 240 5% 42%;
+  --card: 0 0% 100%;
+  --secondary: 240 7% 95%;
+  --border: 240 6% 89%;
   --style-outline: hsl(var(--foreground) / 0.22);
-  --style-shadow: 0 2px 0 hsl(var(--foreground) / 0.08);
-  --style-wallpaper: linear-gradient(120deg, #f1f0eb, #fbfbf9 65%, #e7e9e7);
+  --style-shadow: none;
+  --style-wallpaper: hsl(var(--background));
+  --style-row-padding: 0.55rem;
 }
 
-:root[data-interface-style="meow"].dark { --style-wallpaper: linear-gradient(120deg, #2d201c, #24191e); }
-:root[data-interface-style="naive"].dark { --style-wallpaper: linear-gradient(120deg, #33222d, #332b22 62%, #20302e); }
-:root[data-interface-style="ink"].dark { --style-wallpaper: linear-gradient(120deg, #212423, #141615 65%, #282a27); }
+:root[data-interface-style="meow"].dark {
+  --style-primary: 341 80% 84%;
+  --background: 266 17% 8%;
+  --foreground: 334 30% 95%;
+  --muted-foreground: 291 10% 71%;
+  --card: 267 17% 12%;
+  --secondary: 268 15% 17%;
+  --border: 270 14% 27%;
+  --style-wallpaper: #141118;
+}
+
+:root[data-interface-style="naive"].dark {
+  --style-primary: 332 78% 76%;
+  --background: 331 21% 12%;
+  --foreground: 337 53% 94%;
+  --muted-foreground: 334 31% 75%;
+  --card: 332 20% 15%;
+  --secondary: 333 28% 24%;
+  --border: 333 28% 37%;
+  --style-wallpaper: linear-gradient(145deg, #211934, #2c2040);
+}
+
+:root[data-interface-style="ink"].dark {
+  --style-primary: 240 5% 96%;
+  --background: 240 8% 5%;
+  --foreground: 240 5% 96%;
+  --muted-foreground: 240 5% 62%;
+  --card: 240 7% 8%;
+  --secondary: 240 8% 12%;
+  --border: 240 7% 16%;
+}
 
 /* Portal surfaces share the root style even when mounted outside the page layout. */
 :root[data-interface-style]:not([data-interface-style="classic"])
   :is([data-ui-card], [data-modal-content], [data-testid="subscription-card"], [data-testid="sharing-mobile-account"],
       .workspace-summary > [data-testid], [data-testid="dashboard-stat-grid"] [data-testid],
       [data-testid="settings-section-content"] > section.bg-card, [data-testid="settings-section-nav-aside"] > div,
-      [data-testid="dashboard-renewal-workspace"] .bg-card) {
+      .dashboard-renewal-panel) {
   border-radius: var(--style-radius);
   border-width: var(--style-border-width, 1px);
   border-color: var(--style-outline, hsl(var(--border)));
@@ -104,41 +248,168 @@
 }
 
 :root[data-interface-style]:not([data-interface-style="classic"])
-  :is(.reference-nav-button, .touch-target:not(.rounded-full), input:not([type="checkbox"], [type="radio"], [type="range"]), textarea, [role="combobox"], .h5-floating-content) {
-  border-radius: var(--style-radius);
+  :is(.reference-nav-button, .touch-target:not(.rounded-full), .dashboard-task, .interface-style-option,
+      [role="tablist"], [role="tab"], [data-sonner-toast]) {
+  border-radius: var(--style-control-radius, var(--style-radius));
 }
 
 :root[data-interface-style]:not([data-interface-style="classic"])
-  :is(.reference-nav-button, .h5-floating-content) {
+  :is(.reference-nav-button, .h5-floating-content:not(.h5-mobile-menu-content), #mobile-primary-navigation, [data-sonner-toast]) {
   border-width: var(--style-border-width, 1px);
   border-color: var(--style-outline, hsl(var(--border)));
   box-shadow: var(--style-shadow);
 }
 
 :root[data-interface-style]:not([data-interface-style="classic"])
-  .reference-nav-button[aria-current="page"] {
-  border-color: hsl(var(--primary));
+  :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"]), textarea, select, button[role="combobox"]) {
+  border-radius: var(--style-control-radius, var(--style-radius));
+  border-color: var(--style-field-outline);
+  background-color: var(--style-control);
 }
 
-:root[data-interface-style]:not([data-interface-style="classic"], [data-interface-style="flat"])
-  :is(body, .workspace-shell) {
+:root[data-interface-style]:not([data-interface-style="classic"])
+  :is(.h5-floating-content:not(.h5-mobile-menu-content), #mobile-primary-navigation) {
+  border-radius: var(--style-radius);
+  background-color: hsl(var(--popover));
+}
+
+:root[data-interface-style]:not([data-interface-style="classic"]) .h5-mobile-sheet-content {
+  border-start-start-radius: var(--style-radius);
+  border-start-end-radius: var(--style-radius);
+}
+
+:root[data-interface-style]:not([data-interface-style="classic"]) [role="tablist"] {
+  background-color: var(--style-panel-heading);
+}
+
+:root[data-interface-style]:not([data-interface-style="classic"]) [role="tab"][data-state="active"] {
+  background-color: hsl(var(--primary) / 0.15);
+  box-shadow: inset 0 -2px hsl(var(--primary));
+}
+
+:root[data-interface-style]:not([data-interface-style="classic"]) .workspace-shell thead {
+  background-color: var(--style-panel-heading);
+}
+
+:root[data-interface-style]:not([data-interface-style="classic"]) .workspace-shell tbody tr:hover {
+  background-color: hsl(var(--primary) / 0.07);
+}
+
+:root[data-interface-style]:not([data-interface-style="classic"])
+  .header-version-badge:not([data-version-update]) {
+  background-color: var(--style-control);
+  color: hsl(var(--foreground));
+}
+
+.account-menu.h5-floating-content:not(.h5-mobile-menu-content) {
+  max-height: min(33rem, var(--radix-dropdown-menu-content-available-height, calc(var(--app-viewport-height) - 5rem)));
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scroll-padding-block: 0.5rem;
+}
+
+:root[data-interface-style]:not([data-interface-style="classic"])
+  :is(.reference-nav-button, #mobile-primary-navigation a)[aria-current="page"] {
+  background: hsl(var(--primary) / 0.16);
+  border-color: hsl(var(--primary) / 0.65);
+  color: hsl(var(--foreground));
+}
+
+:root[data-interface-style]:not([data-interface-style="classic"])
+  :is(body, .workspace-shell, .theme-gradient) {
   background: var(--style-wallpaper);
   background-attachment: fixed;
 }
 
-:root[data-interface-style="anime"] :is(body, .workspace-shell) {
+:root[data-interface-style="anime"] :is(body, .workspace-shell, .theme-gradient) {
   background-image: radial-gradient(circle, #ad86cb20 1px, transparent 1.5px),
     var(--style-wallpaper);
   background-size: 24px 24px, auto;
+}
+
+:root[data-interface-style]:not([data-interface-style="classic"])
+  .workspace-shell :is([data-testid="app-header"], .workspace-side-nav) {
+  background: var(--style-header);
+  border-color: var(--style-outline, hsl(var(--border)));
+}
+
+:root[data-interface-style]:not([data-interface-style="classic"])
+  :is(.dashboard-renewal-heading, .dashboard-period) {
+  background: var(--style-panel-heading);
+}
+
+:root[data-interface-style]:not([data-interface-style="classic"])
+  :is(.dashboard-renewal-panel .touch-target, .dashboard-period) {
+  border-radius: var(--style-radius);
+  background: var(--style-control);
+}
+
+:root[data-interface-style]:not([data-interface-style="classic"]) .dashboard-renewal-panel .touch-target:hover {
+  background: hsl(var(--primary) / 0.14);
+}
+
+:root[data-interface-style]:not([data-interface-style="classic"]) .dashboard-renewal-row {
+  min-height: var(--style-row-height, 6.5rem);
+  padding-block: var(--style-row-padding, 0.75rem);
+}
+
+:root:is([data-interface-style="pixel"], [data-interface-style="flat"], [data-interface-style="ink"]) {
+  --style-row-height: 5.75rem;
+}
+
+:root:is([data-interface-style="pixel"], [data-interface-style="ink"], [data-interface-style="premium"])
+  [data-testid="operations-dashboard"] :is(.workspace-page-heading, .workspace-summary, .workspace-summary + div, [data-testid="dashboard-renewal-workspace"]) {
+  width: min(100%, 96rem);
+  margin-inline: auto;
+}
+
+:root:is([data-interface-style="pixel"], [data-interface-style="ink"], [data-interface-style="premium"]) .dashboard-renewal-heading {
+  border-inline-start: 3px solid hsl(var(--primary));
+}
+
+:root[data-interface-style="meow"] .dashboard-renewal-row:nth-child(even) {
+  background: hsl(var(--secondary) / 0.32);
+}
+
+:root[data-interface-style="naive"] .dashboard-task {
+  box-shadow: var(--style-shadow);
+}
+
+:root[data-interface-style]:not([data-interface-style="classic"]) .dashboard-renewal-heading h2 {
+  font-family: var(--style-heading-font, inherit);
+}
+
+:root[data-interface-style="flat"] .dashboard-renewal-heading {
+  background: transparent;
+  border-bottom-width: 2px;
+}
+
+:root:is([data-interface-style="anime"], [data-interface-style="naive"]) .dashboard-renewal-heading {
+  background: linear-gradient(100deg, var(--style-panel-heading), transparent);
+}
+
+:root[data-interface-style="meow"] .dashboard-task {
+  border-radius: 999px;
+}
+
+:root[data-interface-style="glass"] .h5-floating-content:not(.h5-mobile-menu-content) {
+  background: var(--style-sheen) hsl(var(--card) / 0.94);
+  backdrop-filter: var(--style-filter);
+}
+
+.interface-style-menu [role="menuitemradio"][data-state="checked"] {
+  background: color-mix(in srgb, hsl(var(--primary)) 15%, hsl(var(--popover)));
+  border-color: hsl(var(--primary));
+  color: hsl(var(--popover-foreground));
 }
 
 .interface-style-menu .h5-mobile-option-item > span:first-child {
   inset: 3px 3px auto auto;
 }
 
-:root[data-interface-style="glass"] :is([data-testid="app-header"], .h5-floating-content) {
-  background: var(--style-sheen) var(--style-fill);
-  backdrop-filter: var(--style-filter);
+:root[data-interface-style="meow"] .account-menu {
+  border-radius: 20px;
 }
 
 :root[data-interface-style="pixel"] :is([data-ui-card], [data-modal-content], .reference-nav-button) {

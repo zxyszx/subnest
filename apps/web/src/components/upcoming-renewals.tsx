@@ -83,7 +83,7 @@ export function UpcomingRenewals({
           key={item.subscription.id}
           className={cn(
             "grid min-h-14 min-w-0 grid-cols-[minmax(0,1fr)_6rem] items-center",
-            compact ? "min-h-26 py-3" : "last:pb-0",
+            compact ? "dashboard-renewal-row min-h-26 py-3" : "last:pb-0",
             !compact && "sm:grid-cols-[minmax(0,1fr)_minmax(12rem,14rem)_6rem]",
             "gap-x-3 gap-y-2 py-2.5",
             item.daysUntil < 0

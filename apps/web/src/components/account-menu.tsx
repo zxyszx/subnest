@@ -1,5 +1,6 @@
 import { ChevronUp, LogOut, Moon, Settings, Sun } from "lucide-react";
 import { lazy, Suspense, useState } from "react";
+import { SystemVersionBadge } from "@/components/system-update-dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { toast } from "@/components/ui/sonner";
 import { useI18n } from "@/i18n/I18nProvider";
@@ -11,7 +12,11 @@ import { cn } from "@/lib/utils";
 
 const InterfaceStyleSelector = lazy(() => import("@/components/interface-style-selector"));
 
-export function AccountMenu({ compact = false, className }: { compact?: boolean; className?: string }) {
+export function AccountMenu({ compact = false, className, onOpenVersion }: {
+  compact?: boolean;
+  className?: string;
+  onOpenVersion?: () => void;
+}) {
   const { data } = authClient.useSession();
   const { t } = useI18n();
   const router = useRouter();
@@ -55,7 +60,7 @@ export function AccountMenu({ compact = false, className }: { compact?: boolean;
           </>}
         </button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent side={compact ? "bottom" : "top"} align={compact ? "end" : "start"} sideOffset={8} className="w-64 max-w-[calc(100vw-24px)] rounded-lg p-2" mobileTitle={t("nav.settings")}>
+      <DropdownMenuContent side={compact ? "bottom" : "top"} align={compact ? "end" : "start"} sideOffset={8} className="account-menu w-64 max-w-[calc(100vw-24px)] overflow-y-auto rounded-lg p-2" mobileTitle={t("nav.settings")}>
         <DropdownMenuLabel className="min-w-0 px-2 py-3">
           <span className="block truncate">{name}</span>
           <span className="block truncate text-xs font-normal text-muted-foreground">{user?.email}</span>
@@ -70,6 +75,11 @@ export function AccountMenu({ compact = false, className }: { compact?: boolean;
         <DropdownMenuSeparator />
         <Suspense fallback={null}><InterfaceStyleSelector menu /></Suspense>
         <DropdownMenuSeparator />
+        {onOpenVersion && (
+          <DropdownMenuItem className="min-h-11 gap-3" onSelect={onOpenVersion}>
+            <SystemVersionBadge className="h-auto border-0 bg-transparent px-0 text-sm text-current" />
+          </DropdownMenuItem>
+        )}
         <DropdownMenuItem disabled={signingOut} className="min-h-11 gap-3 text-destructive focus:text-destructive" onSelect={() => void logout()}>
           <LogOut className="h-4 w-4" />{t("header.logout")}
         </DropdownMenuItem>

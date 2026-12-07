@@ -76,7 +76,7 @@ export function OperationsPanel({
             type="button"
             onClick={task.action}
             className={cn(
-              "flex min-h-16 items-center gap-3 rounded-xl border p-3 text-left transition-colors hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:px-4",
+              "dashboard-task flex min-h-16 items-center gap-3 rounded-xl border p-3 text-left transition-colors hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:px-4",
               task.count > 0 ? task.style : "border-border bg-card text-muted-foreground",
             )}
           >

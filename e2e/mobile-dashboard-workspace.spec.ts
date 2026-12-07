@@ -6,6 +6,69 @@ import {
 import { mkdir } from "node:fs/promises";
 import { expectNoHorizontalOverflow } from "./support/layout";
 
+test("interface styles change dashboard surfaces and persist after reload", async ({ page }, testInfo) => {
+  await page.setViewportSize({ width: 1536, height: 1000 });
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: "经营总览" })).toBeVisible();
+  const root = page.locator("html");
+  if (await root.evaluate((element) => element.classList.contains("dark"))) {
+    await page.getByRole("button", { name: "切换主题", exact: true }).click();
+  }
+  await expect(page.locator("html")).not.toHaveClass(/\bdark\b/);
+  const menuTrigger = page.getByTestId("account-menu-trigger");
+  const panel = page.locator(".dashboard-renewal-panel").first();
+  const panelHeading = panel.locator(".dashboard-renewal-heading");
+  const appearances = new Set<string>();
+  await menuTrigger.click();
+
+  for (const [label, style] of [
+    ["妙妙屋像素", "pixel"], ["扁平", "flat"], ["幻想", "anime"],
+    ["高级黑金", "premium"], ["液态玻璃", "glass"], ["Meow", "meow"],
+    ["天真", "naive"], ["素墨", "ink"], ["SubNest 原版", "classic"],
+  ]) {
+    const option = page.getByRole("menuitemradio", { name: label, exact: true });
+    await option.click();
+    await expect(option).toHaveAttribute("aria-checked", "true");
+    await expect(page.locator("html")).toHaveAttribute("data-interface-style", style);
+    if (style === "premium") {
+      const color = await page.locator("body").evaluate((element) => getComputedStyle(element).color);
+      await expect(option).toHaveCSS("color", color);
+    }
+    // The panel header and shape must change independently of the page wallpaper.
+    const heading = await panelHeading.evaluate((element) => {
+      const style = getComputedStyle(element);
+      return [style.backgroundColor, style.backgroundImage, style.borderBottomWidth];
+    });
+    const radius = await panel.evaluate((element) => getComputedStyle(element).borderRadius);
+    appearances.add(JSON.stringify([heading, radius]));
+    if (testInfo.project.name === "desktop") {
+      await page.screenshot({ path: testInfo.outputPath(`style-${style}.png`) });
+    }
+  }
+  expect(appearances.size).toBe(9);
+
+  await page.getByRole("menuitemradio", { name: "液态玻璃", exact: true }).click();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.reload();
+  await expect(page.locator("html")).toHaveAttribute("data-interface-style", "glass");
+  await expect(panel).toBeVisible();
+  await expectNoHorizontalOverflow(page, "mobile dashboard with glass interface");
+  await page.screenshot({ path: testInfo.outputPath("style-glass-mobile.png") });
+});
+
+test("the account menu keeps its version and logout actions reachable in a short window", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== "desktop", "Desktop popover geometry");
+  await page.setViewportSize({ width: 1280, height: 420 });
+  await page.goto("/");
+  await page.getByTestId("account-menu-trigger").click();
+  const menu = page.locator(".account-menu");
+  const logout = menu.getByRole("menuitem", { name: "退出登录" });
+  await logout.scrollIntoViewIfNeeded();
+  await expect(logout).toBeInViewport({ ratio: 1 });
+  await menu.getByRole("menuitem", { name: /v\d+\.\d+/ }).click();
+  await expect(page.getByText("当前版本", { exact: true })).toBeVisible();
+});
+
 test("dashboard supports horizontal desktop navigation, manual renewal and mobile navigation", async ({
   page,
 }, testInfo) => {

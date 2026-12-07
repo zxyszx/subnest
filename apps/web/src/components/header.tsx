@@ -217,7 +217,7 @@ export function Header({ onAddSubscription, availableTags, platformSuggestions, 
               onOpenChange={setSystemDialogOpen}
               canManageUpdates={sessionData?.user.role === "admin"}
               triggerClassName="shrink-0"
-              badgeClassName="reference-nav-button h-9 max-w-24 border-2 px-2 text-xs sm:max-w-none"
+              badgeClassName="reference-nav-button header-version-badge h-9 max-w-24 border-2 px-2 text-xs sm:max-w-none"
             />
           ) : null}
 
@@ -236,7 +236,7 @@ export function Header({ onAddSubscription, availableTags, platformSuggestions, 
                 onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}>
                 {resolvedTheme === "dark" ? <Sun className={headerLayout.desktopNavIcon} /> : <Moon className={headerLayout.desktopNavIcon} />}
               </button>
-              <AccountMenu compact className="reference-nav-button border-2 border-border bg-background/75 md:min-h-9 md:w-9" />
+              <AccountMenu compact onOpenVersion={() => setSystemDialogOpen(true)} className="reference-nav-button border-2 border-border bg-background/75 md:min-h-9 md:w-9" />
             </>
           ) : null}
 
