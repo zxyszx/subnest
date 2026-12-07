@@ -101,7 +101,7 @@ test("reduced-motion navigation keeps a static bar and clears it on readiness", 
 test("reference topbar keeps fixed height and reachable navigation across widths", async ({ page }, testInfo) => {
   await page.goto("/sharing");
   const header = page.getByTestId("app-header");
-  for (const width of [320, 390, 768, 900, 1280, 1920]) {
+  for (const width of [320, 390, 768, 900, 1280, 1536, 1920]) {
     await page.setViewportSize({ width, height: 900 });
     await expect(header).toBeVisible();
     await expect.poll(async () => Math.round((await header.boundingBox())!.height)).toBe(65);
@@ -114,8 +114,15 @@ test("reference topbar keeps fixed height and reachable navigation across widths
       await page.keyboard.press("Escape");
       await expect(page.getByTestId("app-header-mobile-nav")).toBeHidden();
     } else {
-      await expect(page.getByTestId("app-header-desktop-nav")).toBeVisible();
+      const nav = page.getByTestId("app-header-desktop-nav");
+      await expect(nav).toBeVisible();
       await expect(mobile).toBeHidden();
+      if (width >= 1536) {
+        await expect(nav.locator('a[href="/settings"]')).toBeVisible();
+        await expect(nav.locator('a[href="/calendar"]')).toBeVisible();
+      } else {
+        await expect(nav.getByRole("button", { name: "更多" })).toBeVisible();
+      }
     }
     await header.screenshot({ path: testInfo.outputPath(`reference-topbar-${width}.png`) });
   }

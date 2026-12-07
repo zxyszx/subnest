@@ -7,7 +7,7 @@ describe("HeaderSkeleton", () => {
   it("shares the real header responsive layout contract", () => {
     render(<DashboardPageSkeleton />);
 
-    expect(screen.getByTestId("app-header-skeleton")).toHaveClass("sticky", "top-0", "z-50", "bg-card", "lg:bg-card/80", "lg:backdrop-blur-xl");
+    expect(screen.getByTestId("app-header-skeleton")).toHaveClass("sticky", "top-0", "z-50", "bg-background/80", "backdrop-blur");
     expect(screen.getByTestId("app-header-skeleton")).not.toHaveClass("lg:fixed", "lg:w-64");
     expect(screen.getByTestId("route-progress")).toHaveClass("absolute", "bottom-0", "h-0.5", "opacity-0");
     expect(screen.getByTestId("app-header-skeleton-inner")).toHaveClass("w-full", "justify-between", "gap-3");
@@ -19,7 +19,7 @@ describe("HeaderSkeleton", () => {
     const firstDesktopItem = desktopNav.firstElementChild;
     const firstDesktopLabel = firstDesktopItem?.lastElementChild;
 
-    expect(desktopNav).toHaveClass("hidden", "min-w-0", "lg:flex", "items-center", "gap-1");
+    expect(desktopNav).toHaveClass("hidden", "min-w-0", "md:flex", "items-center", "md:gap-3");
     expect(desktopNav.children).toHaveLength(5);
     expect(firstDesktopItem).toHaveClass("h-10", "w-auto", "justify-start", "gap-2", "px-3", "xl:px-4");
     expect(firstDesktopLabel).toHaveClass("h-4", "w-16");

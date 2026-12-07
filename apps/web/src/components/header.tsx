@@ -11,7 +11,7 @@
 
 import Link, { NavLink } from '@/components/router-link';
 import { usePathname, useRouter } from '@/lib/router';
-import { LayoutDashboard, List, CalendarDays, BarChart3, Settings, UsersRound, ShieldCheck, Inbox, MoreHorizontal, Menu } from 'lucide-react';
+import { LayoutDashboard, List, CalendarDays, BarChart3, Settings, UsersRound, ShieldCheck, Inbox, MoreHorizontal, Menu, Moon, Sun } from 'lucide-react';
 import { lazy, Suspense, useState, useEffect, useRef } from 'react';
 import type { ReactNode } from 'react';
 import type { SubscriptionFormSubmission } from '@/types/subscription';
@@ -25,6 +25,7 @@ import { useI18n } from '@/i18n/I18nProvider';
 import type { MessageKey } from '@/i18n/messages';
 import { RouteProgress } from '@/components/route-progress';
 import { PRODUCT_NAME } from '@/lib/product-brand';
+import { useTheme } from '@/lib/theme-provider';
 
 const AddSubscriptionDialog = lazy(async () => {
   const module = await import('@/components/add-subscription-dialog');
@@ -85,6 +86,7 @@ export function Header({ onAddSubscription, availableTags, platformSuggestions, 
   const router = useRouter();
   const pathname = usePathname();
   const { t } = useI18n();
+  const { resolvedTheme, setTheme } = useTheme();
   const { data: sessionData } = authClient.useSession();
   const [systemDialogOpen, setSystemDialogOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -105,12 +107,17 @@ export function Header({ onAddSubscription, availableTags, platformSuggestions, 
   }, [mobileMenuOpen]);
   const isAuthenticated = Boolean(sessionData?.user);
   const visibleNavItems = navItems.filter((item) => !item.adminOnly || sessionData?.user.role === "admin");
-  const desktopPrimaryItems = visibleNavItems.filter((item) => desktopPrimaryPaths.has(item.path));
-  const desktopMoreItems = visibleNavItems.filter((item) => !desktopPrimaryPaths.has(item.path) && item.path !== "/settings");
+  const [wideNavigation, setWideNavigation] = useState(() => window.innerWidth >= 1536);
+  const desktopPrimaryItems = visibleNavItems.filter((item) => wideNavigation || desktopPrimaryPaths.has(item.path));
+  const desktopMoreItems = visibleNavItems.filter((item) => !wideNavigation && !desktopPrimaryPaths.has(item.path));
   const desktopMoreActive = desktopMoreItems.some((item) => pathname === item.path || pathname.startsWith(`${item.path}/`));
   const [navCapacity, setNavCapacity] = useState(() => referenceNavCapacity(1920, 4));
   useEffect(() => {
-    const resize = () => setNavCapacity(referenceNavCapacity(window.innerWidth, desktopPrimaryItems.length));
+    const resize = () => {
+      const width = window.innerWidth;
+      setWideNavigation(width >= 1536);
+      setNavCapacity(referenceNavCapacity(width, desktopPrimaryItems.length));
+    };
     resize();
     window.addEventListener("resize", resize);
     return () => window.removeEventListener("resize", resize);
@@ -199,11 +206,20 @@ export function Header({ onAddSubscription, availableTags, platformSuggestions, 
               onOpenChange={setSystemDialogOpen}
               canManageUpdates={sessionData?.user.role === "admin"}
               triggerClassName="shrink-0"
-              badgeClassName="h-9 max-w-24 rounded-md px-2 text-xs sm:max-w-none"
+              badgeClassName="reference-nav-button h-9 max-w-24 border-2 px-2 text-xs sm:max-w-none"
             />
           ) : null}
 
-          {isAuthenticated ? <AccountMenu compact /> : null}
+          {isAuthenticated ? (
+            <>
+              <button type="button" className={`${getHeaderDesktopNavLinkClass(false)} hidden w-9 justify-center px-2 md:inline-flex`}
+                aria-label={t("header.toggleTheme")} title={t("header.toggleTheme")}
+                onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}>
+                {resolvedTheme === "dark" ? <Sun className={headerLayout.desktopNavIcon} /> : <Moon className={headerLayout.desktopNavIcon} />}
+              </button>
+              <AccountMenu compact className="reference-nav-button border-2 border-border bg-background/75 md:min-h-9 md:w-9" />
+            </>
+          ) : null}
 
         </div>
       </div>
