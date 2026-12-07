@@ -227,9 +227,12 @@ test("dashboard supports horizontal desktop navigation, manual renewal and mobil
   const renewButtons = page
     .locator("#dashboard-subscription-renewals")
     .getByRole("button", { name: "续费", exact: true });
-  for (const button of await renewButtons.all()) {
-    const box = await button.boundingBox();
-    expect(box!.x + box!.width).toBeLessThanOrEqual(page.viewportSize()!.width);
+  await expect(renewButtons.first()).toBeVisible();
+  const renewalButtonEdges = await renewButtons.evaluateAll((buttons) =>
+    buttons.map((button) => button.getBoundingClientRect().right),
+  );
+  for (const edge of renewalButtonEdges) {
+    expect(edge).toBeLessThanOrEqual(page.viewportSize()!.width);
   }
   for (const [label, name, excluded] of [
     ["今日续费", "Renew Today", "Renew Overdue"],
