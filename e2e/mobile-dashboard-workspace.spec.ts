@@ -133,20 +133,20 @@ test("dashboard supports horizontal desktop navigation, manual renewal and mobil
       const header = await page.getByTestId("app-header-inner").boundingBox();
       expect(main?.width).toBeGreaterThan(width - 20);
       expect(header?.width).toBeGreaterThan(width - 20);
-      await expect(page.getByTestId("app-header-desktop-nav").getByRole("button", { name: "更多", exact: true })).toHaveText("");
+      const nav = page.getByTestId("app-header-desktop-nav");
+      if (width >= 1536) {
+        await expect(nav.locator('a[href="/settings"]')).toBeVisible();
+      } else {
+        await expect(nav.getByRole("button", { name: "更多", exact: true })).toHaveText("");
+      }
       await expectNoHorizontalOverflow(page, `${path} ${width}px`);
     }
     if (path === "/sharing") {
       await page.getByTestId("sharing-mobile-account").first().getByRole("button", { name: /账号资料/ }).click();
       const accountDialog = page.getByRole("dialog", { name: "管理车友", exact: true });
-      await expect(accountDialog.getByRole("tab", { name: "家庭共享", exact: true })).toHaveAttribute("aria-selected", "true");
-      await expect.poll(() => accountDialog.locator(".sharing-section-switch [role=tab]").evaluateAll((tabs) => Math.abs(tabs[0]!.getBoundingClientRect().width - tabs[1]!.getBoundingClientRect().width))).toBeLessThanOrEqual(1);
-      await accountDialog.getByRole("tab", { name: "验证码链接", exact: true }).click();
-      await expect(page.getByRole("dialog")).toHaveCount(1);
-      await expect(accountDialog.getByText(/请先在共享收件箱/)).toBeVisible();
-      await page.screenshot({ path: `${output}/screenshot-verification-section.png`, animations: "disabled" });
-      await accountDialog.getByRole("tab", { name: "家庭共享", exact: true }).click();
-      await expect(accountDialog.getByTestId("sharing-seat-mobile-list").or(accountDialog.locator("table"))).toHaveCount(2);
+      await expect(accountDialog.getByRole("tab")).toHaveCount(0);
+      await expect(accountDialog.getByTestId("sharing-account-credentials")).toBeVisible();
+      await expect(accountDialog.locator("details")).toHaveCount(0);
       await expect(accountDialog.getByTestId("sharing-account-scroll")).toBeVisible();
       await accountDialog.getByRole("button", { name: "取消", exact: true }).click();
     }
@@ -227,9 +227,12 @@ test("dashboard supports horizontal desktop navigation, manual renewal and mobil
   const renewButtons = page
     .locator("#dashboard-subscription-renewals")
     .getByRole("button", { name: "续费", exact: true });
-  for (const button of await renewButtons.all()) {
-    const box = await button.boundingBox();
-    expect(box!.x + box!.width).toBeLessThanOrEqual(page.viewportSize()!.width);
+  await expect(renewButtons.first()).toBeVisible();
+  const renewalButtonEdges = await renewButtons.evaluateAll((buttons) =>
+    buttons.map((button) => button.getBoundingClientRect().right),
+  );
+  for (const edge of renewalButtonEdges) {
+    expect(edge).toBeLessThanOrEqual(page.viewportSize()!.width);
   }
   for (const [label, name, excluded] of [
     ["今日续费", "Renew Today", "Renew Overdue"],

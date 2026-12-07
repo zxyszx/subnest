@@ -35,7 +35,7 @@ func TestFamilyTotpLinksIsolateSeatsAndProtectOwnership(t *testing.T) {
 	for i, seat := range seats[:2] {
 		seat.Set("memberName", fmt.Sprintf("Member %d", i))
 		if i == 1 {
-			seat.Set("status", "paused")
+			seat.Set("status", "active")
 		} else {
 			seat.Set("status", "active")
 		}

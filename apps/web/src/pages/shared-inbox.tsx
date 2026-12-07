@@ -1,3 +1,4 @@
+import { ApiError } from "@/lib/api-client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowLeft, BadgeInfo, Check, ChevronDown, Copy, Download, Eye, EyeOff, FileText, FolderOpen, Inbox, KeyRound, Mail, Paperclip, RefreshCw, ShieldCheck, UserRound } from "lucide-react";
 import { useParams } from "react-router";
@@ -42,7 +43,7 @@ export default function SharedInbox() {
   const [copied, setCopied] = useState<"account" | "password" | "additional" | null>(null);
   const selectedIdRef = useRef("");
   const messages = list.items ?? [];
-  const load = useCallback(async (silent = false) => { if (silent) setRefreshing(true); else setLoading(true); setError(""); try { const result = await newszxcnService.publicMessages(shortKey) as ListResult; setList(result); const currentId = selectedIdRef.current; const currentExists = result.items?.some((item) => item.id === currentId); const nextId = currentExists ? currentId : result.items?.[0]?.id ?? ""; selectedIdRef.current = nextId; setSelectedId(nextId); if (silent && nextId === currentId && nextId) void newszxcnService.publicMessage(shortKey, nextId).then((next) => setDetail(next as Detail)).catch(() => setDetail(null)); } catch { setError("分享链接无效、已关闭或已过期"); } finally { setLoading(false); setRefreshing(false); } }, [shortKey]);
+  const load = useCallback(async (silent = false) => { if (silent) setRefreshing(true); else setLoading(true); setError(""); try { const result = await newszxcnService.publicMessages(shortKey) as ListResult; setList(result); const currentId = selectedIdRef.current; const currentExists = result.items?.some((item) => item.id === currentId); const nextId = currentExists ? currentId : result.items?.[0]?.id ?? ""; selectedIdRef.current = nextId; setSelectedId(nextId); if (silent && nextId === currentId && nextId) void newszxcnService.publicMessage(shortKey, nextId).then((next) => setDetail(next as Detail)).catch(() => setDetail(null)); } catch (cause) { setList({}); setDetail(null); setError(cause instanceof ApiError && cause.code === "SHARING_SEAT_PAUSED" ? "已停用" : cause instanceof ApiError && cause.code === "SHARING_SEAT_EXPIRED" ? "续费已到期，请联系管理员续费" : "分享链接无效、已关闭或已过期"); } finally { setLoading(false); setRefreshing(false); } }, [shortKey]);
   useEffect(() => { void load(); }, [load]);
   useEffect(() => {
     const refresh = () => { if (document.visibilityState === "visible") void load(true); };

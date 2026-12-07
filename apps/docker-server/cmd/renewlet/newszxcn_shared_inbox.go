@@ -277,6 +277,12 @@ func handleSharedInboxProxy(app core.App, e *core.RequestEvent, suffix string) e
 	if err != nil || record == nil {
 		return e.NotFoundError("短链接不存在或已失效", nil)
 	}
+	if code := sharingSeatAccessCode(app, record.GetString("user"), record.GetString("seatId")); code != "" {
+		if code == "SHARING_LINK_UNAVAILABLE" {
+			return e.NotFoundError("车位分享已关闭", nil)
+		}
+		return apiErrorJSON(e, http.StatusForbidden, code, code, nil)
+	}
 	if seatID := record.GetString("seatId"); seatID != "" {
 		if err := validateInboxSeat(app, record.GetString("user"), seatID, record.GetString("mailboxId"), record.GetString("mailboxAddress")); err != nil {
 			return e.NotFoundError("车位分享已关闭", nil)
@@ -408,7 +414,7 @@ func validateInboxSeat(app core.App, userID, seatID, mailboxID, address string) 
 		return fmt.Errorf("seat unavailable")
 	}
 	status := seat.GetString("status")
-	if (status != "active" && status != "paused") || strings.TrimSpace(seat.GetString("memberName")) == "" {
+	if status != "active" || strings.TrimSpace(seat.GetString("memberName")) == "" {
 		return fmt.Errorf("seat unavailable")
 	}
 	if date := seat.GetString("expiresAt"); date != "" && date < todayDateOnly(time.Now(), schedulerSettingsForUser(app, userID).Timezone) {

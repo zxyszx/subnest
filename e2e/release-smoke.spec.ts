@@ -61,7 +61,7 @@ test("general inbox links require folders and provide seat-scoped member links",
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/sharing");
   await page.getByRole("button", { name: /^账号资料 ·/ }).click();
-  await page.getByRole("dialog", { name: "管理车友", exact: true }).getByRole("tab", { name: "验证码链接", exact: true }).click();
+  await page.getByRole("dialog", { name: "管理车友", exact: true }).getByRole("button", { name: "验证码链接", exact: true }).first().click();
   const view = page.getByRole("dialog", { name: "管理车友", exact: true });
   await expect(view.locator("input[readonly]").first()).toHaveValue(links[0]!.shortUrl);
   await expect(view.getByRole("button", { name: "生成链接", exact: true })).toHaveCount(2);
@@ -82,7 +82,7 @@ test("general inbox links require folders and provide seat-scoped member links",
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.reload();
   await page.getByRole("button", { name: /^账号资料 ·/ }).click();
-  await page.getByRole("dialog", { name: "管理车友", exact: true }).getByRole("tab", { name: "验证码链接", exact: true }).click();
+  await page.getByRole("dialog", { name: "管理车友", exact: true }).getByRole("button", { name: "验证码链接", exact: true }).first().click();
   const unavailable = page.getByRole("dialog", { name: "管理车友", exact: true });
   await expect(unavailable).toContainText("请先在共享收件箱选择可查看的文件夹并开启通用分享");
   await unavailable.locator("[data-dialog-close]").click();

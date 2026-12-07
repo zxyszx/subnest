@@ -67,7 +67,12 @@ export default function OnlineTotpPage() {
   };
   const openCreate = () => { setEditing(null); setDialogOpen(true); };
   const openEdit = (account: OnlineTotpAccount) => { setEditing(account); setDialogOpen(true); };
-  const headerAction = <Button className="h-10 gap-2 px-3" onClick={openCreate}><Plus className="h-4 w-4" /><span className="hidden min-[390px]:inline">{text.createTitle}</span><span className="sr-only min-[390px]:hidden">{text.createTitle}</span></Button>;
+  const headerAction = (
+    <Button className="h-11 w-11 shrink-0 gap-2 px-0 md:h-10 md:w-auto md:px-3" onClick={openCreate}>
+      <Plus className="h-4 w-4" />
+      <span className="sr-only md:not-sr-only">{text.createTitle}</span>
+    </Button>
+  );
 
   return (
     <div className="app-page bg-background">

@@ -119,45 +119,14 @@ describe("SharingAccountDetailDialog account credentials", () => {
     mocks.outstandingAmount = "0.00";
   });
 
-  it("switches between family sharing and verification links in the same dialog and resets on reopen", async () => {
-    const user = userEvent.setup();
-    const props = { account: { ...account, familySharingEnabled: false }, mode: "seats" as const, open: true, onOpenChange: vi.fn() };
-    const view = render(<SharingAccountDetailDialog {...props} />);
-    expect(screen.getByRole("tab", { name: "subscription.familySharing.title" })).toHaveAttribute("aria-selected", "true");
-    await user.click(screen.getByRole("tab", { name: "sharing.verificationLinks" }));
-    expect(screen.getAllByRole("dialog")).toHaveLength(1);
-    expect(screen.getByText("sharing.configureGenericMailbox")).toBeVisible();
-    await user.click(screen.getByRole("tab", { name: "subscription.familySharing.title" }));
-    expect(screen.getByText("sharing.configureGenericMailbox").closest("[role=tabpanel]")).toHaveAttribute("hidden");
-    view.rerender(<SharingAccountDetailDialog {...props} open={false} />);
-    view.rerender(<SharingAccountDetailDialog {...props} />);
-    expect(screen.getByRole("tab", { name: "subscription.familySharing.title" })).toHaveAttribute("aria-selected", "true");
-  });
-
-  it("keeps member management primary and preserves expanded account details across switches", async () => {
-    const user = userEvent.setup();
-    render(<SharingAccountDetailDialog account={{ ...account, familySharingEnabled: false }} open onOpenChange={vi.fn()} />);
-    expect(screen.getAllByRole("tab")).toHaveLength(2);
-    const credentials = screen.getByTestId("sharing-credentials-details");
-    expect(credentials).not.toHaveAttribute("open");
-    await user.click(credentials.querySelector("summary")!);
-    expect(credentials).toHaveAttribute("open");
-    await user.click(screen.getByRole("tab", { name: "sharing.verificationLinks" }));
-    await user.click(screen.getByRole("tab", { name: "subscription.familySharing.title" }));
-    expect(credentials).toHaveAttribute("open");
-  });
-
-  it("includes historical outstanding balances even when current seat bills are paid", async () => {
-    mocks.outstandingAmount = "45";
-    mocks.seats = [{
-      id: "paid-current", seatNumber: 1, memberName: "Member", contact: null, contactType: null,
-      monthlyPrice: "15", currency: "CNY", billingMonths: 1, startDate: "2026-10-16",
-      expiresAt: "2026-11-16", status: "active", notes: null,
-      currentReceivable: { id: "current", periodStart: "2026-10-16", periodEnd: "2026-11-16", dueDate: "2026-10-16", amount: "15", paidAmount: "15", currency: "CNY", status: "paid", paidAt: null },
-    }];
-    render(<SharingAccountDetailDialog account={account} mode="seats" open onOpenChange={vi.fn()} />);
-    await userEvent.setup().click(screen.getByTestId("sharing-financial-details").querySelector("summary")!);
-    expect(screen.getByText("sharing.outstandingAmount").parentElement).toHaveTextContent("45.00 CNY");
+  it("shows only family sharing with account controls above seats", () => {
+    render(<SharingAccountDetailDialog account={account} open onOpenChange={vi.fn()} />);
+    expect(screen.queryByRole("tab")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("sharing-financial-details")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("sharing-credentials-details")).not.toBeInTheDocument();
+    const credentials = screen.getByTestId("sharing-account-credentials");
+    expect(within(credentials).getByRole("button", { name: "sharing.copyAll" })).toBeVisible();
+    expect(credentials.compareDocumentPosition(screen.getByTestId("sharing-seat-mobile-list")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it.each(["partial", "waived", "void"] as const)("shows the actual %s bill state in both seat layouts", (status) => {
@@ -183,18 +152,15 @@ describe("SharingAccountDetailDialog account credentials", () => {
       />,
     );
 
-    await user.click(screen.getByTestId("sharing-credentials-details").querySelector("summary")!);
     await user.click(screen.getByRole("button", { name: "sharing.copyAccount" }));
     await user.click(screen.getByRole("button", { name: "sharing.copyPassword" }));
-    await user.click(screen.getByRole("button", { name: "复制验证码链接" }));
     await user.click(screen.getByRole("button", { name: "sharing.copyAll" }));
 
-    await waitFor(() => expect(mocks.copyTextToClipboard).toHaveBeenCalledTimes(4));
+    await waitFor(() => expect(mocks.copyTextToClipboard).toHaveBeenCalledTimes(3));
     expect(mocks.copyTextToClipboard).toHaveBeenNthCalledWith(1, account.loginAccount);
     expect(mocks.copyTextToClipboard).toHaveBeenNthCalledWith(2, "secret-17");
-    expect(mocks.copyTextToClipboard).toHaveBeenNthCalledWith(3, account.verificationLink);
     expect(mocks.copyTextToClipboard).toHaveBeenNthCalledWith(
-      4,
+      3,
       `账号：${account.loginAccount}\n密码：secret-17\n链接：${account.verificationLink}`,
     );
     expect(mocks.password).toHaveBeenCalledTimes(1);

@@ -1,3 +1,4 @@
+import { ApiError } from "@/lib/api-client";
 import { useCallback, useEffect, useState } from "react";
 import { BadgeInfo, CalendarClock, Check, Copy, Eye, EyeOff, KeyRound, RefreshCw, ShieldCheck, UserRound } from "lucide-react";
 import { useParams } from "react-router";
@@ -21,6 +22,7 @@ export default function PublicOnlineTotpPage() {
   const [account, setAccount] = useState<PublicAccount | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
+  const [accessMessage, setAccessMessage] = useState("");
   const [now, setNow] = useState(0);
   const [copied, setCopied] = useState<"code" | "account" | "password" | "additional" | null>(null);
   const [passwordVisible, setPasswordVisible] = useState(false);
@@ -30,7 +32,8 @@ export default function PublicOnlineTotpPage() {
     try {
       setAccount(await onlineTotpService.publicAccount(shareKey));
       setError(false);
-    } catch {
+    } catch (cause) {
+      setAccessMessage(cause instanceof ApiError && cause.code === "SHARING_SEAT_PAUSED" ? "已停用" : cause instanceof ApiError && cause.code === "SHARING_SEAT_EXPIRED" ? "续费已到期，请联系管理员续费" : "");
       setError(true);
       setAccount(null);
     } finally {
@@ -60,7 +63,7 @@ export default function PublicOnlineTotpPage() {
   const copyCode = async () => { if (account) await copyValue(account.code, "code"); };
 
   if (error) {
-    return <main className="grid min-h-svh place-items-center bg-background p-6 text-foreground"><section className="max-w-md text-center"><ShieldCheck className="mx-auto h-10 w-10 text-muted-foreground" /><h1 className="mt-4 text-xl font-semibold">{text.publicUnavailable}</h1><p className="mt-2 text-sm text-muted-foreground">{text.publicUnavailableHint}</p></section></main>;
+    return <main className="grid min-h-svh place-items-center bg-background p-6 text-foreground"><section className="max-w-md text-center"><ShieldCheck className="mx-auto h-10 w-10 text-muted-foreground" /><h1 className="mt-4 text-xl font-semibold">{accessMessage || text.publicUnavailable}</h1><p className="mt-2 text-sm text-muted-foreground">{text.publicUnavailableHint}</p></section></main>;
   }
 
   const seconds = account ? Math.max(0, Math.ceil((Date.parse(account.validUntil) - now) / 1_000)) : 0;

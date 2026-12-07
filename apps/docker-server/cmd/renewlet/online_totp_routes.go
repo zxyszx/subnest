@@ -276,6 +276,9 @@ func handlePublicOnlineTotp(app core.App, e *core.RequestEvent) error {
 		}
 	}
 	if err != nil {
+		if err.Error() == "SHARING_SEAT_PAUSED" || err.Error() == "SHARING_SEAT_EXPIRED" {
+			return apiErrorJSON(e, http.StatusForbidden, err.Error(), err.Error(), nil)
+		}
 		return e.NotFoundError("TOTP_SHARE_NOT_FOUND", err)
 	}
 	code, validUntil, err := currentOnlineTotp(app, record)

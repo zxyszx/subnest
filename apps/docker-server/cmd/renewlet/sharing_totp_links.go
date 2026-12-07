@@ -97,13 +97,14 @@ func familyTotpBinding(app core.App, userID, accountID, seatID string) (*core.Re
 	parts := []string{accountID, totpID, strings.ToLower(strings.TrimSpace(sub.GetString("sharingLoginAccount"))), otp.GetString("secretCiphertext")}
 	if seatID != "" {
 		seat, err := findOwnedSharingSeat(app, userID, seatID)
+		if err != nil {
+			return nil, "", fmt.Errorf("seat unavailable")
+		}
 		status := seat.GetString("status")
 		if err != nil || seat.GetString("sharingAccount") != accountID || (status != "active" && status != "paused") || strings.TrimSpace(seat.GetString("memberName")) == "" || seat.GetInt("seatNumber") > sub.GetInt("sharingCapacity") {
 			return nil, "", fmt.Errorf("seat unavailable")
 		}
-		if date := seat.GetString("expiresAt"); date != "" && date < todayDateOnly(time.Now(), schedulerSettingsForUser(app, userID).Timezone) {
-			return nil, "", fmt.Errorf("seat expired")
-		}
+
 		parts = append(parts, seatID, seat.GetString("memberName"), seat.GetString("contact"), seat.GetString("contactType"))
 	}
 	encoded, _ := json.Marshal(parts)
@@ -117,7 +118,7 @@ func sharingTotpLinkValid(app core.App, link *core.Record) bool {
 		return false
 	}
 	_, hash, err := familyTotpBinding(app, link.GetString("user"), link.GetString("accountId"), link.GetString("seatId"))
-	return err == nil && hash == link.GetString("bindingHash")
+	return err == nil && hash == link.GetString("bindingHash") && sharingSeatAccessCode(app, link.GetString("user"), link.GetString("seatId")) == ""
 }
 
 type publicSharingTotpDetails struct {
@@ -132,6 +133,14 @@ type publicSharingTotpDetails struct {
 
 func resolvePublicSharingTotpDetails(app core.App, token string) (*publicSharingTotpDetails, error) {
 	link, err := app.FindFirstRecordByFilter("sharing_totp_links", "tokenHash={:hash}", dbx.Params{"hash": onlineTotpShareHash(token)})
+	if err == nil && !link.GetBool("revoked") {
+		_, hash, bindingErr := familyTotpBinding(app, link.GetString("user"), link.GetString("accountId"), link.GetString("seatId"))
+		if bindingErr == nil && hash == link.GetString("bindingHash") {
+			if code := sharingSeatAccessCode(app, link.GetString("user"), link.GetString("seatId")); code != "" {
+				return nil, fmt.Errorf("%s", code)
+			}
+		}
+	}
 	if err != nil || !sharingTotpLinkValid(app, link) {
 		return nil, fmt.Errorf("sharing link unavailable")
 	}

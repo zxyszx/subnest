@@ -54,8 +54,8 @@ func TestSeatInboxLinksAreIndependentAndOwnershipChecked(t *testing.T) {
 	if err := app.SaveNoValidate(seat1); err != nil {
 		t.Fatal(err)
 	}
-	if err := validateInboxSeat(app, user.Id, seat1.Id, "", "shared@example.com"); err != nil {
-		t.Fatalf("paid-period paused seat was rejected: %v", err)
+	if err := validateInboxSeat(app, user.Id, seat1.Id, "", "shared@example.com"); err == nil {
+		t.Fatal("disabled seat was allowed")
 	}
 	seat1.Set("expiresAt", "2020-01-01")
 	if err := app.SaveNoValidate(seat1); err != nil {

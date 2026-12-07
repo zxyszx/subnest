@@ -3,10 +3,9 @@ import { SharingLedgerDialog } from "@/components/sharing-ledger-dialog";
 import { EmbeddedSharingLinksContext, SharingLinkTargetContext } from "@/components/sharing-links-surface";
 import { SharingInboxLinksDialog } from "@/components/sharing-inbox-links-dialog";
 import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
-import { ArrowLeft, ArrowRightLeft, CalendarClock, CircleDollarSign, Copy, Eye, EyeOff, KeyRound, Link2, Loader2, MessageCircle, MessageSquare, Pencil, ReceiptText, RotateCw, Send, ShoppingBag, TriangleAlert, UserRound } from "lucide-react";
+import { ArrowLeft, ArrowRightLeft, Copy, Eye, EyeOff, KeyRound, Link2, Loader2, MessageCircle, MessageSquare, Pencil, ReceiptText, RotateCw, Send, ShoppingBag, TriangleAlert, UserRound } from "lucide-react";
 
 import { useMoveSharingSeat, useSharingAccountDetail, useSharingAccountDetails, useSharingAccounts, useUpdateSharingSeat } from "@/hooks/use-sharing";
-import { useExchangeRates } from "@/hooks/use-exchange-rates";
 import { useSettingsEnvelope } from "@/hooks/use-settings";
 import { useManagedCurrencyOptions } from "@/hooks/use-managed-currency-options";
 import { useZonedToday } from "@/hooks/use-zoned-today";
@@ -15,9 +14,7 @@ import { useI18n } from "@/i18n/I18nProvider";
 import type { MessageKey } from "@/i18n/messages";
 import { SHARING_BILLING_MONTH_PRESETS, sharingExpiryDate, sharingRenewalDates } from "@/lib/sharing-billing";
 import { Badge } from "@/components/ui/badge";
-import { SharingPaymentSummary } from "@/components/sharing-payment-summary";
 import { Button } from "@/components/ui/button";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { CopyButton } from "@/components/copy-button";
 import { FormField, FormFieldRow } from "@/components/ui/form-field";
@@ -35,9 +32,7 @@ import { divideMoney } from "@renewlet/shared/money";
 import { getDisplayErrorMessage } from "@/lib/display-error";
 import { daysBetweenDateOnly, type DateOnly } from "@/lib/time/date-only";
 import { matchesSearchableOption } from "@/lib/searchable-options";
-import { sharingMonthlyRevenue, sharingOutstandingAmount } from "@/lib/sharing-financials";
 
-const inboxCopy = { copy: "复制验证码链接", copied: "验证码链接已复制", failed: "复制验证码链接失败" };
 
 export type SharingAccountDetailMode = "account" | "seats";
 
@@ -141,18 +136,11 @@ export function SharingAccountDetailDialog({ account, open, onOpenChange, mode =
   const { t, formatCurrency } = useI18n();
   const detailQuery = useSharingAccountDetail(open ? account?.id ?? null : null);
   const settingsQuery = useSettingsEnvelope();
-  const { convert } = useExchangeRates(settingsQuery.data?.settings.exchangeRateProvider);
-  const defaultCurrency = settingsQuery.data?.settings.defaultCurrency ?? "CNY";
   const today = useZonedToday(settingsQuery.data?.settings.timezone ?? "UTC");
   const [section, setSection] = useState("family");
   const [linksVisited, setLinksVisited] = useState(false);
   const [linkTarget, setLinkTarget] = useState<string | null>(null);
   const returnTrigger = useRef<HTMLButtonElement | null>(null);
-  function changeSection(next: string) {
-    setLinkTarget(null);
-    if (next === "links") setLinksVisited(true);
-    setSection(next);
-  }
   function openMemberLinks(seat: SharingSeat, trigger: HTMLButtonElement) {
     returnTrigger.current = trigger;
     setLinkTarget(seat.id);
@@ -255,27 +243,6 @@ export function SharingAccountDetailDialog({ account, open, onOpenChange, mode =
       link: detail.account.verificationLink ?? t("sharing.noVerificationLink"),
     }));
   };
-  const convertedTotals = useMemo(() => {
-    if (!detail) return null;
-    const accountCurrency = detail.account.currency;
-    const monthlyRevenue = sharingMonthlyRevenue(detail.account, defaultCurrency, convert);
-    const receivables = detail.seats.map((seat) => ({ seat, receivable: seat.currentReceivable })).filter(
-      (item): item is { seat: SharingSeat; receivable: NonNullable<SharingSeat["currentReceivable"]> } => Boolean(item.receivable),
-    );
-    const contractedRevenue = detail.totals.contractedRevenueByCurrency ? Object.entries(detail.totals.contractedRevenueByCurrency).reduce((sum, [currency, amount]) => sum + convert(amount, currency, defaultCurrency), 0) : receivables.reduce(
-      (total, { receivable }) => total + convert(Number(receivable.amount), receivable.currency, defaultCurrency),
-      0,
-    );
-    const collectedRevenue = detail.totals.collectedRevenueByCurrency ? Object.entries(detail.totals.collectedRevenueByCurrency).reduce((sum, [currency, amount]) => sum + convert(amount, currency, defaultCurrency), 0) : receivables.reduce(
-      (total, { receivable }) => total + convert(Number(receivable.paidAmount), receivable.currency, defaultCurrency),
-      0,
-    );
-    // Match the list badge: account-wide unpaid balances include historical bills.
-    // Current seat charges alone can all be paid while a historical balance remains.
-    const outstandingAmount = sharingOutstandingAmount(detail.account, defaultCurrency, convert);
-    const monthlyProfit = monthlyRevenue - convert(Number(detail.account.monthlyCost), accountCurrency, defaultCurrency);
-    return { monthlyRevenue, monthlyProfit, contractedRevenue, collectedRevenue, outstandingAmount };
-  }, [convert, defaultCurrency, detail]);
 
   return (
     <>
@@ -293,13 +260,10 @@ export function SharingAccountDetailDialog({ account, open, onOpenChange, mode =
 
           </DialogHeader>
 
-          <Tabs value={section} onValueChange={changeSection} className="flex min-h-0 flex-1 flex-col overflow-hidden">
-            <TabsList className="sharing-section-switch grid h-auto w-full shrink-0 grid-cols-2" data-section={section} aria-label={t("subscription.familySharing.title")}>
-              <TabsTrigger value="family" className="min-h-12 min-w-0 whitespace-normal px-2 text-sm sm:text-base">{t("subscription.familySharing.title")}</TabsTrigger>
-              <TabsTrigger value="links" className="min-h-12 min-w-0 whitespace-normal px-2 text-sm sm:text-base">{t("sharing.verificationLinks")}</TabsTrigger>
-            </TabsList>
+          <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
+            {section === "family" ? <h2 className="text-base font-semibold">{t("subscription.familySharing.title")}</h2> : null}
             {section === "links" ? <Button variant="outline" className="mt-3 min-h-11 w-fit shrink-0" onClick={returnToMembers}><ArrowLeft />{t("sharing.seats")}</Button> : null}
-            <TabsContent forceMount hidden={section !== "links"} value="links" data-seat-links-scroll className="sharing-section-content sharing-section-links m-0 min-h-0 flex-1 overflow-y-auto overscroll-contain pt-3 data-[state=inactive]:hidden">
+            <div hidden={section !== "links"} data-seat-links-scroll className="sharing-section-content sharing-section-links m-0 min-h-0 flex-1 overflow-y-auto overscroll-contain pt-3 ">
               <SharingLinkTargetContext.Provider value={section === "links" ? linkTarget : null}>
               <EmbeddedSharingLinksContext.Provider value={true}>
                 {linksVisited && account ? <>
@@ -307,8 +271,8 @@ export function SharingAccountDetailDialog({ account, open, onOpenChange, mode =
                 </> : null}
               </EmbeddedSharingLinksContext.Provider>
               </SharingLinkTargetContext.Provider>
-            </TabsContent>
-            <TabsContent forceMount hidden={section !== "family"} value="family" className="sharing-section-content sharing-section-family m-0 flex min-h-0 flex-1 flex-col gap-3 overflow-hidden data-[state=inactive]:hidden">
+            </div>
+            <div hidden={section !== "family"} className="sharing-section-content sharing-section-family m-0 flex min-h-0 flex-1 flex-col gap-3 overflow-hidden ">
               {onEditAccount ? <Button type="button" variant="outline" className="w-fit" onClick={onEditAccount}>{t("sharing.editAccount")}</Button> : null}
           {detailQuery.isPending ? (
             <div className="grid min-h-64 place-items-center text-sm text-muted-foreground">{t("common.loading")}</div>
@@ -316,10 +280,34 @@ export function SharingAccountDetailDialog({ account, open, onOpenChange, mode =
             <div className="rounded-md border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive">{t("sharing.loadDetailFailed")}</div>
           ) : (
             <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto overscroll-contain touch-pan-y" data-testid="sharing-account-scroll">
+              <section className="shrink-0 overflow-hidden rounded-xl border bg-card" data-testid="sharing-account-credentials">
+                <div className="grid sm:grid-cols-2 sm:divide-x">
+                  <AccountCopyRow
+                    icon={<UserRound />}
+                    label={t("sharing.loginAccount")}
+                    value={detail.account.loginAccount}
+                    copyLabel={t("sharing.copyAccount")}
+                    copyValue={detail.account.loginAccount}
+                  />
+                  <AccountCopyRow
+                    icon={<KeyRound />}
+                    label={t("sharing.password")}
+                    value={detail.account.hasPassword ? (passwordVisible && password !== null ? password : "••••••••") : t("sharing.passwordNotSet")}
+                    copyLabel={t("sharing.copyPassword")}
+                    getCopyValue={detail.account.hasPassword ? readPassword : undefined}
+                    trailing={detail.account.hasPassword ? (
+                      <Button type="button" size="icon" variant="ghost" className="min-h-11 min-w-11" disabled={passwordLoading} aria-label={t(passwordVisible ? "subscription.familySharing.hidePassword" : "subscription.familySharing.showPassword")} onClick={() => void togglePassword()}>
+                        {passwordLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : passwordVisible ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                      </Button>
+                    ) : undefined}
+                  />
+                </div>
+                <div className="border-t p-3"><Button type="button" variant="outline" className="min-h-11 w-full" disabled={passwordLoading} onClick={() => void copyAll()}><Copy />{t("sharing.copyAll")}</Button></div>
+              </section>
               <section className="m-0 shrink-0">
                 <div className="mb-2 flex shrink-0 items-center gap-2">
                   <h3 className="text-sm font-semibold text-foreground">{t("sharing.seats")}</h3>
-                  <span className="text-xs tabular-nums text-muted-foreground">{detail.account.occupiedSeats} / {detail.account.capacity}</span>
+                  <span className="text-xs tabular-nums text-muted-foreground">{detail.account.occupiedSeats} / {detail.account.capacity}</span><Button variant="ghost" className="ml-auto min-h-11" onClick={() => setLedgerOpen(true)}>{t("sharing.ledgerTitle")}</Button>
                 </div>
                 {pausedSeatCount > 0 ? (
                   <div className="mb-2 flex items-start gap-2 rounded-md border border-amber-300/70 bg-amber-50 px-3 py-2.5 text-amber-950 dark:border-amber-700/60 dark:bg-amber-950/30 dark:text-amber-100" role="status">
@@ -331,7 +319,7 @@ export function SharingAccountDetailDialog({ account, open, onOpenChange, mode =
                   </div>
                 ) : null}
                 <div className="hidden overflow-x-auto rounded-md border lg:block">
-                  <table className="w-full min-w-200 text-left text-sm">
+                  <table className="w-full min-w-240 text-left text-sm">
                     <thead className="border-b bg-muted/40 text-xs text-muted-foreground">
                       <tr>
                         <th className="sticky top-0 bg-muted px-3 py-2 font-medium">{t("sharing.seatNumber")}</th>
@@ -352,8 +340,8 @@ export function SharingAccountDetailDialog({ account, open, onOpenChange, mode =
                             {seat.contact && <button type="button" className="mt-0.5 flex max-w-56 items-center gap-1 truncate text-left text-xs text-muted-foreground hover:text-primary" title={t("sharing.copyContact")} onClick={async () => { const result = await copyTextToClipboard(seat.contact ?? ""); toast[result.ok ? "success" : "error"](result.ok ? t("sharing.copySuccess") : t("sharing.copyFailed")); }}><ContactTypeIcon type={seat.contactType} contact={seat.contact} /><span className="truncate">{seat.contact}</span><Copy className="h-3 w-3 shrink-0" /></button>}
                           </td>
                           <td className="px-3 py-2"><Badge variant={statusVariant(seat.status)} className={seatStatusClassName(seat.status)}>{t(seatStatusLabelKeys[seat.status])}</Badge></td>
-                          <td className="px-3 py-2 tabular-nums">{seat.monthlyPrice && seat.currency ? formatCurrency(Number(seat.monthlyPrice), seat.currency) : "-"}</td>
-                          <td className="px-3 py-2"><SeatExpiry expiresAt={seat.expiresAt} today={today} /></td>
+                          <td className="whitespace-nowrap px-3 py-2 tabular-nums">{seat.monthlyPrice && seat.currency ? formatCurrency(Number(seat.monthlyPrice), seat.currency) : "-"}</td>
+                          <td className="whitespace-nowrap px-3 py-2"><SeatExpiry expiresAt={seat.expiresAt} today={today} /></td>
                           <td className="px-3 py-2">
                             {seat.currentReceivable ? <Badge variant={statusVariant(seat.currentReceivable.status)}>{t(receivableLabels[seat.currentReceivable.status])}</Badge> : "-"}
                           </td>
@@ -389,7 +377,7 @@ export function SharingAccountDetailDialog({ account, open, onOpenChange, mode =
                         <div><dt className="text-muted-foreground">{t("sharing.monthlyPrice")}</dt><dd className="mt-0.5 flex flex-wrap items-center gap-2 font-medium tabular-nums text-foreground">{seat.monthlyPrice && seat.currency ? formatCurrency(Number(seat.monthlyPrice), seat.currency) : "-"}{seat.currentReceivable ? <Badge variant={statusVariant(seat.currentReceivable.status)}>{t(receivableLabels[seat.currentReceivable.status])}</Badge> : null}</dd></div>
                         <div><dt className="text-muted-foreground">{t("sharing.expiresAt")}</dt><dd className="mt-0.5"><SeatExpiry expiresAt={seat.expiresAt} today={today} /></dd></div>
                       </dl> : null}
-                      <div className="flex flex-wrap gap-2" data-testid="sharing-seat-mobile-actions">{seat.memberName && seat.status !== "vacant" && seat.status !== "archived" ? <Button type="button" size="sm" variant="outline" className="min-h-11" onClick={(event) => openMemberLinks(seat, event.currentTarget)}><Link2 />{t("sharing.verificationLinks")}</Button> : null}
+                      <div className="grid grid-cols-2 gap-2 [&>button]:w-full [&>button]:min-w-0 [&>button]:justify-center" data-testid="sharing-seat-mobile-actions">{seat.memberName && seat.status !== "vacant" && seat.status !== "archived" ? <Button type="button" size="sm" variant="outline" className="min-h-11" onClick={(event) => openMemberLinks(seat, event.currentTarget)}><Link2 />{t("sharing.verificationLinks")}</Button> : null}
                         {(seat.status === "active" || seat.status === "paused") && seat.memberName ? <Button type="button" className="min-h-11 min-w-0 flex-1 px-2" onClick={() => { setSeatDialogMode("renew"); setSelectedSeat(seat); }}><RotateCw />{t("sharing.renewSeat")}</Button> : null}
                         <Button type="button" className="min-h-11 min-w-0 flex-1 px-2" variant="outline" onClick={() => { setSeatDialogMode("edit"); setSelectedSeat(seat); }}><Pencil />{t(!seat.memberName || seat.status === "vacant" ? "sharing.addMember" : "sharing.editSeat")}</Button>
                         {seat.memberName && seat.status !== "vacant" && seat.status !== "archived" ? <Button type="button" className="h-11 w-11 shrink-0" size="icon" variant="outline" aria-label={t("sharing.moveSeat")} title={t("sharing.moveSeat")} onClick={() => setMovingSeat(seat)}><ArrowRightLeft /></Button> : null}
@@ -399,68 +387,11 @@ export function SharingAccountDetailDialog({ account, open, onOpenChange, mode =
                   ))}
                 </div>
               </section>
-              <details className="m-0 shrink-0 rounded-xl border bg-card" data-testid="sharing-financial-details"><summary className="min-h-12 cursor-pointer px-3 py-3 font-medium">{t("sharing.accountSummary")}</summary>
-              <div className="border-b p-3"><Button variant="outline" className="min-h-11 w-full sm:w-auto" onClick={() => setLedgerOpen(true)}>{t("sharing.ledgerTitle")}</Button><p className="mt-2 text-xs text-muted-foreground">{t("sharing.ledgerScope")}</p></div>
-              <section aria-label={t("sharing.accountSummary")} className="grid overflow-hidden border-t sm:grid-cols-2 lg:grid-cols-5">
-                <SummaryMetric label={t("sharing.monthlyRevenue")} value={formatCurrency(convertedTotals?.monthlyRevenue ?? 0, defaultCurrency)} icon={<CircleDollarSign />} />
-                <SummaryMetric label={t("sharing.monthlyProfit")} value={formatCurrency(convertedTotals?.monthlyProfit ?? 0, defaultCurrency)} icon={<ReceiptText />} emphasis={(convertedTotals?.monthlyProfit ?? 0) >= 0 ? "positive" : "negative"} />
-                <SummaryMetric label={t("sharing.contractedRevenue")} value={formatCurrency(convertedTotals?.contractedRevenue ?? 0, defaultCurrency)} icon={<CalendarClock />} />
-                <SummaryMetric label={t("sharing.collectedRevenue")} value={formatCurrency(convertedTotals?.collectedRevenue ?? 0, defaultCurrency)} icon={<CircleDollarSign />} />
-                <SummaryMetric label={t("sharing.outstandingAmount")} value={formatCurrency(convertedTotals?.outstandingAmount ?? 0, defaultCurrency)} icon={<ReceiptText />} emphasis={(convertedTotals?.outstandingAmount ?? 0) > 0 ? "negative" : undefined} />
-              </section>
-
-              <section aria-label={t("sharing.accountDetails")} className="overflow-hidden">
-                <div className="grid items-center gap-x-5 gap-y-3 border-b bg-muted/20 px-3 py-2.5 text-sm sm:grid-cols-3 lg:grid-cols-[repeat(3,minmax(0,1fr))_auto]">
-                  <AccountDetail label={t("sharing.nextBillingDate")} value={detail.account.nextBillingDate} tabular />
-                  <div className="min-w-0">
-                    <div className="text-xs text-muted-foreground">{t("sharing.paymentMethod")}</div>
-                    <div className="mt-0.5 truncate font-medium text-foreground"><SharingPaymentSummary paymentMethod={detail.account.paymentMethod} cardLast4={null} />{detail.account.paymentMethod ? null : "-"}</div>
-                  </div>
-                  <AccountDetail label={t("sharing.cardLast4")} value={detail.account.cardLast4 ? `•••• ${detail.account.cardLast4}` : "-"} tabular />
-                </div>
-              </section>
-              </details>
-              <details className="m-0 shrink-0 rounded-xl border bg-card" data-testid="sharing-credentials-details"><summary className="min-h-12 cursor-pointer px-3 py-3 font-medium">{t("sharing.accountDetails")}</summary>
-                <div className="border-t p-3">
-                  <Button type="button" variant="outline" className="w-full" disabled={passwordLoading || !detail.account.hasPassword} onClick={() => void copyAll()}>
-                    {passwordLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Copy className="h-4 w-4" />}
-                    {t("sharing.copyAll")}
-                  </Button>
-                </div>
-                <div className="grid lg:grid-cols-3 lg:divide-x">
-                  <AccountCopyRow
-                    icon={<UserRound />}
-                    label={t("sharing.loginAccount")}
-                    value={detail.account.loginAccount}
-                    copyLabel={t("sharing.copyAccount")}
-                    copyValue={detail.account.loginAccount}
-                  />
-                  <AccountCopyRow
-                    icon={<KeyRound />}
-                    label={t("sharing.password")}
-                    value={detail.account.hasPassword ? (passwordVisible && password !== null ? password : "••••••••") : t("sharing.passwordNotSet")}
-                    copyLabel={t("sharing.copyPassword")}
-                    getCopyValue={detail.account.hasPassword ? readPassword : undefined}
-                    trailing={detail.account.hasPassword ? (
-                      <Button type="button" size="icon" variant="ghost" className="min-h-11 min-w-11" disabled={passwordLoading} aria-label={t(passwordVisible ? "subscription.familySharing.hidePassword" : "subscription.familySharing.showPassword")} onClick={() => void togglePassword()}>
-                        {passwordLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : passwordVisible ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                      </Button>
-                    ) : undefined}
-                  />
-                  <AccountCopyRow
-                    icon={<Link2 />}
-                    label={t("sharing.verificationLink")}
-                    value={detail.account.verificationLink ?? "-"}
-                    copyLabel={inboxCopy.copy}
-                    copyValue={detail.account.verificationLink ?? undefined}
-                  />
-                </div>
-              </details>
 
             </div>
           )}
-            </TabsContent>
-          </Tabs>
+            </div>
+          </div>
         </DialogContent>
       </Dialog>
 
@@ -546,24 +477,6 @@ export function SharingAccountDetailDialog({ account, open, onOpenChange, mode =
         </DialogContent>
       </Dialog>
     </>
-  );
-}
-
-function SummaryMetric({ label, value, icon, emphasis }: { label: string; value: string; icon: ReactNode; emphasis?: "positive" | "negative" | undefined }) {
-  return (
-    <div className="flex min-h-16 items-center gap-2.5 border-b px-3 py-2 last:border-b-0 sm:nth-last-[-n+2]:border-b-0 lg:border-b-0 lg:border-r lg:last:border-r-0">
-      <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground [&_svg]:h-4 [&_svg]:w-4">{icon}</div>
-      <div className="min-w-0"><div className="text-xs text-muted-foreground">{label}</div><div className={`mt-0.5 whitespace-normal break-words text-sm font-semibold leading-5 tabular-nums ${emphasis === "positive" ? "text-emerald-600 dark:text-emerald-400" : emphasis === "negative" ? "text-destructive" : "text-foreground"}`} title={value}>{value}</div></div>
-    </div>
-  );
-}
-
-function AccountDetail({ label, value, tabular = false }: { label: string; value: string; tabular?: boolean }) {
-  return (
-    <div className="min-w-0">
-      <div className="text-xs text-muted-foreground">{label}</div>
-      <div className={`mt-0.5 truncate font-medium text-foreground ${tabular ? "tabular-nums" : ""}`} title={value}>{value}</div>
-    </div>
   );
 }
 
