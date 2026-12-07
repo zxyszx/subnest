@@ -54,7 +54,7 @@ export default function InterfaceStyleSelector({ menu = false }: { menu?: boolea
           const [label, Icon] = styles[option];
           return (
             <DropdownMenuRadioItem key={option} value={option} onSelect={(event) => event.preventDefault()}
-              className="min-h-12 flex-col justify-center gap-1 rounded-none border px-1 text-center text-xs data-[state=checked]:border-primary data-[state=checked]:bg-accent">
+              className="interface-style-option min-h-12 flex-col justify-center gap-1 rounded-md border px-1 text-center text-xs data-[state=checked]:border-primary data-[state=checked]:bg-accent">
               <Icon className="size-4" aria-hidden="true" />
               {t(label)}
             </DropdownMenuRadioItem>

@@ -208,7 +208,7 @@ export default function Index() {
         data-testid="operations-dashboard"
       >
         <WorkspacePageHeading title={t("dashboard.overview")} description={t("dashboard.overviewHint")}
-          actions={<><span className="flex min-h-11 items-center gap-2 rounded-full border border-border bg-card px-4 text-sm text-muted-foreground"><CalendarClock className="h-4 w-4" />{formatDateTime(new Date(today + "T12:00:00"), { year: "numeric", month: "long" })}</span></>} />
+          actions={<span className="dashboard-period flex min-h-11 items-center gap-2 rounded-full border border-border bg-card px-4 text-sm text-muted-foreground"><CalendarClock className="h-4 w-4" />{formatDateTime(new Date(today + "T12:00:00"), { year: "numeric", month: "long" })}</span>} />
         <div
           className="workspace-summary mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4"
           data-testid="dashboard-stat-grid"
@@ -283,10 +283,10 @@ export default function Index() {
           className="grid min-h-0 min-w-0 gap-4 text-card-foreground lg:grid-cols-2"
         >
           <section
-            className="flex min-h-0 min-w-0 flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-card"
+            className="dashboard-renewal-panel flex min-h-0 min-w-0 flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-card"
             id="dashboard-subscription-renewals"
           >
-            <div className="flex min-h-14 shrink-0 items-center justify-between gap-2 border-b border-border bg-muted/30 px-4">
+            <div className="dashboard-renewal-heading flex min-h-14 shrink-0 items-center justify-between gap-2 border-b border-border bg-muted/30 px-4">
               <h2 className="flex items-center gap-2 text-sm font-semibold">
                 <CalendarClock className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
                 {t("dashboard.subscriptionRenewals")}
@@ -317,9 +317,9 @@ export default function Index() {
           </section>
           <section
             id="dashboard-member-renewals"
-            className="flex min-h-0 min-w-0 flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-card"
+            className="dashboard-renewal-panel flex min-h-0 min-w-0 flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-card"
           >
-            <div className="flex min-h-14 shrink-0 items-center justify-between gap-2 border-b border-border bg-muted/30 px-4">
+            <div className="dashboard-renewal-heading flex min-h-14 shrink-0 items-center justify-between gap-2 border-b border-border bg-muted/30 px-4">
               <h2 className="flex items-center gap-2 text-sm font-semibold">
                 <UsersRound className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
                 {t("dashboard.memberRenewals")}

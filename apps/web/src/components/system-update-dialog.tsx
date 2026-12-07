@@ -293,6 +293,7 @@ export function SystemVersionBadge({ className }: { className?: string | undefin
 
   return (
     <span
+      data-version-update={version?.hasUpdate ? "available" : undefined}
       className={cn(
         "inline-flex h-7 max-w-32 cursor-pointer items-center gap-1.5 overflow-hidden rounded-lg border px-2.5 text-xs font-medium transition-colors sm:max-w-none",
         version?.hasUpdate
