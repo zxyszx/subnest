@@ -4,7 +4,6 @@
   --style-panel-heading: hsl(var(--secondary));
   --style-control: hsl(var(--secondary));
   --style-field-outline: hsl(var(--border));
-  --style-control-radius: var(--style-radius);
   --radius: max(4px, var(--style-radius));
   --card-foreground: var(--foreground);
   --popover: var(--card);
@@ -251,7 +250,7 @@
 :root[data-interface-style]:not([data-interface-style="classic"])
   :is(.reference-nav-button, .touch-target:not(.rounded-full), .dashboard-task, .interface-style-option,
       [role="tablist"], [role="tab"], [data-sonner-toast]) {
-  border-radius: var(--style-control-radius);
+  border-radius: var(--style-control-radius, var(--style-radius));
 }
 
 :root[data-interface-style]:not([data-interface-style="classic"])
@@ -263,7 +262,7 @@
 
 :root[data-interface-style]:not([data-interface-style="classic"])
   :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"]), textarea, select, button[role="combobox"]) {
-  border-radius: var(--style-control-radius);
+  border-radius: var(--style-control-radius, var(--style-radius));
   border-color: var(--style-field-outline);
   background-color: var(--style-control);
 }

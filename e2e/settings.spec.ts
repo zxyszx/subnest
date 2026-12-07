@@ -23,13 +23,13 @@ test("interface styles apply to navigation and dialogs and survive reload", asyn
 
   for (const [label, style, radius] of [
     ["妙妙屋像素", "pixel", "0px"],
-    ["扁平", "flat", "8px"],
-    ["幻想", "anime", "12px"],
+    ["扁平", "flat", "6px"],
+    ["幻想", "anime", "14px"],
     ["高级黑金", "premium", "2px"],
-    ["Meow", "meow", "16px"],
-    ["天真", "naive", "12px"],
-    ["素墨", "ink", "4px"],
-    ["液态玻璃", "glass", "12px"],
+    ["Meow", "meow", "12px"],
+    ["天真", "naive", "14px"],
+    ["素墨", "ink", "10px"],
+    ["液态玻璃", "glass", "10px"],
   ] as const) {
     const choice = styles.getByRole("button", { name: label, exact: true });
     await choice.click();
