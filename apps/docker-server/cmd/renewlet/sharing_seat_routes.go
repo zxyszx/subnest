@@ -109,7 +109,7 @@ func handleSharingSeatUpdate(app core.App, e *core.RequestEvent) error {
 		return e.NotFoundError("SHARING_ACCOUNT_NOT_FOUND", err)
 	}
 	if err := saveSharingSeatAndReceivable(app, e.Auth.Id, seat, body); err != nil {
-		if errors.Is(err, errSharingSeatBillConflict) {
+		if body.Renewal && errors.Is(err, errSharingSeatBillConflict) {
 			return apiErrorJSON(e, http.StatusConflict, "SHARING_SEAT_BILL_CONFLICT", err.Error(), nil)
 		}
 		return e.BadRequestError(validationErrorMessage(locale, "common.invalidRequestBody", err), err)

@@ -57,14 +57,13 @@ func TestSharingSeatRenewalCollectsExistingBillOnce(t *testing.T) {
 	})
 	path := "/api/app/sharing/seats/" + f.seat.Id
 	payload := `{"memberName":"Member","monthlyPrice":"50","billingAmount":"50","currency":"CNY","billingMonths":1,"startDate":"2099-02-01","expiresAt":"2099-03-01","status":"active","paymentStatus":"paid","renewal":true}`
-	for _, request := range []string{
-		strings.ReplaceAll(payload, `"50"`, `"60"`),
-		strings.Replace(payload, `"renewal":true`, `"renewal":false`, 1),
-	} {
-		result := serveTestRequest(t, f.app, http.MethodPut, path, request, f.token)
-		if result.Code != http.StatusConflict || !strings.Contains(result.Body.String(), "SHARING_SEAT_BILL_CONFLICT") {
-			t.Fatalf("expected bill conflict, got %d: %s", result.Code, result.Body.String())
-		}
+	result := serveTestRequest(t, f.app, http.MethodPut, path, strings.ReplaceAll(payload, `"50"`, `"60"`), f.token)
+	if result.Code != http.StatusConflict || !strings.Contains(result.Body.String(), "SHARING_SEAT_BILL_CONFLICT") {
+		t.Fatalf("expected bill conflict, got %d: %s", result.Code, result.Body.String())
+	}
+	result = serveTestRequest(t, f.app, http.MethodPut, path, strings.Replace(payload, `"renewal":true`, `"renewal":false`, 1), f.token)
+	if result.Code != http.StatusBadRequest {
+		t.Fatalf("expected ordinary edit to reject the payment change, got %d: %s", result.Code, result.Body.String())
 	}
 	seat, err := f.app.FindRecordById("sharing_seats", f.seat.Id)
 	if err != nil || seat.GetString("expiresAt") != "2099-02-01" {
