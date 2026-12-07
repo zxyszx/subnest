@@ -11,7 +11,7 @@
 
 import Link, { NavLink } from '@/components/router-link';
 import { usePathname, useRouter } from '@/lib/router';
-import { LayoutDashboard, List, CalendarDays, BarChart3, Settings, UsersRound, ShieldCheck, Inbox, MoreHorizontal, Menu, Moon, Sun } from 'lucide-react';
+import { LayoutDashboard, List, CalendarDays, BarChart3, Settings, UsersRound, ShieldCheck, Inbox, MoreHorizontal, Menu, Moon, Sun, PanelLeft, ChevronLeft, ChevronRight } from 'lucide-react';
 import { lazy, Suspense, useState, useEffect, useRef } from 'react';
 import type { ReactNode } from 'react';
 import type { SubscriptionFormSubmission } from '@/types/subscription';
@@ -90,6 +90,11 @@ export function Header({ onAddSubscription, availableTags, platformSuggestions, 
   const { data: sessionData } = authClient.useSession();
   const [systemDialogOpen, setSystemDialogOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [sidebar, setSidebar] = useState(() => {
+    try { return localStorage.getItem("subnest_sidebar") === "1"; } catch { return false; }
+  });
+  const [collapsed, setCollapsed] = useState(false);
+  const layoutLabel = t(sidebar ? "nav.switchToTop" : "nav.switchToSidebar");
   const mobileMenuTrigger = useRef<HTMLButtonElement>(null);
   useEffect(() => { setMobileMenuOpen(false); }, [pathname]);
   useEffect(() => {
@@ -127,7 +132,7 @@ export function Header({ onAddSubscription, availableTags, platformSuggestions, 
 
   return (
     <>
-    <header className={headerLayout.shell} data-testid="app-header">
+    <header className={headerLayout.shell} data-testid="app-header" data-sidebar={sidebar ? (collapsed ? "collapsed" : "expanded") : undefined}>
       <RouteProgress />
       <div className={headerLayout.inner} data-testid="app-header-inner">
         <div className={headerLayout.primaryCluster}>
@@ -136,7 +141,7 @@ export function Header({ onAddSubscription, availableTags, platformSuggestions, 
           </button>
           <div className={headerLayout.brandCluster} data-header-brand>
             <RenewletBrandMark size="sm" href="/" data-testid="app-header-brand-mark" />
-            <div className={`${headerLayout.brandTextGroup} ${navCapacity.hideBrand ? "hidden" : "hidden md:block"}`} data-header-brand-text>
+            <div className={`${headerLayout.brandTextGroup} ${navCapacity.hideBrand && !sidebar ? "hidden" : "hidden md:block"}`} data-header-brand-text>
               <Link
                 href="/"
                 className={headerLayout.brandTitleLink}
@@ -145,9 +150,15 @@ export function Header({ onAddSubscription, availableTags, platformSuggestions, 
               </Link>
             </div>
           </div>
+          {sidebar && <button type="button" className={`${getHeaderDesktopNavLinkClass(false)} hidden w-9 justify-center px-2 md:inline-flex`}
+            aria-label={t(collapsed ? "nav.expandSidebar" : "nav.collapseSidebar")}
+            title={t(collapsed ? "nav.expandSidebar" : "nav.collapseSidebar")}
+            aria-expanded={!collapsed} onClick={() => setCollapsed(!collapsed)}>
+            {collapsed ? <ChevronRight className={headerLayout.desktopNavIcon} /> : <ChevronLeft className={headerLayout.desktopNavIcon} />}
+          </button>}
 
           <span data-header-page-title className="hidden text-sm font-medium text-muted-foreground">{t(visibleNavItems.find((item) => item.path === pathname)?.labelKey ?? "nav.dashboard")}</span>
-          <nav className={headerLayout.desktopNav} data-testid="app-header-desktop-nav">
+          {!sidebar && <nav className={headerLayout.desktopNav} data-testid="app-header-desktop-nav">
             {desktopPrimaryItems.map((item, index) => (
               <NavLink
                 key={item.path}
@@ -187,7 +198,7 @@ export function Header({ onAddSubscription, availableTags, platformSuggestions, 
                 </DropdownMenuContent>
               </DropdownMenu>
             ) : null}
-          </nav>
+          </nav>}
         </div>
 
         <div className={headerLayout.actions} data-testid="app-header-actions">
@@ -212,6 +223,14 @@ export function Header({ onAddSubscription, availableTags, platformSuggestions, 
 
           {isAuthenticated ? (
             <>
+              <button type="button" className={`${getHeaderDesktopNavLinkClass(sidebar)} hidden w-9 justify-center px-2 md:inline-flex`}
+                aria-label={layoutLabel} title={layoutLabel}
+                onClick={() => {
+                  setSidebar(!sidebar);
+                  try { localStorage.setItem("subnest_sidebar", sidebar ? "0" : "1"); } catch { /* Keep the current layout. */ }
+                }}>
+                <PanelLeft className={headerLayout.desktopNavIcon} />
+              </button>
               <button type="button" className={`${getHeaderDesktopNavLinkClass(false)} hidden w-9 justify-center px-2 md:inline-flex`}
                 aria-label={t("header.toggleTheme")} title={t("header.toggleTheme")}
                 onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}>
@@ -230,7 +249,15 @@ export function Header({ onAddSubscription, availableTags, platformSuggestions, 
         </NavLink>)}
       </nav> : null}
     </header>
-
+    {sidebar && <nav className="workspace-side-nav hidden md:flex" aria-label={t("nav.sidebar")} data-testid="app-header-sidebar">
+      {visibleNavItems.map((item) => (
+        <NavLink key={item.path} href={item.path} end={item.path === "/"} title={t(item.labelKey)} aria-label={t(item.labelKey)}
+          className={({ isActive }) => `${getHeaderDesktopNavLinkClass(isActive)} ${collapsed ? "justify-center px-0" : ""}`}>
+          {renderNavIcon(item.icon, headerLayout.desktopNavIcon)}
+          {!collapsed && <span>{t(item.labelKey)}</span>}
+        </NavLink>
+      ))}
+    </nav>}
     </>
   );
 }

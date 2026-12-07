@@ -1,0 +1,146 @@
+/* Theme surfaces use SubNest's HSL tokens so existing accent and mode controls compose with each style. */
+:root[data-interface-style="pixel"] {
+  --style-radius: 0px;
+  --style-border-width: 2px;
+  --style-outline: color-mix(in srgb, hsl(var(--border)) 75%, hsl(var(--primary)));
+  --style-shadow: 4px 4px 0 hsl(var(--foreground) / 0.22);
+  --style-wallpaper: linear-gradient(135deg, #fff3eb, #fcfbf9 62%);
+}
+
+:root[data-interface-style="pixel"].dark {
+  --style-wallpaper: linear-gradient(135deg, #251b19, #171516 62%);
+}
+
+:root[data-interface-style="flat"] {
+  --style-radius: 8px;
+  --style-border-width: 1px;
+  --style-shadow: 0 1px 3px hsl(var(--foreground) / 0.09);
+}
+
+:root[data-interface-style="anime"] {
+  --style-radius: 12px;
+  --style-outline: hsl(272 62% 70% / 0.65);
+  --style-shadow: 0 7px 24px hsl(271 60% 42% / 0.16);
+  --style-wallpaper: linear-gradient(125deg, #f6eef9, #eeedf9 54%, #fbf0f6);
+}
+
+:root[data-interface-style="anime"].dark {
+  --style-wallpaper: linear-gradient(125deg, #291c39, #1b1632 54%, #352038);
+}
+
+:root[data-interface-style="premium"] {
+  --style-radius: 2px;
+  --style-outline: hsl(42 60% 54% / 0.58);
+  --style-shadow: 0 8px 24px #0005, inset 0 1px hsl(44 70% 80% / 0.09);
+  --style-wallpaper: linear-gradient(130deg, #282218, #151412 52%, #221e16);
+  --background: 35 13% 9%;
+  --foreground: 45 37% 94%;
+  --card: 35 14% 13%;
+  --card-foreground: var(--foreground);
+  --popover: 35 16% 14%;
+  --popover-foreground: var(--foreground);
+  --secondary: 38 14% 19%;
+  --secondary-foreground: var(--foreground);
+  --muted: var(--secondary);
+  --muted-foreground: 42 22% 73%;
+  --border: 40 25% 28%;
+  --input: 40 25% 30%;
+}
+
+:root[data-interface-style="glass"] {
+  --style-radius: 12px;
+  --style-wallpaper: linear-gradient(145deg, #c2dafa, #e2dbf7 42%, #bae4e3 77%, #dbe7fb);
+  --style-sheen: linear-gradient(145deg, #ffffff5c, transparent 46%);
+  --style-fill: hsl(var(--card) / 0.74);
+  --style-outline: hsl(var(--card-foreground) / 0.19);
+  --style-shadow: inset 0 1px 0 #ffffff60, 0 10px 30px #182b4924;
+  --style-filter: blur(18px) saturate(1.45);
+}
+
+:root[data-interface-style="glass"].dark {
+  --style-wallpaper: linear-gradient(145deg, #122543, #282044 42%, #12353c 77%, #121f36);
+  --style-sheen: linear-gradient(145deg, #ffffff16, transparent 46%);
+  --style-shadow: inset 0 1px 0 #ffffff2a, 0 10px 30px #0005;
+}
+
+:root[data-interface-style="meow"] {
+  --style-radius: 16px;
+  --style-outline: hsl(20 60% 55% / 0.35);
+  --style-shadow: 0 4px 12px hsl(20 35% 30% / 0.13);
+  --style-wallpaper: linear-gradient(120deg, #fff3e9, #f7e9de);
+}
+
+:root[data-interface-style="naive"] {
+  --style-radius: 12px;
+  --style-border-width: 2px;
+  --style-outline: hsl(334 63% 67% / 0.52);
+  --style-shadow: 3px 3px 0 hsl(334 70% 65% / 0.21);
+  --style-wallpaper: linear-gradient(120deg, #fff0f4, #fff3df 62%, #e5f5ef);
+}
+
+:root[data-interface-style="ink"] {
+  --style-radius: 4px;
+  --style-outline: hsl(var(--foreground) / 0.22);
+  --style-shadow: 0 2px 0 hsl(var(--foreground) / 0.08);
+  --style-wallpaper: linear-gradient(120deg, #f1f0eb, #fbfbf9 65%, #e7e9e7);
+}
+
+:root[data-interface-style="meow"].dark { --style-wallpaper: linear-gradient(120deg, #2d201c, #24191e); }
+:root[data-interface-style="naive"].dark { --style-wallpaper: linear-gradient(120deg, #33222d, #332b22 62%, #20302e); }
+:root[data-interface-style="ink"].dark { --style-wallpaper: linear-gradient(120deg, #212423, #141615 65%, #282a27); }
+
+/* Portal surfaces share the root style even when mounted outside the page layout. */
+:root[data-interface-style]:not([data-interface-style="classic"])
+  :is([data-ui-card], [data-modal-content], [data-testid="subscription-card"], [data-testid="sharing-mobile-account"],
+      .workspace-summary > [data-testid], [data-testid="dashboard-stat-grid"] [data-testid],
+      [data-testid="settings-section-content"] > section.bg-card, [data-testid="settings-section-nav-aside"] > div,
+      [data-testid="dashboard-renewal-workspace"] .bg-card) {
+  border-radius: var(--style-radius);
+  border-width: var(--style-border-width, 1px);
+  border-color: var(--style-outline, hsl(var(--border)));
+  box-shadow: var(--style-shadow);
+  background: var(--style-sheen, linear-gradient(transparent, transparent)) var(--style-fill, hsl(var(--card)));
+  backdrop-filter: var(--style-filter, none);
+}
+
+:root[data-interface-style]:not([data-interface-style="classic"])
+  :is(.reference-nav-button, .touch-target:not(.rounded-full), input:not([type="checkbox"], [type="radio"], [type="range"]), textarea, [role="combobox"], .h5-floating-content) {
+  border-radius: var(--style-radius);
+}
+
+:root[data-interface-style]:not([data-interface-style="classic"])
+  :is(.reference-nav-button, .h5-floating-content) {
+  border-width: var(--style-border-width, 1px);
+  border-color: var(--style-outline, hsl(var(--border)));
+  box-shadow: var(--style-shadow);
+}
+
+:root[data-interface-style]:not([data-interface-style="classic"])
+  .reference-nav-button[aria-current="page"] {
+  border-color: hsl(var(--primary));
+}
+
+:root[data-interface-style]:not([data-interface-style="classic"], [data-interface-style="flat"])
+  :is(body, .workspace-shell) {
+  background: var(--style-wallpaper);
+  background-attachment: fixed;
+}
+
+:root[data-interface-style="anime"] :is(body, .workspace-shell) {
+  background-image: radial-gradient(circle, #ad86cb20 1px, transparent 1.5px),
+    var(--style-wallpaper);
+  background-size: 24px 24px, auto;
+}
+
+.interface-style-menu .h5-mobile-option-item > span:first-child {
+  inset: 3px 3px auto auto;
+}
+
+:root[data-interface-style="glass"] :is([data-testid="app-header"], .h5-floating-content) {
+  background: var(--style-sheen) var(--style-fill);
+  backdrop-filter: var(--style-filter);
+}
+
+:root[data-interface-style="pixel"] :is([data-ui-card], [data-modal-content], .reference-nav-button) {
+  border-style: solid;
+}

@@ -4,6 +4,7 @@
 @import "./styles/base-styles.css";
 @import "./styles/utilities.css";
 @import "./styles/media-utilities.css";
+@import "./styles/interface-styles.css";
 
 /* dark 变体绑定到根 .dark，避免组件层到处写 data-theme 选择器，主题状态只从 document 往下灌。 */
 @custom-variant dark (&:where(.dark, .dark *));

@@ -84,6 +84,53 @@ msgid "theme.variant"
 msgstr "Theme style"
 
 #. js-lingui-explicit-id
+#: src/i18n/descriptors/common.ts:128
+msgid "theme.style"
+msgstr "Interface style"
+
+#. js-lingui-explicit-id
+#: src/i18n/descriptors/common.ts:129
+msgid "theme.styleDefault"
+msgstr "SubNest classic"
+
+#. js-lingui-explicit-id
+#: src/i18n/descriptors/common.ts:130
+msgid "theme.stylePixel"
+msgstr "Miaomiaowu Pixel"
+
+#. js-lingui-explicit-id
+#: src/i18n/descriptors/common.ts:131
+msgid "theme.styleFlat"
+msgstr "Flat"
+
+#. js-lingui-explicit-id
+#: src/i18n/descriptors/common.ts:132
+msgid "theme.styleAnime"
+msgstr "Fantasy"
+
+#. js-lingui-explicit-id
+msgid "theme.styleMeow"
+msgstr "Meow"
+
+#. js-lingui-explicit-id
+msgid "theme.styleNaive"
+msgstr "Innocence"
+
+#. js-lingui-explicit-id
+msgid "theme.styleInk"
+msgstr "Ink"
+
+#. js-lingui-explicit-id
+#: src/i18n/descriptors/common.ts:133
+msgid "theme.stylePremium"
+msgstr "Black and Gold"
+
+#. js-lingui-explicit-id
+#: src/i18n/descriptors/common.ts:134
+msgid "theme.styleGlass"
+msgstr "Liquid Glass"
+
+#. js-lingui-explicit-id
 #: src/i18n/descriptors/common.ts:129
 msgid "theme.lightness"
 msgstr "Lightness (L)"
@@ -382,6 +429,26 @@ msgstr "Could not check for updates"
 #: src/i18n/descriptors/common.ts:59
 msgid "nav.more"
 msgstr "More"
+
+#. js-lingui-explicit-id
+msgid "nav.switchToTop"
+msgstr "Switch to top navigation"
+
+#. js-lingui-explicit-id
+msgid "nav.switchToSidebar"
+msgstr "Switch to sidebar"
+
+#. js-lingui-explicit-id
+msgid "nav.expandSidebar"
+msgstr "Expand sidebar"
+
+#. js-lingui-explicit-id
+msgid "nav.collapseSidebar"
+msgstr "Collapse sidebar"
+
+#. js-lingui-explicit-id
+msgid "nav.sidebar"
+msgstr "Sidebar navigation"
 
 #. js-lingui-explicit-id
 #: src/i18n/descriptors/common.ts:95

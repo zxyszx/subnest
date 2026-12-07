@@ -2,6 +2,26 @@
   width: 100%;
   max-width: none;
 }
+.workspace-side-nav {
+  position: fixed;
+  inset: calc(4rem + 1px) auto 0 0;
+  z-index: 30;
+  width: var(--workspace-nav-width);
+  flex-direction: column;
+  gap: 8px;
+  overflow-y: auto;
+  padding: 12px;
+  border-inline-end: 1px solid hsl(var(--border));
+  background: hsl(var(--background) / 0.94);
+}
+@media (min-width: 768px) {
+  .workspace-shell:has([data-sidebar]) { --workspace-nav-width: 13rem; }
+  .workspace-shell:has([data-sidebar="collapsed"]) { --workspace-nav-width: 4rem; }
+  .workspace-shell:has([data-sidebar]) .app-main {
+    margin-inline-start: var(--workspace-nav-width);
+    width: calc(100% - var(--workspace-nav-width));
+  }
+}
 /* Task windows stay centered, with scrolling owned by their content area. */
 .workspace-detail-panel {
   inset: var(--app-visual-viewport-offset-top, 0px) 0 calc(100% - var(--app-visual-viewport-offset-top, 0px) - var(--app-viewport-height));

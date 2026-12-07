@@ -56,6 +56,11 @@
     var shouldDark = mode === "dark" || (mode === "system" && prefersDark);
     document.documentElement.classList.toggle("dark", shouldDark);
 
+    var style = readStorage("subnest_interface_style");
+    if (["classic", "pixel", "flat", "anime", "premium", "glass", "meow", "naive", "ink"].indexOf(style) !== -1) {
+      document.documentElement.setAttribute("data-interface-style", style);
+    }
+
     var variant = readStorage("renewlet_theme_variant");
     if (!variant) return;
     if (["emerald", "ocean", "sunset", "lavender", "rose", "custom"].indexOf(variant) === -1) return;
