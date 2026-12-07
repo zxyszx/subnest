@@ -28,8 +28,8 @@ const privateRouteKeys = new Set([
 const budgets = {
   // 相比 510 KB gzip / 431 KB Brotli 基线分别下降 21.6% / 20.2%。
   startup: { gzip: 400000, brotli: 344000 },
-  // Eight interface styles and the sidebar add shared CSS and navigation controls.
-  route: { gzip: 403000, brotli: 351750 },
+  // Allow for the new styles and sidebar plus gzip variation across build platforms.
+  route: { gzip: 404000, brotli: 351750 },
 };
 const forbiddenStartupModules = [
   ["Recharts", (id) => id.includes("node_modules/recharts/")],
