@@ -172,6 +172,7 @@ export const sharingSeatUpdateSchema = z.object({
   expiresAt: z.union([z.literal(""), dateInputSchema]),
   status: z.enum(SHARING_SEAT_STATUSES),
   paymentStatus: z.enum(SHARING_PAYMENT_STATUSES),
+  renewal: z.boolean().optional(),
   notes: z.string().max(5000),
 }).strict();
 
