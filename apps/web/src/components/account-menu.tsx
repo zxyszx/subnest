@@ -1,5 +1,5 @@
 import { ChevronUp, LogOut, Moon, Settings, Sun } from "lucide-react";
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { toast } from "@/components/ui/sonner";
 import { useI18n } from "@/i18n/I18nProvider";
@@ -8,6 +8,8 @@ import { PRODUCT_NAME } from "@/lib/product-brand";
 import { useRouter } from "@/lib/router";
 import { useTheme } from "@/lib/theme-provider";
 import { cn } from "@/lib/utils";
+
+const InterfaceStyleSelector = lazy(() => import("@/components/interface-style-selector"));
 
 export function AccountMenu({ compact = false, className }: { compact?: boolean; className?: string }) {
   const { data } = authClient.useSession();
@@ -65,6 +67,8 @@ export function AccountMenu({ compact = false, className }: { compact?: boolean;
         <DropdownMenuItem className="min-h-11 gap-3" onSelect={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}>
           {resolvedTheme === "dark" ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}{t("header.toggleTheme")}
         </DropdownMenuItem>
+        <DropdownMenuSeparator />
+        <Suspense fallback={null}><InterfaceStyleSelector menu /></Suspense>
         <DropdownMenuSeparator />
         <DropdownMenuItem disabled={signingOut} className="min-h-11 gap-3 text-destructive focus:text-destructive" onSelect={() => void logout()}>
           <LogOut className="h-4 w-4" />{t("header.logout")}

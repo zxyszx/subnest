@@ -84,6 +84,53 @@ msgid "theme.variant"
 msgstr "主题风格"
 
 #. js-lingui-explicit-id
+#: src/i18n/descriptors/common.ts:128
+msgid "theme.style"
+msgstr "界面风格"
+
+#. js-lingui-explicit-id
+#: src/i18n/descriptors/common.ts:129
+msgid "theme.styleDefault"
+msgstr "SubNest 原版"
+
+#. js-lingui-explicit-id
+#: src/i18n/descriptors/common.ts:130
+msgid "theme.stylePixel"
+msgstr "妙妙屋像素"
+
+#. js-lingui-explicit-id
+#: src/i18n/descriptors/common.ts:131
+msgid "theme.styleFlat"
+msgstr "扁平"
+
+#. js-lingui-explicit-id
+#: src/i18n/descriptors/common.ts:132
+msgid "theme.styleAnime"
+msgstr "幻想"
+
+#. js-lingui-explicit-id
+msgid "theme.styleMeow"
+msgstr "Meow"
+
+#. js-lingui-explicit-id
+msgid "theme.styleNaive"
+msgstr "天真"
+
+#. js-lingui-explicit-id
+msgid "theme.styleInk"
+msgstr "素墨"
+
+#. js-lingui-explicit-id
+#: src/i18n/descriptors/common.ts:133
+msgid "theme.stylePremium"
+msgstr "高级黑金"
+
+#. js-lingui-explicit-id
+#: src/i18n/descriptors/common.ts:134
+msgid "theme.styleGlass"
+msgstr "液态玻璃"
+
+#. js-lingui-explicit-id
 #: src/i18n/descriptors/common.ts:129
 msgid "theme.lightness"
 msgstr "亮度 (L)"
@@ -382,6 +429,26 @@ msgstr "暂时无法检查更新"
 #: src/i18n/descriptors/common.ts:59
 msgid "nav.more"
 msgstr "更多"
+
+#. js-lingui-explicit-id
+msgid "nav.switchToTop"
+msgstr "切换到顶部导航"
+
+#. js-lingui-explicit-id
+msgid "nav.switchToSidebar"
+msgstr "切换到侧边栏"
+
+#. js-lingui-explicit-id
+msgid "nav.expandSidebar"
+msgstr "展开侧边栏"
+
+#. js-lingui-explicit-id
+msgid "nav.collapseSidebar"
+msgstr "收起侧边栏"
+
+#. js-lingui-explicit-id
+msgid "nav.sidebar"
+msgstr "侧边导航"
 
 #. js-lingui-explicit-id
 #: src/i18n/descriptors/common.ts:95

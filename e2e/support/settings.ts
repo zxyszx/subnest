@@ -60,7 +60,7 @@ function extractRemoteTestPhone(payload: unknown): string | null {
   return typeof value === "string" ? value : null;
 }
 
-type SettingsSectionId = "settings-calendar-feed" | "settings-data-config" | "settings-display" | "settings-notifications";
+type SettingsSectionId = "settings-appearance" | "settings-calendar-feed" | "settings-data-config" | "settings-display" | "settings-notifications";
 
 function waitForSettingsRead(page: Page) {
   return page.waitForResponse((response) => (

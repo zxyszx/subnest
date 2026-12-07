@@ -15,6 +15,58 @@ import {
   gotoSettingsSectionAfterHydration,
 } from "./support/settings";
 
+test("interface styles apply to navigation and dialogs and survive reload", async ({ page }) => {
+  await gotoSettingsSectionAfterHydration(page, "settings-appearance");
+  const styles = page.getByRole("group", { name: "界面风格" });
+  const root = page.locator("html");
+  const navButton = page.getByTestId("app-header-desktop-nav").getByRole("link").first();
+
+  for (const [label, style, radius] of [
+    ["妙妙屋像素", "pixel", "0px"],
+    ["扁平", "flat", "8px"],
+    ["幻想", "anime", "12px"],
+    ["高级黑金", "premium", "2px"],
+    ["Meow", "meow", "16px"],
+    ["天真", "naive", "12px"],
+    ["素墨", "ink", "4px"],
+    ["液态玻璃", "glass", "12px"],
+  ] as const) {
+    const choice = styles.getByRole("button", { name: label, exact: true });
+    await choice.click();
+    await expect(choice).toHaveAttribute("aria-pressed", "true");
+    await expect(root).toHaveAttribute("data-interface-style", style);
+    await expect(navButton).toHaveCSS("border-radius", radius);
+  }
+
+  await page.setViewportSize({ width: 390, height: 850 });
+  await page.getByRole("button", { name: "打开系统更新" }).click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toHaveCSS("backdrop-filter", "blur(18px) saturate(1.45)");
+  await page.keyboard.press("Escape");
+  await page.reload();
+  await expect(styles.getByRole("button", { name: "液态玻璃" })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator("#settings-appearance")).toHaveCSS("backdrop-filter", "blur(18px) saturate(1.45)");
+  await page.getByTestId("account-menu-trigger").click();
+  await page.getByRole("menuitemradio", { name: "Meow", exact: true }).click();
+  await expect(page.getByRole("menuitemradio", { name: "Meow", exact: true })).toHaveAttribute("aria-checked", "true");
+  await page.keyboard.press("Escape");
+  await expect(styles.getByRole("button", { name: "Meow", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await styles.getByRole("button", { name: "SubNest 原版" }).click();
+  await expect(root).toHaveAttribute("data-interface-style", "classic");
+  await expect(page.getByTestId("app-header-mobile-menu")).toBeVisible();
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.getByRole("button", { name: "切换到侧边栏" }).click();
+  const sidebar = page.getByTestId("app-header-sidebar");
+  await expect(sidebar.getByRole("link", { name: "设置", exact: true })).toHaveAttribute("aria-current", "page");
+  await expect(sidebar).toHaveCSS("width", "208px");
+  await page.getByRole("button", { name: "收起侧边栏" }).click();
+  await expect(sidebar).toHaveCSS("width", "64px");
+  await page.reload();
+  await expect(sidebar).toBeVisible();
+  await page.getByRole("button", { name: "切换到顶部导航" }).click();
+  await expect(sidebar).toHaveCount(0);
+});
+
 test("desktop passkey fields and add action share stable form tracks", async ({ page }) => {
   await gotoSettingsAfterHydration(page);
   await page.getByRole("button", { name: "管理通行密钥" }).click();

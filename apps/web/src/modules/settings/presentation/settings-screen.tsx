@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { lazy, Suspense, useMemo, useState } from "react";
 import { Languages, Palette } from "lucide-react";
 import { BackToTopFloatButton } from "@/components/back-to-top-float-button";
 import { Header } from "@/components/header";
@@ -42,6 +42,8 @@ import {
 } from "./settings-layout";
 import { CheckboxSettingRow, LoadingButtonContent } from "./settings-shared-controls";
 import { SettingsSectionHeader } from "./settings-section-header";
+
+const InterfaceStyleSelector = lazy(() => import("@/components/interface-style-selector"));
 
 /** 设置页同步层只保留首屏区块、目录和统一保存状态；低频高级区块按滚动/导航 intent 装载。 */
 export function SettingsScreen() {
@@ -178,6 +180,7 @@ export function SettingsScreen() {
                   icon={<Palette className="mt-0.5 h-5 w-5 shrink-0 text-primary" aria-hidden="true" />}
                   title={t("settings.appearance")}
                 />
+                <Suspense fallback={null}><InterfaceStyleSelector /></Suspense>
                 <ThemeSelector
                   mode={effectiveThemeMode}
                   variant={settings.themeVariant}
