@@ -144,9 +144,11 @@ describe("SharingAccountDetailDialog account credentials", () => {
     await user.clear(received);
     await user.type(received, "20");
     await user.click(within(renewal).getByRole("button", { name: "sharing.renewalReceiveAndExtend" }));
-    expect(mocks.updateSeat).toHaveBeenCalledWith({ seatId: "renew-seat", input: expect.objectContaining({
-      renewal: true, existingBillVersion: version, billingAmount: "60", receivedAmount: "20", receiptRequestId: expect.any(String),
-    }) });
+    expect(mocks.updateSeat).toHaveBeenCalledTimes(1);
+    const submitted = mocks.updateSeat.mock.calls[0]?.[0];
+    expect(submitted?.seatId).toBe("renew-seat");
+    expect(submitted?.input).toMatchObject({ renewal: true, existingBillVersion: version, billingAmount: "60", receivedAmount: "20" });
+    expect(submitted?.input.receiptRequestId).toMatch(/^[a-f0-9-]{36}$/);
   });
 
   it("shows only family sharing with account controls above seats", () => {
