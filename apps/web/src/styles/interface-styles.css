@@ -438,6 +438,13 @@
 }
 
 @media (max-width: 767px) {
+  .account-menu.h5-mobile-menu-content {
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scroll-padding-block: 0.5rem;
+  }
+
   .account-menu :is(.interface-style-option, .account-language-menu [role="menuitemradio"]) {
     min-height: 44px;
     padding-inline: 0.25rem !important;

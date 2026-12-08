@@ -2,6 +2,32 @@ package main
 
 import "testing"
 
+func TestNewSzxcnEndpointUsesCanonicalAPIOrigin(t *testing.T) {
+	const path = "/api/open/v1/subnest/mailboxes"
+	for _, base := range []string{"https://mail.newszxcn.com", "https://mail.newszxcn.com/", "https://mail.newszxcn.com/api/open/v1/subnest"} {
+		if got := newSzxcnEndpoint(base, path); got != "https://mail.newszxcn.com"+path {
+			t.Errorf("endpoint for %q = %q", base, got)
+		}
+	}
+}
+
+func TestFetchNewSzxcnMailboxesTraversesCursor(t *testing.T) {
+	items, err := fetchNewSzxcnPages[newszxcnMailbox]("/mailboxes", func(path string) ([]byte, error) {
+		switch path {
+		case "/mailboxes":
+			return []byte(`{"items":[{"id":"first"}],"nextCursor":"next+page"}`), nil
+		case "/mailboxes?cursor=next%2Bpage":
+			return []byte(`{"items":[{"id":"second"}]}`), nil
+		default:
+			t.Fatalf("unexpected request %q", path)
+			return nil, nil
+		}
+	})
+	if err != nil || len(items) != 2 || items[1].ID != "second" {
+		t.Fatalf("expected all mailbox pages, got %v: %v", items, err)
+	}
+}
+
 func TestDecodeNewSzxcnMailboxItems(t *testing.T) {
 	raw := []byte(`{"items":[{"id":"mbx_1","address":"netflix05@newszxcn.com","displayName":"Netflix","status":"active"}],"nextCursor":""}`)
 

@@ -24,6 +24,6 @@ export const newszxcnService = {
   links: () => apiFetch("/api/app/admin/shared-inbox-links", sharedInboxLinksResponseSchema),
   create: (body: { replaceLinkId?: string; mailboxId: string; seatId?: string; folderIds: string[]; windowMinutes: number; expiresAt?: string | null }) => apiFetch("/api/app/admin/shared-inbox-links", createSchema, { method: "POST", body: JSON.stringify(body) }),
   revoke: (id: string) => apiFetch(`/api/app/admin/shared-inbox-links/${encodeURIComponent(id)}`, emptySuccess, { method: "DELETE" }),
-  publicMessages: (key: string) => apiFetch(`/api/shared-inbox/${encodeURIComponent(key)}/messages`, publicSuccess, { authMode: "none" }),
-  publicMessage: (key: string, id: string) => apiFetch(`/api/shared-inbox/${encodeURIComponent(key)}/messages/${encodeURIComponent(id)}`, publicSuccess, { authMode: "none" }),
+  publicMessages: (key: string, cursor?: string, signal?: AbortSignal) => apiFetch(`/api/shared-inbox/${encodeURIComponent(key)}/messages${cursor ? `?${new URLSearchParams({ cursor })}` : ""}`, publicSuccess, { authMode: "none", ...(signal ? { signal } : {}) }),
+  publicMessage: (key: string, id: string, signal: AbortSignal) => apiFetch(`/api/shared-inbox/${encodeURIComponent(key)}/messages/${encodeURIComponent(id)}`, publicSuccess, { authMode: "none", signal }),
 };

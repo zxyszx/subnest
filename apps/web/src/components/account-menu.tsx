@@ -1,6 +1,7 @@
-import { ChevronUp, HardDrive, Languages, LogOut, Moon, Settings, Sun, Tag } from "lucide-react";
+import { BookOpen, ChevronUp, HardDrive, Languages, LogOut, Moon, RefreshCw, Settings, Sun, Tag } from "lucide-react";
 import { lazy, Suspense, useState } from "react";
-import { SystemVersionBadge } from "@/components/system-update-dialog";
+import { useSystemVersion } from "@/hooks/use-system-version";
+import { clientBuildVersion } from "@/lib/client-build-info";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { toast } from "@/components/ui/sonner";
 import { useUpdateSettings } from "@/hooks/use-settings";
@@ -13,6 +14,7 @@ import { useTheme } from "@/lib/theme-provider";
 import { cn } from "@/lib/utils";
 
 const InterfaceStyleSelector = lazy(() => import("@/components/interface-style-selector"));
+const helpPages: Record<Locale, string> = { "zh-CN": "README.zh-CN.md", "en-US": "README.md" };
 
 export function AccountMenu({ compact = false, className, onOpenVersion }: {
   compact?: boolean;
@@ -26,8 +28,10 @@ export function AccountMenu({ compact = false, className, onOpenVersion }: {
   const { resolvedTheme, setTheme } = useTheme();
   const [signingOut, setSigningOut] = useState(false);
   const user = data?.user;
+  const { data: version } = useSystemVersion(Boolean(onOpenVersion), false);
   const name = user?.name || user?.email || PRODUCT_NAME;
   const initial = Array.from(name)[0]?.toUpperCase();
+  const helpPage = helpPages[locale];
 
   const selectLanguage = async (next: Locale) => {
     try {
@@ -52,7 +56,7 @@ export function AccountMenu({ compact = false, className, onOpenVersion }: {
   };
 
   return (
-    <DropdownMenu>
+    <DropdownMenu mobilePresentation={compact ? "anchored" : "sheet"}>
       <DropdownMenuTrigger asChild>
         <button
           type="button"
@@ -101,12 +105,22 @@ export function AccountMenu({ compact = false, className, onOpenVersion }: {
         <DropdownMenuItem className="account-menu-action" onSelect={() => router.push("/settings#settings-cloud-backup")}>
           <HardDrive className="size-4" />{t("settings.sectionNav.cloudBackup")}
         </DropdownMenuItem>
-        <DropdownMenuSeparator />
+        <DropdownMenuItem asChild className="account-menu-action">
+          <a href={`https://github.com/zxyszx/subnest/blob/main/${helpPage}`} target="_blank" rel="noopener noreferrer">
+            <BookOpen className="size-4" />{t("sharing.userGuide")}
+          </a>
+        </DropdownMenuItem>
+        {onOpenVersion && user?.role === "admin" ? <DropdownMenuItem className="account-menu-action" onSelect={onOpenVersion}>
+          <RefreshCw className="size-4" />{t("system.recheck")}
+        </DropdownMenuItem> : null}
         {onOpenVersion && (
-          <DropdownMenuItem className="account-menu-action" onSelect={onOpenVersion}>
-            <Tag className="size-4" />
-            <SystemVersionBadge className="h-auto border-0 bg-transparent px-0 text-sm text-current" />
-          </DropdownMenuItem>
+          <>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem className="account-menu-action" onSelect={onOpenVersion}>
+              <Tag className="size-4" />
+              {t("system.badgeVersion", { version: version?.currentVersion ?? clientBuildVersion })}
+            </DropdownMenuItem>
+          </>
         )}
         <DropdownMenuSeparator />
         <DropdownMenuItem disabled={signingOut} className="account-menu-action text-destructive focus:text-destructive" onSelect={() => void logout()}>

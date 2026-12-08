@@ -1555,6 +1555,14 @@ msgid "sharing.ledgerCorrectAmount"
 msgstr "更正应收金额"
 
 #. js-lingui-explicit-id
+msgid "sharing.loadMoreMail"
+msgstr "加载更多邮件"
+
+#. js-lingui-explicit-id
+msgid "sharing.userGuide"
+msgstr "使用帮助"
+
+#. js-lingui-explicit-id
 msgid "sharing.renewalExistingBill"
 msgstr "该账期已有账单"
 

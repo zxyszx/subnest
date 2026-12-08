@@ -15,11 +15,12 @@ type BrowserDiagnostic = {
 };
 
 const FRANKFURTER_ROUTE = /^https:\/\/api\.frankfurter\.dev\/v2\/rates(?:\?.*)?$/;
-export const test = base.extend<{ pageGuards: void; cacheExchangeRates: boolean }>({
+export const test = base.extend<{ pageGuards: void; cacheExchangeRates: boolean; expectedFailedResource?: string }>({
   cacheExchangeRates: [false, { option: true }],
-  pageGuards: [async ({ page, cacheExchangeRates }, use, testInfo) => {
+  expectedFailedResource: [undefined, { option: true }],
+  pageGuards: [async ({ page, cacheExchangeRates, expectedFailedResource }, use, testInfo) => {
     const day = cacheExchangeRates ? performanceEnvironmentSchema.parse(testInfo.config.metadata["performance"]).fixtureDay : undefined;
-    const guards = await installE2EPageGuards(page, day);
+    const guards = await installE2EPageGuards(page, day, expectedFailedResource);
     try {
       await use();
     } finally {
@@ -28,7 +29,7 @@ export const test = base.extend<{ pageGuards: void; cacheExchangeRates: boolean 
   }, { auto: true }],
 });
 
-export async function installE2EPageGuards(page: Page, exchangeRateCacheDay?: string): Promise<{ close(): Promise<void> }> {
+export async function installE2EPageGuards(page: Page, exchangeRateCacheDay?: string, expectedFailedResource?: string): Promise<{ close(): Promise<void> }> {
   const diagnostics: BrowserDiagnostic[] = [];
   const fulfillFrankfurter = async (route: Route) => {
     await route.fulfill({
@@ -40,6 +41,11 @@ export async function installE2EPageGuards(page: Page, exchangeRateCacheDay?: st
   const recordConsoleMessage = (message: ConsoleMessage) => {
     const level = message.type();
     if (level !== "error" && level !== "warning") return;
+    if (expectedFailedResource && level === "error" &&
+      message.text() === "Failed to load resource: the server responded with a status of 502 (Bad Gateway)") {
+      const path = URL.canParse(message.location().url) ? new URL(message.location().url).pathname : "";
+      if (path === expectedFailedResource || path.startsWith(expectedFailedResource + "/")) return;
+    }
     diagnostics.push({ level, text: message.text() });
   };
   const recordPageError = (error: Error) => {
