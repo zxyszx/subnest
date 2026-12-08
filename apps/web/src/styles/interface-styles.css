@@ -313,7 +313,7 @@
 }
 
 :root[data-interface-style]:not([data-interface-style="classic"])
-  :is(.reference-nav-button, #mobile-primary-navigation a)[aria-current="page"] {
+  :is(.reference-nav-button, #mobile-primary-navigation a):is([aria-current="page"], [aria-pressed="true"]) {
   background: hsl(var(--primary) / 0.16);
   border-color: hsl(var(--primary) / 0.65);
   color: hsl(var(--foreground));
@@ -327,8 +327,23 @@
 
 :root[data-interface-style]:not([data-interface-style="classic"])
   .workspace-shell :is([data-testid="app-header"], .workspace-side-nav) {
-  background: var(--style-header);
+  background: var(--style-sheen, none) var(--style-header);
   border-color: var(--style-outline, hsl(var(--border)));
+}
+
+:root[data-interface-style] [data-testid="app-header"]
+  :is(.reference-nav-button:not([aria-current="page"], [aria-pressed="true"]), #mobile-primary-navigation) {
+  background-color: var(--style-control);
+  color: hsl(var(--foreground));
+}
+
+:root[data-interface-style] [data-testid="app-header"] :is(.reference-nav-button, #mobile-primary-navigation a):hover {
+  background-color: hsl(var(--primary) / 0.12);
+}
+
+:root[data-interface-style] [data-testid="app-header"] [data-add-subscription-trigger] {
+  border-radius: var(--style-control-radius, var(--style-radius));
+  box-shadow: var(--style-shadow);
 }
 
 :root[data-interface-style]:not([data-interface-style="classic"])
@@ -457,7 +472,7 @@
 }
 
 :root:is([data-interface-style="glass"], [data-interface-style="meow"], [data-interface-style="naive"], [data-interface-style="ink"])
-  .reference-nav-button:not([aria-current="page"]) {
+  :is([data-testid="app-header-desktop-nav"], .workspace-side-nav) .reference-nav-button:not([aria-current="page"], :hover) {
   background-color: transparent;
   box-shadow: none;
 }

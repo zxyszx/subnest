@@ -61,6 +61,9 @@ func TestSharingSeatRenewalCollectsExistingBillOnce(t *testing.T) {
 	if result.Code != http.StatusConflict || !strings.Contains(result.Body.String(), "SHARING_SEAT_BILL_CONFLICT") {
 		t.Fatalf("expected bill conflict, got %d: %s", result.Code, result.Body.String())
 	}
+	if !strings.Contains(result.Body.String(), `"details":[{"id":"`+bill.Id+`"`) {
+		t.Fatalf("expected the conflicting bill in the response: %s", result.Body.String())
+	}
 	result = serveTestRequest(t, f.app, http.MethodPut, path, strings.Replace(payload, `"renewal":true`, `"renewal":false`, 1), f.token)
 	if result.Code != http.StatusBadRequest {
 		t.Fatalf("expected ordinary edit to reject the payment change, got %d: %s", result.Code, result.Body.String())
@@ -90,6 +93,59 @@ func TestSharingSeatRenewalCollectsExistingBillOnce(t *testing.T) {
 	events, err := f.app.FindAllRecords("sharing_ledger_events", dbx.HashExp{"receivable": bill.Id})
 	if err != nil || len(events) != 1 || events[0].GetString("action") != "receive" || events[0].GetString("amount") != "50" {
 		t.Fatalf("expected one receipt for 50, got %v: %v", events, err)
+	}
+}
+
+func TestSharingRenewalUsesExistingBillAndKeepsCorrectionHistory(t *testing.T) {
+	f := newLedgerFixture(t)
+	path := "/api/app/sharing/seats/" + f.seat.Id
+	first := `{"memberName":"Member","monthlyPrice":"50","billingAmount":"50","receivedAmount":"15","currency":"CNY","billingMonths":1,"startDate":"2099-01-01","expiresAt":"2099-02-01","status":"active","paymentStatus":"pending"}`
+	for range 2 {
+		result := serveTestRequest(t, f.app, http.MethodPut, path, first, f.token)
+		if result.Code != http.StatusOK {
+			t.Fatalf("registration failed: %s", result.Body.String())
+		}
+	}
+	bills, err := f.app.FindAllRecords("sharing_receivables", dbx.HashExp{"user": f.user.Id})
+	if err != nil || len(bills) != 1 || bills[0].GetString("status") != "partial" || bills[0].GetString("paidAmount") != "15" {
+		t.Fatalf("expected one partially paid bill: %v", err)
+	}
+	bill := bills[0]
+	preview := serveTestRequest(t, f.app, http.MethodGet, path+"/renewal-bills?start=2099-01-01&end=2099-02-01", "", f.token)
+	if preview.Code != http.StatusOK || !strings.Contains(preview.Body.String(), `"remainingAmount":"35"`) || !strings.Contains(preview.Body.String(), sharingBillVersion(bill)) {
+		t.Fatalf("incorrect renewal preview: %s", preview.Body.String())
+	}
+	renewal := strings.Replace(first, `"receivedAmount":"15"`, fmt.Sprintf(`"renewal":true,"existingBillVersion":%q,"receivedAmount":"20","receiptRequestId":"renewal-receipt-0001"`, sharingBillVersion(bill)), 1)
+	for range 2 {
+		result := serveTestRequest(t, f.app, http.MethodPut, path, renewal, f.token)
+		if result.Code != http.StatusOK {
+			t.Fatalf("renewal failed: %s", result.Body.String())
+		}
+	}
+	invalid := ledgerCommand(t, f, bill, "correct_amount", "34", "too-low")
+	if err := applySharingLedgerCommand(f.app, f.user.Id, bill.Id, invalid); err == nil {
+		t.Fatal("correction below net receipts was accepted")
+	}
+	correction := ledgerCommand(t, f, bill, "correct_amount", "40", "correct")
+	for range 2 {
+		if err := applySharingLedgerCommand(f.app, f.user.Id, bill.Id, correction); err != nil {
+			t.Fatal(err)
+		}
+	}
+	ledgerPath := "/api/app/sharing/accounts/" + f.account.Id + "/ledger"
+	result := serveTestRequest(t, f.app, http.MethodGet, ledgerPath+"?billId="+bill.Id+"&member=Member&period=2099-01-01&status=partial", "", f.token)
+	body := result.Body.String()
+	for _, expected := range []string{`"total":1`, `"amount":"40"`, `"paidAmount":"35"`, `"remainingAmount":"5"`, `CNY 50 → CNY 40`} {
+		if result.Code != http.StatusOK || !strings.Contains(body, expected) {
+			t.Fatalf("expected %q in ledger: %s", expected, body)
+		}
+	}
+	if strings.Count(body, `"action":"receive"`) != 1 || strings.Count(body, `"action":"correct_amount"`) != 1 {
+		t.Fatalf("retry duplicated a ledger action: %s", body)
+	}
+	noMatch := serveTestRequest(t, f.app, http.MethodGet, ledgerPath+"?member=Other&status=paid", "", f.token)
+	if noMatch.Code != http.StatusOK || !strings.Contains(noMatch.Body.String(), `"bills":[]`) || !strings.Contains(noMatch.Body.String(), `"total":0`) {
+		t.Fatalf("unexpected filtered ledger: %s", noMatch.Body.String())
 	}
 }
 

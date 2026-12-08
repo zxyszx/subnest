@@ -15,23 +15,28 @@ import { toast } from "@/components/ui/sonner";
 import { getDisplayErrorMessage } from "@/lib/display-error";
 
 const actionKeys: Record<SharingLedgerCommand["action"] | "opening", MessageKey> = {
-  receive: "sharing.ledgerReceive", refund: "sharing.ledgerRefund", fee: "sharing.ledgerFee", void: "sharing.ledgerVoid", opening: "sharing.ledgerOpening",
+  receive: "sharing.ledgerReceive", refund: "sharing.ledgerRefund", fee: "sharing.ledgerFee", void: "sharing.ledgerVoid", opening: "sharing.ledgerOpening", correct_amount: "sharing.ledgerCorrectAmount",
 };
 const statusKeys: Record<SharingLedgerBill["status"], MessageKey> = {
   pending: "sharing.pending", partial: "sharing.ledgerPartial", paid: "sharing.paid", overdue: "sharing.ledgerOverdue", waived: "sharing.ledgerWaived", void: "sharing.ledgerVoided",
 };
 
-export function SharingLedgerDialog({ account, onClose }: { account: SharingAccount; onClose: () => void }) {
+export function SharingLedgerDialog({ account, onClose, initialBillId }: { account: SharingAccount; onClose: () => void; initialBillId?: string | undefined }) {
   const { t, formatCurrency } = useI18n();
   const queryClient = useQueryClient();
   const [page, setPage] = useState(1);
+  const [billId, setBillId] = useState(initialBillId);
+  const [member, setMember] = useState("");
+  const [period, setPeriod] = useState("");
+  const [status, setStatus] = useState("");
   const [selection, setSelection] = useState<SharingLedgerBill | null>(null);
   const [action, setAction] = useState<SharingLedgerCommand["action"]>("receive");
   const [amount, setAmount] = useState("");
   const [reason, setReason] = useState("");
   const [replacementId, setReplacementId] = useState("");
   const request = useRef<{ key: string; id: string } | null>(null);
-  const ledger = useQuery({ queryKey: ["sharing-ledger", account.id, page], queryFn: ({ signal }) => sharingService.ledger(account.id, page, signal) });
+  const filters = billId || member.trim() || period || status ? { ...(billId ? { billId } : {}), member: member.trim(), period, status } : undefined;
+  const ledger = useQuery({ queryKey: ["sharing-ledger", account.id, page, filters], queryFn: ({ signal }) => sharingService.ledger(account.id, page, signal, filters) });
   const command = useMutation({
     mutationFn: ({ billId, input }: { billId: string; input: SharingLedgerCommand }) => sharingService.ledgerCommand(billId, input),
     onSuccess: async () => {
@@ -68,12 +73,12 @@ export function SharingLedgerDialog({ account, onClose }: { account: SharingAcco
         <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-4 sm:p-5">
           <p className="text-sm font-semibold">{t("sharing.seatNumber")} #{selection.seatNumber ?? "-"} · {selection.periodStart} → {selection.periodEnd}</p>
           <p className="text-sm">{t("sharing.outstandingAmount")}：{formatCurrency(selection.remainingAmount, selection.currency)}</p>
-          <FormField id="ledger-action" label={t("sharing.ledgerAction")}>{(field) => <Select value={action} onValueChange={(value) => { setAction(value as SharingLedgerCommand["action"]); setAmount(""); }}><SelectTrigger id={field.id}><SelectValue /></SelectTrigger><SelectContent>{(["receive", "refund", "fee", "void"] as const).map((value) => <SelectItem key={value} value={value}>{t(actionKeys[value])}</SelectItem>)}</SelectContent></Select>}</FormField>
+          <FormField id="ledger-action" label={t("sharing.ledgerAction")}>{(field) => <Select value={action} onValueChange={(value) => { setAction(value as SharingLedgerCommand["action"]); setAmount(value === "correct_amount" ? selection.amount : ""); }}><SelectTrigger id={field.id}><SelectValue /></SelectTrigger><SelectContent>{(["receive", "refund", "fee", "correct_amount", "void"] as const).map((value) => <SelectItem key={value} value={value}>{t(actionKeys[value])}</SelectItem>)}</SelectContent></Select>}</FormField>
           {action === "void" ? <>
             <p className="rounded-lg border border-warning/40 bg-warning/10 p-3 text-sm">{t("sharing.ledgerVoidHelp")}</p>
             <FormField id="ledger-replacement" label={t("sharing.ledgerReplacement")} description={t("sharing.ledgerReplacementHelp")}>{(field) => <Input id={field.id} value={replacementId} onChange={(event) => setReplacementId(event.target.value)} maxLength={128} />}</FormField>
           </> : <FormField id="ledger-amount" label={`${t(actionKeys[action])} · ${selection.currency}`}>{(field) => <Input id={field.id} inputMode="decimal" value={amount} onChange={(event) => setAmount(event.target.value)} required />}</FormField>}
-          <FormField id="ledger-reason" label={t("sharing.ledgerReason")} description={t("sharing.ledgerReasonHelp")}>{(field) => <Textarea id={field.id} value={reason} onChange={(event) => setReason(event.target.value)} minLength={2} maxLength={1000} required />}</FormField>
+          <FormField id="ledger-reason" label={t("sharing.ledgerReason")} description={t("sharing.ledgerReasonHelp")}>{(field) => <Textarea id={field.id} value={reason} onChange={(event) => setReason(event.target.value)} minLength={2} maxLength={action === "correct_amount" ? 900 : 1000} required />}</FormField>
           <p className="text-xs leading-5 text-muted-foreground">{t("sharing.ledgerRefundHelp")}</p>
         </div>
         <DialogFooter className="grid shrink-0 grid-cols-2 border-t p-4 [&_button]:min-h-11 sm:flex">
@@ -82,6 +87,15 @@ export function SharingLedgerDialog({ account, onClose }: { account: SharingAcco
         </DialogFooter>
       </form> : <>
         <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-4 sm:p-5">
+          {billId ? <Button variant="outline" onClick={() => { setBillId(undefined); setPage(1); }}>{t("sharing.ledgerAllBills")}</Button> : null}
+          {!billId ? <div className="grid gap-2 sm:grid-cols-3">
+            <Input aria-label={t("sharing.memberName")} placeholder={t("sharing.memberName")} maxLength={100} value={member} onChange={(event) => { setMember(event.target.value); setPage(1); }} />
+            <Input type="date" aria-label={t("sharing.startDate")} value={period} onChange={(event) => { setPeriod(event.target.value); setPage(1); }} />
+            <Select value={status || "all"} onValueChange={(value) => { setStatus(value === "all" ? "" : value); setPage(1); }}>
+              <SelectTrigger aria-label={t("sharing.paymentStatus")}><SelectValue /></SelectTrigger>
+              <SelectContent><SelectItem value="all">{t("sharing.paymentStatus")}</SelectItem>{Object.entries(statusKeys).map(([value, label]) => <SelectItem key={value} value={value}>{t(label)}</SelectItem>)}</SelectContent>
+            </Select>
+          </div> : null}
           <p className="text-sm leading-6 text-muted-foreground">{t("sharing.ledgerHelp")}</p>
           {ledger.isPending ? <p role="status">{t("common.loading")}</p> : ledger.isError ? <div role="alert" className="space-y-3"><p>{t("sharing.ledgerLoadFailed")}</p><Button variant="outline" onClick={() => void ledger.refetch()}>{t("sharing.retryLinks")}</Button></div> : ledger.data.bills.length === 0 ? <p>{t("sharing.ledgerEmpty")}</p> : ledger.data.bills.map((bill) => <article key={bill.id} className="space-y-3 rounded-xl border p-3 sm:p-4">
             <div className="flex flex-wrap items-center justify-between gap-2 text-sm"><strong>{t("sharing.seatNumber")} #{bill.seatNumber ?? "-"} · {bill.periodStart} → {bill.periodEnd}</strong><span>{t(statusKeys[bill.status])}</span></div>

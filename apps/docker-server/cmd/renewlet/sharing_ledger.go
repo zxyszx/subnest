@@ -28,7 +28,7 @@ func ensureSharingLedgerCollection(app core.App, users *core.Collection) error {
 		closeNativeRecordRules(c)
 		fields := []core.Field{userRelation(users), sharingRelation("receivable", bills, true),
 			&core.TextField{Name: "requestId", Required: true, Max: 128},
-			&core.SelectField{Name: "action", Required: true, Values: []string{"receive", "refund", "fee", "void", "opening"}},
+			&core.SelectField{Name: "action", Required: true, Values: []string{"receive", "refund", "fee", "void", "opening", "correct_amount"}},
 			sharingMoneyField("amount", true), &core.TextField{Name: "reason", Required: true, Max: 1000},
 			&core.TextField{Name: "replacementId", Max: 128}, &core.TextField{Name: "commandHash", Required: true, Max: 64},
 		}
@@ -135,6 +135,38 @@ func handleSharingLedgerList(app core.App, e *core.RequestEvent) error {
 	if err != nil {
 		return e.InternalServerError("读取成员账单失败", err)
 	}
+	if billID := e.Request.URL.Query().Get("billId"); billID != "" {
+		filter += " && id = {:billId}"
+		params["billId"] = billID
+		condition = dbx.And(condition, dbx.HashExp{"id": billID})
+	}
+	query := e.Request.URL.Query()
+	if member := strings.TrimSpace(query.Get("member")); member != "" {
+		if len(member) > 320 {
+			return e.BadRequestError("成员筛选过长", nil)
+		}
+		filter += " && (memberName ~ {:member} || memberContact ~ {:member})"
+		params["member"] = member
+		condition = dbx.And(condition, dbx.Or(dbx.Like("memberName", member), dbx.Like("memberContact", member)))
+	}
+	if period := query.Get("period"); period != "" {
+		if !isValidDateOnly(period) {
+			return e.BadRequestError("账期筛选无效", nil)
+		}
+		filter += " && periodStart = {:period}"
+		params["period"] = period
+		condition = dbx.And(condition, dbx.HashExp{"periodStart": period})
+	}
+	if status := query.Get("status"); status != "" {
+		switch status {
+		case "pending", "partial", "paid", "overdue", "waived", "void":
+		default:
+			return e.BadRequestError("账单状态无效", nil)
+		}
+		filter += " && status = {:status}"
+		params["status"] = status
+		condition = dbx.And(condition, dbx.HashExp{"status": status})
+	}
 	total, err := app.CountRecords("sharing_receivables", condition)
 	if err != nil {
 		return e.InternalServerError("读取账单失败", err)
@@ -229,6 +261,10 @@ func normalizeSharingLedgerCommand(body *sharingLedgerCommand) error {
 		if units != 0 {
 			return errors.New("作废不能登记收款")
 		}
+	case "correct_amount":
+		if body.ReplacementID != "" {
+			return errors.New("替代账单仅用于作废")
+		}
 	default:
 		return errors.New("不支持的账务操作")
 	}
@@ -269,6 +305,7 @@ func applySharingLedgerCommand(app core.App, userID, billID string, body sharing
 			return err
 		}
 		units, _ := moneyUnits(body.Amount)
+		auditReason := body.Reason
 		switch body.Action {
 		case "receive":
 			if units > amount+fee-paid+refund || paid > maxMoneyUnits-units {
@@ -286,6 +323,16 @@ func applySharingLedgerCommand(app core.App, userID, billID string, body sharing
 				return errors.New("费用超出金额上限")
 			}
 			fee += units
+		case "correct_amount":
+			if units == amount || units > maxMoneyUnits-fee || units+fee < paid-refund {
+				return errors.New("更正后的应收总额必须涵盖净实收，且金额必须有变化")
+			}
+			auditReason = fmt.Sprintf("%s %s → %s %s · %s", bill.GetString("currency"), moneyUnitsToString(amount), bill.GetString("currency"), body.Amount, body.Reason)
+			if len([]rune(auditReason)) > 1000 {
+				return errors.New("更正原因过长")
+			}
+			amount = units
+			bill.Set("amount", body.Amount)
 		case "void":
 			if paid != 0 || refund != 0 || fee != 0 {
 				return errors.New("有资金或费用记录的账单不能直接作废")
@@ -317,7 +364,7 @@ func applySharingLedgerCommand(app core.App, userID, billID string, body sharing
 			return err
 		}
 		event := core.NewRecord(collection)
-		for key, value := range map[string]interface{}{"user": userID, "receivable": billID, "requestId": body.RequestID, "action": body.Action, "amount": body.Amount, "reason": body.Reason, "replacementId": body.ReplacementID, "commandHash": commandHash} {
+		for key, value := range map[string]interface{}{"user": userID, "receivable": billID, "requestId": body.RequestID, "action": body.Action, "amount": body.Amount, "reason": auditReason, "replacementId": body.ReplacementID, "commandHash": commandHash} {
 			event.Set(key, value)
 		}
 		return tx.Save(event)

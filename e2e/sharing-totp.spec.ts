@@ -95,6 +95,7 @@ test("family 2FA matches accounts, wraps long emails and shows general and seat 
     await expect(dialog.getByRole("textbox", { name: "公共验证链接", exact: true })).not.toBeFocused();
     await expect(dialog.locator("[data-seat-links-table]").getByRole("button", { name: "更多链接操作", exact: true })).toHaveCount(1);
     const desktopSeatList = dialog.locator("[data-seat-links-table]");
+    await expect.poll(() => desktopSeatList.evaluate((element) => element.scrollWidth - element.clientWidth)).toBeLessThanOrEqual(1);
     await expect(desktopSeatList.getByText(/车位 1/)).toBeVisible();
     await expect(desktopSeatList.getByText(/车位 2/)).toBeVisible();
     await expect(desktopSeatList.getByText("2099-01-01", { exact: true })).toHaveCount(2);
@@ -135,6 +136,8 @@ test("family 2FA matches accounts, wraps long emails and shows general and seat 
     await page.evaluate(() => document.documentElement.classList.add("dark"));
     await dialog.screenshot({ path: testInfo.outputPath("totp-links-dark.png") });
   } finally {
+    await page.goto("/subscriptions");
+    await expect(page.getByPlaceholder(SUBSCRIPTION_SEARCH_PLACEHOLDER)).toBeVisible();
     await deleteProductSubscriptionsByName(page, [name]);
     if (otpId) await productApiFetch(page, `/api/app/online-totp/accounts/${otpId}`, { method: "DELETE" });
   }

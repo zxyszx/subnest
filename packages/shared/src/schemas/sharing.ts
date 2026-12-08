@@ -173,6 +173,9 @@ export const sharingSeatUpdateSchema = z.object({
   status: z.enum(SHARING_SEAT_STATUSES),
   paymentStatus: z.enum(SHARING_PAYMENT_STATUSES),
   renewal: z.boolean().optional(),
+  receivedAmount: moneyStringSchema.optional(),
+  existingBillVersion: z.string().length(64).optional(),
+  receiptRequestId: z.string().min(16).max(128).optional(),
   notes: z.string().max(5000),
 }).strict();
 
@@ -193,9 +196,17 @@ export type SharingSeatMove = z.infer<typeof sharingSeatMoveSchema>;
 export const sharingLedgerEventSchema = z.object({
   restored: z.boolean().optional(),
   id: z.string(), receivableId: z.string(), requestId: z.string(),
-  action: z.enum(["receive", "refund", "fee", "void", "opening"]),
+  action: z.enum(["receive", "refund", "fee", "void", "opening", "correct_amount"]),
   amount: moneyStringSchema, reason: z.string(), replacementId: z.string(), createdAt: z.string(),
 }).strict();
+export const sharingRenewalBillSchema = sharingReceivableSchema.extend({
+  remainingAmount: moneyStringSchema,
+  version: z.string().length(64),
+}).strict();
+export const sharingRenewalBillsResponseSchema = apiSuccessResponseSchema(z.object({
+  bills: z.array(sharingRenewalBillSchema),
+}).strict());
+export type SharingRenewalBill = z.infer<typeof sharingRenewalBillSchema>;
 export const sharingLedgerBillSchema = sharingReceivableSchema.extend({
   seatId: z.string(), seatNumber: z.number().int().nullable(),
   accountName: z.string().optional(), accountId: z.string().optional(), membershipId: z.string().optional(),
@@ -208,7 +219,7 @@ export const sharingLedgerResponseSchema = apiSuccessResponseSchema(z.object({
 }).strict());
 export const sharingLedgerCommandSchema = z.object({
   requestId: z.string().min(16).max(128), expectedVersion: z.string().length(64),
-  action: z.enum(["receive", "refund", "fee", "void"]), amount: moneyStringSchema,
+  action: z.enum(["receive", "refund", "fee", "void", "correct_amount"]), amount: moneyStringSchema,
   reason: z.string().trim().min(2).max(1000), replacementId: z.string().max(128).default(""),
 }).strict();
 export type SharingLedgerBill = z.infer<typeof sharingLedgerBillSchema>;

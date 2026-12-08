@@ -167,7 +167,7 @@ test("mobile subscription and sharing everyday operation audit", async ({ page }
     const seatRenewal = page.getByRole("dialog").filter({ has: page.getByRole("heading", { name: /续费.*#1/ }) });
     await expect(seatRenewal).toBeVisible();
     observations.memberRenewalInputCount = await seatRenewal.locator("input, textarea, [role=combobox]").count();
-    observations.memberRenewalDefaultPayment = await seatRenewal.locator("#sharing-seat-payment").innerText();
+    observations.memberRenewalDefaultPayment = await seatRenewal.locator("#sharing-seat-received").inputValue();
     await expectNoHorizontalOverflow(page, "member renewal form");
     await shot("08-sharing-member-renewal");
     // Diagnose the reported 15 CNY / paid round-trip against the real local backend.
@@ -177,15 +177,14 @@ test("mobile subscription and sharing everyday operation audit", async ({ page }
     await expect(seatRenewal.locator("#sharing-seat-price")).toHaveValue("15");
     await seatRenewal.getByRole("button", { name: "月付", exact: true }).click();
     await expect(seatRenewal.locator("#sharing-seat-price")).toHaveValue("15");
-    await seatRenewal.locator("#sharing-seat-payment").click();
-    await page.getByRole("option", { name: "已收", exact: true }).click();
+    await seatRenewal.getByLabel("实际到账金额").fill("15");
     const savedResponse = page.waitForResponse((response) => response.url().includes(`/sharing/seats/${seat.id}`) && response.request().method() === "PUT");
     await seatRenewal.getByRole("button", { name: "确认续费", exact: true }).click();
     const saved = await savedResponse;
     expect(saved.ok()).toBe(true);
     const submitted = saved.request().postDataJSON();
     expect(submitted.billingAmount).toBe("15");
-    expect(submitted.paymentStatus).toBe("paid");
+    expect(submitted.receivedAmount).toBe("15");
     const persisted = await productApiFetch(page, `/api/app/sharing/accounts/${account.id}`);
     const persistedSeat = (persisted.json as { data: { seats: { id: string; currentReceivable: { amount: string; status: string } }[] } }).data.seats.find((row) => row.id === seat.id)!;
     expect(persistedSeat.currentReceivable.amount).toBe("15");
@@ -200,7 +199,8 @@ test("mobile subscription and sharing everyday operation audit", async ({ page }
     await editSeat.locator("form").getByRole("button", { name: "取消", exact: true }).click();
     await seats.getByRole("button", { name: /续费/ }).first().click();
     // A new renewal intentionally starts a new pending period; capture it separately.
-    await expect(seatRenewal.locator("#sharing-seat-payment")).toHaveText("待收");
+    await expect(seatRenewal.getByLabel("实际到账金额")).toHaveValue("");
+    await expect(seatRenewal.getByText("待收", { exact: true })).toBeVisible();
     await seatRenewal.locator("form").getByRole("button", { name: "取消", exact: true }).click();
     await page.setViewportSize({ width: 320, height: 740 });
     await page.emulateMedia({ reducedMotion: "reduce" });

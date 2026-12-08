@@ -54,6 +54,7 @@ export function useUpdateSharingSeat(accountId: string) {
     onSuccess: (detail) => {
       queryClient.setQueryData(sharingQueryKeys.detail(accountId), detail);
       void queryClient.invalidateQueries({ queryKey: sharingQueryKeys.accounts });
+      void queryClient.invalidateQueries({ queryKey: ["sharing-ledger"] });
     },
   });
 }

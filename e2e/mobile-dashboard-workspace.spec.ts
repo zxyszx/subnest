@@ -25,7 +25,10 @@ for (const mode of ["light", "dark"] as const) {
     const workspace = page.locator(".workspace-shell");
     const panel = page.locator(".dashboard-renewal-panel").first();
     const panelHeading = panel.locator(".dashboard-renewal-heading");
+    const header = page.getByTestId("app-header");
     const appearances = new Set<string>();
+    const headerAppearances = new Set<string>();
+    const controlRadii: Readonly<Record<string, string>> = { flat: "6px", glass: "10px", meow: "12px", naive: "14px", ink: "10px" };
     await menuTrigger.click();
     await expect(page.locator(".interface-style-menu").getByRole("menuitemradio")).toHaveCount(8);
 
@@ -36,7 +39,7 @@ for (const mode of ["light", "dark"] as const) {
       ["液态玻璃", "glass", /radial-gradient.*radial-gradient/, "12px"],
       ["Meow", "meow", "none", "24px"], ["天真", "naive", /radial-gradient/, "28px"],
       ["素墨", "ink", "none", "14px"],
-    ]) {
+    ] as const) {
       const option = page.getByRole("menuitemradio", { name: label, exact: true });
       await option.click();
       await expect(option).toHaveAttribute("aria-checked", "true");
@@ -47,6 +50,14 @@ for (const mode of ["light", "dark"] as const) {
         await expect(workspace).toHaveCSS("background-image", mode === "dark" ? /rgb\(28, 22, 54\)/ : /rgb\(229, 222, 251\)/);
       }
       await expect(panel).toHaveCSS("border-radius", radius);
+      const controlRadius = controlRadii[style] ?? radius;
+      await expect(menuTrigger).toHaveCSS("border-radius", controlRadius);
+      const addSubscription = header.locator("[data-add-subscription-trigger]");
+      await expect(addSubscription).toHaveCSS("border-radius", controlRadius);
+      headerAppearances.add(await menuTrigger.evaluate((element) => {
+        const style = getComputedStyle(element);
+        return JSON.stringify([style.borderRadius, style.backgroundColor, style.borderColor, style.boxShadow]);
+      }));
       const selectedColor = await option.evaluate((element) => {
         const sample = document.createElement("span");
         sample.style.color = "hsl(var(--primary))";
@@ -66,6 +77,7 @@ for (const mode of ["light", "dark"] as const) {
       await page.screenshot({ path: testInfo.outputPath(`style-${style}.png`), animations: "disabled" });
     }
     expect(appearances.size).toBe(8);
+    expect(headerAppearances.size).toBe(8);
 
     await page.getByRole("menuitemradio", { name: "液态玻璃", exact: true }).click();
     await page.setViewportSize({ width: 390, height: 844 });

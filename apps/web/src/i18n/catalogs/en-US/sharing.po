@@ -1545,3 +1545,35 @@ msgstr "The seats have changed. Refresh and review both members before choosing 
 #. js-lingui-explicit-id
 msgid "sharing.moveRefresh"
 msgstr "Refresh and choose again"
+
+#. js-lingui-explicit-id
+msgid "sharing.ledgerAllBills"
+msgstr "View all bills"
+
+#. js-lingui-explicit-id
+msgid "sharing.ledgerCorrectAmount"
+msgstr "Correct billed amount"
+
+#. js-lingui-explicit-id
+msgid "sharing.renewalExistingBill"
+msgstr "A bill already exists for this period"
+
+#. js-lingui-explicit-id
+msgid "sharing.renewalDuplicateBills"
+msgstr "Review the multiple bills for this period"
+
+#. js-lingui-explicit-id
+msgid "sharing.renewalUseExisting"
+msgstr "Renew using existing bill"
+
+#. js-lingui-explicit-id
+msgid "sharing.renewalReceiveAndExtend"
+msgstr "Record payment and renew"
+
+#. js-lingui-explicit-id
+msgid "sharing.receivedAmount"
+msgstr "Amount received"
+
+#. js-lingui-explicit-id
+msgid "sharing.receivedAmountInvalid"
+msgstr "Enter a valid amount within the outstanding balance"

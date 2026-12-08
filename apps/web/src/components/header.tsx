@@ -224,7 +224,7 @@ export function Header({ onAddSubscription, availableTags, platformSuggestions, 
           {isAuthenticated ? (
             <>
               <button type="button" className={`${getHeaderDesktopNavLinkClass(sidebar)} hidden w-9 justify-center px-2 md:inline-flex`}
-                aria-label={layoutLabel} title={layoutLabel}
+                aria-label={layoutLabel} title={layoutLabel} aria-pressed={sidebar}
                 onClick={() => {
                   setSidebar(!sidebar);
                   try { localStorage.setItem("subnest_sidebar", sidebar ? "0" : "1"); } catch { /* Keep the current layout. */ }
