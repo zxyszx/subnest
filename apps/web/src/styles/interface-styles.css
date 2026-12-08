@@ -74,7 +74,7 @@
   --border: 270 39% 83%;
   --style-outline: hsl(272 62% 70% / 0.65);
   --style-shadow: 0 7px 24px hsl(271 60% 42% / 0.16);
-  --style-wallpaper: linear-gradient(125deg, #f6eef9, #eeedf9 54%, #fbf0f6);
+  --style-wallpaper: repeating-conic-gradient(#e5defb 0% 25%, #fff 0% 50%) 0 0 / 72px 72px;
   --style-sheen: linear-gradient(160deg, hsl(var(--secondary) / 0.55), transparent 55%);
 }
 
@@ -86,7 +86,7 @@
   --card: 263 28% 16%;
   --secondary: 267 30% 23%;
   --border: 269 31% 36%;
-  --style-wallpaper: linear-gradient(125deg, #291c39, #1b1632 54%, #352038);
+  --style-wallpaper: repeating-conic-gradient(#1c1636 0% 25%, #120e22 0% 50%) 0 0 / 72px 72px;
 }
 
 :root[data-interface-style="premium"] {
@@ -281,11 +281,6 @@
   background-color: hsl(var(--popover));
 }
 
-:root[data-interface-style]:not([data-interface-style="classic"]) .h5-mobile-sheet-content {
-  border-start-start-radius: var(--style-radius);
-  border-start-end-radius: var(--style-radius);
-}
-
 :root[data-interface-style]:not([data-interface-style="classic"]) [role="tablist"] {
   background-color: var(--style-panel-heading);
 }
@@ -328,14 +323,6 @@
   :is(body, .workspace-shell, .theme-gradient) {
   background: var(--style-wallpaper);
   background-attachment: fixed;
-}
-
-:root[data-interface-style="anime"] :is(body, .workspace-shell, .theme-gradient) {
-  background: repeating-conic-gradient(#e5defb 0% 25%, #fff 0% 50%) 0 0 / 72px 72px fixed;
-}
-
-:root[data-interface-style="anime"].dark :is(body, .workspace-shell, .theme-gradient) {
-  background-image: repeating-conic-gradient(#1c1636 0% 25%, #120e22 0% 50%);
 }
 
 :root[data-interface-style]:not([data-interface-style="classic"])

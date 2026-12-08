@@ -599,7 +599,10 @@ function SharingSeatDialog({ account, seat, mode, open, onOpenChange }: { accoun
     setValidationErrors({});
     try {
       const monthlyPrice = draft.billingAmount ? divideMoney(draft.billingAmount, draft.billingMonths) : "";
-      await updateSeat.mutateAsync({ seatId: seat.id, input: { ...draft, monthlyPrice } });
+      await updateSeat.mutateAsync({
+        seatId: seat.id,
+        input: { ...draft, monthlyPrice, ...(mode === "renew" ? { renewal: true } : {}) },
+      });
       toast.success(t("sharing.seatSaved"));
       onOpenChange(false);
     } catch (error) {

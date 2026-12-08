@@ -6,55 +6,76 @@ import {
 import { mkdir } from "node:fs/promises";
 import { expectNoHorizontalOverflow } from "./support/layout";
 
-test("interface styles change dashboard surfaces and persist after reload", async ({ page }, testInfo) => {
-  await page.setViewportSize({ width: 2560, height: 1402 });
-  await page.goto("/");
-  await page.evaluate(() => localStorage.setItem("subnest_interface_style", "classic"));
-  await page.reload();
-  await expect(page.getByRole("heading", { name: "经营总览" })).toBeVisible();
-  const root = page.locator("html");
-  await expect(root).toHaveAttribute("data-interface-style", "pixel");
-  if (await root.evaluate((element) => element.classList.contains("dark"))) {
-    await page.getByRole("button", { name: "切换主题", exact: true }).click();
-  }
-  await expect(page.locator("html")).not.toHaveClass(/\bdark\b/);
-  const menuTrigger = page.getByTestId("account-menu-trigger");
-  const panel = page.locator(".dashboard-renewal-panel").first();
-  const panelHeading = panel.locator(".dashboard-renewal-heading");
-  const appearances = new Set<string>();
-  await menuTrigger.click();
-  await expect(page.locator(".interface-style-menu").getByRole("menuitemradio")).toHaveCount(8);
+for (const mode of ["light", "dark"] as const) {
+  test(`interface styles render in ${mode} mode and persist after reload`, async ({ page }, testInfo) => {
+    const mobile = testInfo.project.name === "mobile";
+    await page.setViewportSize(mobile ? { width: 390, height: 844 } : { width: 2560, height: 1402 });
+    await page.goto("/");
+    await page.evaluate(() => localStorage.setItem("subnest_interface_style", "classic"));
+    await page.reload();
+    await expect(page.getByRole("heading", { name: "经营总览" })).toBeVisible();
+    const root = page.locator("html");
+    await expect(root).toHaveAttribute("data-interface-style", "pixel");
+    const menuTrigger = page.getByTestId("account-menu-trigger");
+    if (await root.evaluate((element) => element.classList.contains("dark")) !== (mode === "dark")) {
+      await menuTrigger.click();
+      await page.getByRole("menuitem", { name: "切换主题", exact: true }).click();
+      await expect(menuTrigger).toHaveAttribute("aria-expanded", "false");
+    }
+    const workspace = page.locator(".workspace-shell");
+    const panel = page.locator(".dashboard-renewal-panel").first();
+    const panelHeading = panel.locator(".dashboard-renewal-heading");
+    const appearances = new Set<string>();
+    await menuTrigger.click();
+    await expect(page.locator(".interface-style-menu").getByRole("menuitemradio")).toHaveCount(8);
 
-  for (const [label, style] of [
-    ["妙妙屋像素", "pixel"], ["扁平", "flat"], ["幻想", "anime"],
-    ["高级黑金", "premium"], ["液态玻璃", "glass"], ["Meow", "meow"],
-    ["天真", "naive"], ["素墨", "ink"],
-  ]) {
-    const option = page.getByRole("menuitemradio", { name: label, exact: true });
-    await option.click();
-    await expect(option).toHaveAttribute("aria-checked", "true");
-    await expect(page.locator("html")).toHaveAttribute("data-interface-style", style);
-    // The panel header and shape must change independently of the page wallpaper.
-    const heading = await panelHeading.evaluate((element) => {
-      const style = getComputedStyle(element);
-      return [style.backgroundColor, style.backgroundImage, style.borderBottomWidth];
-    });
-    const radius = await panel.evaluate((element) => getComputedStyle(element).borderRadius);
-    appearances.add(JSON.stringify([heading, radius]));
-    if (testInfo.project.name === "desktop") {
+    for (const [label, style, wallpaper, radius] of [
+      ["妙妙屋像素", "pixel", "none", "0px"], ["扁平", "flat", "none", "10px"],
+      ["幻想", "anime", /repeating-conic-gradient/, "14px"],
+      ["高级黑金", "premium", /radial-gradient/, "2px"],
+      ["液态玻璃", "glass", /radial-gradient.*radial-gradient/, "12px"],
+      ["Meow", "meow", "none", "24px"], ["天真", "naive", /radial-gradient/, "28px"],
+      ["素墨", "ink", "none", "14px"],
+    ]) {
+      const option = page.getByRole("menuitemradio", { name: label, exact: true });
+      await option.click();
+      await expect(option).toHaveAttribute("aria-checked", "true");
+      await expect(page.locator("html")).toHaveAttribute("data-interface-style", style);
+      await expect(workspace).toHaveCSS("background-image", wallpaper);
+      if (style === "anime") {
+        await expect(workspace).toHaveCSS("background-size", "72px 72px");
+        await expect(workspace).toHaveCSS("background-image", mode === "dark" ? /rgb\(28, 22, 54\)/ : /rgb\(229, 222, 251\)/);
+      }
+      await expect(panel).toHaveCSS("border-radius", radius);
+      const selectedColor = await option.evaluate((element) => {
+        const sample = document.createElement("span");
+        sample.style.color = "hsl(var(--primary))";
+        element.append(sample);
+        const color = getComputedStyle(sample).color;
+        sample.remove();
+        return color;
+      });
+      await expect(option).toHaveCSS("background-color", selectedColor);
+      await expectNoHorizontalOverflow(page, `${mode} ${style} dashboard`);
+      // The panel header and shape must change independently of the page wallpaper.
+      const heading = await panelHeading.evaluate((element) => {
+        const style = getComputedStyle(element);
+        return [style.backgroundColor, style.backgroundImage, style.borderBottomWidth];
+      });
+      appearances.add(JSON.stringify([heading, radius]));
       await page.screenshot({ path: testInfo.outputPath(`style-${style}.png`), animations: "disabled" });
     }
-  }
-  expect(appearances.size).toBe(8);
+    expect(appearances.size).toBe(8);
 
-  await page.getByRole("menuitemradio", { name: "液态玻璃", exact: true }).click();
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.reload();
-  await expect(page.locator("html")).toHaveAttribute("data-interface-style", "glass");
-  await expect(panel).toBeVisible();
-  await expectNoHorizontalOverflow(page, "mobile dashboard with glass interface");
-  await page.screenshot({ path: testInfo.outputPath("style-glass-mobile.png") });
-});
+    await page.getByRole("menuitemradio", { name: "液态玻璃", exact: true }).click();
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.reload();
+    await expect(page.locator("html")).toHaveAttribute("data-interface-style", "glass");
+    await expect(panel).toBeVisible();
+    await expectNoHorizontalOverflow(page, "mobile dashboard with glass interface");
+    await page.screenshot({ path: testInfo.outputPath("style-glass-mobile.png") });
+  });
+}
 
 test("the account menu keeps its version and logout actions reachable in a short window", async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== "desktop", "Desktop popover geometry");

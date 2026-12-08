@@ -42,6 +42,57 @@ func ledgerCommand(t *testing.T, f ledgerFixture, bill *core.Record, action, amo
 	}
 	return sharingLedgerCommand{RequestID: fmt.Sprintf("ledger-request-%s", id), ExpectedVersion: sharingBillVersion(saved), Action: action, Amount: amount, Reason: "人工核对凭据"}
 }
+
+func TestSharingSeatRenewalCollectsExistingBillOnce(t *testing.T) {
+	f := newLedgerFixture(t)
+	if err := ensureSharingSeatMembership(f.app, f.seat); err != nil {
+		t.Fatal(err)
+	}
+	bill := saveInboxTestRecord(t, f.app, "sharing_receivables", map[string]interface{}{
+		"user": f.user.Id, "sharingAccount": f.account.Id, "seat": f.seat.Id,
+		"membershipId": f.seat.GetString("membershipId"), "memberName": "Member",
+		"periodStart": "2099-02-01", "periodEnd": "2099-03-01", "dueDate": "2099-02-01",
+		"amount": "50", "paidAmount": "0", "feeAmount": "0", "refundAmount": "0",
+		"currency": "CNY", "status": "pending",
+	})
+	path := "/api/app/sharing/seats/" + f.seat.Id
+	payload := `{"memberName":"Member","monthlyPrice":"50","billingAmount":"50","currency":"CNY","billingMonths":1,"startDate":"2099-02-01","expiresAt":"2099-03-01","status":"active","paymentStatus":"paid","renewal":true}`
+	result := serveTestRequest(t, f.app, http.MethodPut, path, strings.ReplaceAll(payload, `"50"`, `"60"`), f.token)
+	if result.Code != http.StatusConflict || !strings.Contains(result.Body.String(), "SHARING_SEAT_BILL_CONFLICT") {
+		t.Fatalf("expected bill conflict, got %d: %s", result.Code, result.Body.String())
+	}
+	result = serveTestRequest(t, f.app, http.MethodPut, path, strings.Replace(payload, `"renewal":true`, `"renewal":false`, 1), f.token)
+	if result.Code != http.StatusBadRequest {
+		t.Fatalf("expected ordinary edit to reject the payment change, got %d: %s", result.Code, result.Body.String())
+	}
+	seat, err := f.app.FindRecordById("sharing_seats", f.seat.Id)
+	if err != nil || seat.GetString("expiresAt") != "2099-02-01" {
+		t.Fatalf("conflicting update changed the seat: %v", err)
+	}
+	for range 2 {
+		result := serveTestRequest(t, f.app, http.MethodPut, path, payload, f.token)
+		if result.Code != http.StatusOK {
+			t.Fatalf("renewal failed with %d: %s", result.Code, result.Body.String())
+		}
+	}
+	saved, err := f.app.FindRecordById("sharing_receivables", bill.Id)
+	if err != nil || saved.GetString("status") != "paid" || saved.GetString("paidAmount") != "50" {
+		t.Fatalf("original bill was not paid: %v", err)
+	}
+	seat, err = f.app.FindRecordById("sharing_seats", f.seat.Id)
+	if err != nil || seat.GetString("expiresAt") != "2099-03-01" {
+		t.Fatalf("seat was not renewed: %v", err)
+	}
+	billCount, err := f.app.CountRecords("sharing_receivables", dbx.HashExp{"user": f.user.Id})
+	if err != nil || billCount != 1 {
+		t.Fatalf("expected one bill, got %d: %v", billCount, err)
+	}
+	events, err := f.app.FindAllRecords("sharing_ledger_events", dbx.HashExp{"receivable": bill.Id})
+	if err != nil || len(events) != 1 || events[0].GetString("action") != "receive" || events[0].GetString("amount") != "50" {
+		t.Fatalf("expected one receipt for 50, got %v: %v", events, err)
+	}
+}
+
 func TestSharingLedgerMoneyEventsAreAtomicIdempotentAndVersioned(t *testing.T) {
 	f := newLedgerFixture(t)
 	bill := f.bill(t, "100", "0", "CNY", "pending")

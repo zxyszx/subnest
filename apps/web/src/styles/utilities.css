@@ -372,7 +372,7 @@
       margin-right: auto;
       margin-left: auto;
       overflow: hidden;
-      border-radius: var(--radius) var(--radius) 0 0 !important;
+      border-radius: var(--style-radius, var(--radius)) var(--style-radius, var(--radius)) 0 0 !important;
       border-right-width: 1px;
       border-bottom-width: 0;
       border-left-width: 1px;
@@ -532,14 +532,14 @@
     }
 
     /* 选中/高亮统一压回 foreground，避免 Command/Radix 默认色在移动端看成禁用态。 */
-    .h5-mobile-option-item[data-state="checked"],
+    .h5-mobile-option-item[data-state="checked"]:not(.account-menu [role="menuitemradio"]),
     .h5-mobile-option-item[data-selected="true"] {
       background: hsl(var(--primary) / 0.15) !important;
       color: hsl(var(--foreground)) !important;
     }
 
-    .h5-mobile-option-item[data-highlighted],
-    .h5-mobile-option-item:focus {
+    .h5-mobile-option-item[data-highlighted]:not(.account-menu [aria-checked="true"]),
+    .h5-mobile-option-item:focus:not(.account-menu [aria-checked="true"]) {
       background: hsl(var(--primary) / 0.1) !important;
       color: hsl(var(--foreground)) !important;
     }

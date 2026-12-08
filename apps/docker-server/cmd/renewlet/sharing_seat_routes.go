@@ -68,6 +68,7 @@ type sharingSeatUpdateRequest struct {
 	ExpiresAt     string `json:"expiresAt"`
 	Status        string `json:"status"`
 	PaymentStatus string `json:"paymentStatus"`
+	Renewal       bool   `json:"renewal"`
 	Notes         string `json:"notes"`
 }
 
@@ -108,6 +109,9 @@ func handleSharingSeatUpdate(app core.App, e *core.RequestEvent) error {
 		return e.NotFoundError("SHARING_ACCOUNT_NOT_FOUND", err)
 	}
 	if err := saveSharingSeatAndReceivable(app, e.Auth.Id, seat, body); err != nil {
+		if body.Renewal && errors.Is(err, errSharingSeatBillConflict) {
+			return apiErrorJSON(e, http.StatusConflict, "SHARING_SEAT_BILL_CONFLICT", err.Error(), nil)
+		}
 		return e.BadRequestError(validationErrorMessage(locale, "common.invalidRequestBody", err), err)
 	}
 	if err := ensureMemberInboxLink(app, e.Auth.Id, seat.Id); err != nil {
@@ -380,6 +384,8 @@ func saveSharingSeatAndReceivable(app core.App, userID string, original *core.Re
 	})
 }
 
+var errSharingSeatBillConflict = errors.New("已有账单的金额、币种和收款请在历史账单管理中处理；更正账单需保留作废原因")
+
 func upsertSharingReceivable(app core.App, userID string, seat *core.Record, body sharingSeatUpdateRequest) error {
 	filter := "user = {:user} && membershipId = {:membership} && periodStart = {:start} && periodEnd = {:end} && status != 'void'"
 	if seat.GetString("membershipId") == "" {
@@ -389,7 +395,7 @@ func upsertSharingReceivable(app core.App, userID string, seat *core.Record, bod
 		"sharing_receivables",
 		filter,
 		"-created",
-		1,
+		2,
 		0,
 		dbx.Params{"user": userID, "seat": seat.Id, "membership": seat.GetString("membershipId"), "start": body.StartDate, "end": body.ExpiresAt},
 	)
@@ -420,16 +426,30 @@ func upsertSharingReceivable(app core.App, userID string, seat *core.Record, bod
 	// A metadata save echoes the binary payment selector. Preserve the original
 	// ledger (including partial/overdue/waived states) when its terms did not change.
 	if len(rows) > 0 {
+		if body.Renewal && len(rows) > 1 {
+			return errSharingSeatBillConflict
+		}
 		storedAmount, parseErr := moneyUnits(moneyForRecord(receivable.GetString("amount")))
 		requestedAmount, requestedErr := moneyUnits(amount)
-		wasPaid := sharingReceivableAPIFromRecord(receivable).Status == "paid"
-		if parseErr == nil && requestedErr == nil && storedAmount == requestedAmount && receivable.GetString("currency") == body.Currency && wasPaid == (body.PaymentStatus == "paid") {
-			return nil
+		status := sharingReceivableAPIFromRecord(receivable).Status
+		if parseErr == nil && requestedErr == nil && storedAmount == requestedAmount && receivable.GetString("currency") == body.Currency {
+			if (status == "paid") == (body.PaymentStatus == "paid") {
+				return nil
+			}
+			if body.Renewal && body.PaymentStatus == "paid" && (status == "pending" || status == "overdue" || status == "partial") {
+				_, paid, fee, refund, balanceErr := sharingBillBalances(receivable)
+				if balanceErr == nil && fee == 0 && refund == 0 && paid < storedAmount {
+					return applySharingLedgerCommand(app, userID, receivable.Id, sharingLedgerCommand{
+						RequestID:       security.RandomStringWithAlphabet(24, "abcdefghijklmnopqrstuvwxyz0123456789"),
+						ExpectedVersion: sharingBillVersion(receivable),
+						Action:          "receive",
+						Amount:          moneyUnitsToString(storedAmount - paid),
+						Reason:          "续费确认已收",
+					})
+				}
+			}
 		}
-	}
-
-	if len(rows) > 0 {
-		return errors.New("已有账单的金额、币种和收款请在历史账单管理中处理；更正账单需保留作废原因")
+		return errSharingSeatBillConflict
 	}
 
 	setSharingBillMemberSnapshot(receivable, seat)
