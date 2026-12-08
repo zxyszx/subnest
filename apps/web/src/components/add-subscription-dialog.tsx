@@ -30,7 +30,7 @@ export function AddSubscriptionDialog({ onAdd, availableTags, platformSuggestion
   const { t } = useI18n();
 
   const defaultTrigger = (
-    <Button className="h-12 w-12 shrink-0 gap-2 bg-primary px-0 text-primary-foreground hover:bg-primary-glow sm:h-10 sm:w-10 sm:px-0 xl:w-auto xl:px-4">
+    <Button data-add-subscription-trigger className="h-12 w-12 shrink-0 gap-2 bg-primary px-0 text-primary-foreground hover:bg-primary-glow sm:h-10 sm:w-10 sm:px-0 xl:w-auto xl:px-4">
       <Plus className="h-4 w-4" />
       <span className="hidden xl:inline">{t("subscription.add")}</span>
       <span className="sr-only xl:hidden">{t("subscription.add")}</span>

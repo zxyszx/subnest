@@ -53,7 +53,7 @@ it("paginates all historical bills and prevents money commands on voided bills",
   const user = renderLedger();
   expect(await screen.findByRole("button", { name: "sharing.ledgerAction" })).toBeDisabled();
   await user.click(screen.getByRole("button", { name: "sharing.ledgerNext" }));
-  await waitFor(() => expect(mocks.ledger).toHaveBeenCalledWith("account-one", 2, expect.any(AbortSignal)));
+  await waitFor(() => expect(mocks.ledger).toHaveBeenCalledWith("account-one", 2, expect.any(AbortSignal), undefined));
 });
 it("identifies a moved member's original billing account without relabelling the bill", async () => {
   mocks.ledger.mockResolvedValueOnce({ bills: [{ ...bill, accountId: "original-account", accountName: "Original family", memberName: "Original member", memberContact: "original-contact" }], page: 1, total: 1 });

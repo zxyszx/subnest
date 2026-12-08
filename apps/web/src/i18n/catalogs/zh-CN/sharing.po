@@ -1545,3 +1545,35 @@ msgstr "双方车位资料已变化，请刷新并重新核对成员后再选择
 #. js-lingui-explicit-id
 msgid "sharing.moveRefresh"
 msgstr "刷新并重新选择"
+
+#. js-lingui-explicit-id
+msgid "sharing.ledgerAllBills"
+msgstr "查看全部账单"
+
+#. js-lingui-explicit-id
+msgid "sharing.ledgerCorrectAmount"
+msgstr "更正应收金额"
+
+#. js-lingui-explicit-id
+msgid "sharing.renewalExistingBill"
+msgstr "该账期已有账单"
+
+#. js-lingui-explicit-id
+msgid "sharing.renewalDuplicateBills"
+msgstr "该账期有多笔账单，请先核对"
+
+#. js-lingui-explicit-id
+msgid "sharing.renewalUseExisting"
+msgstr "沿用账单续期"
+
+#. js-lingui-explicit-id
+msgid "sharing.renewalReceiveAndExtend"
+msgstr "登记收款并续期"
+
+#. js-lingui-explicit-id
+msgid "sharing.receivedAmount"
+msgstr "实际到账金额"
+
+#. js-lingui-explicit-id
+msgid "sharing.receivedAmountInvalid"
+msgstr "请输入有效金额，且不得超过待收余额"

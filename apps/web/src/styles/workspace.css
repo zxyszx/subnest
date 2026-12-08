@@ -42,6 +42,14 @@
   width: min(40rem, calc(100vw - 2rem - env(safe-area-inset-left) - env(safe-area-inset-right)));
   max-width: 40rem;
 }
+.sharing-account-panel,
+.sharing-seat-panel {
+  height: fit-content;
+}
+
+.sharing-link-grid {
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) max-content 6rem max-content minmax(11rem, 1.4fr);
+}
 .workspace-shell .app-main > section,
 .workspace-shell .app-main > div {
   min-width: 0;

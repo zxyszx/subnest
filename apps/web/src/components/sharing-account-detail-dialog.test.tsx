@@ -10,6 +10,7 @@ import type { SharingAccount, SharingAccountDetail, SharingSeat, SharingSeatUpda
 const mocks = vi.hoisted(() => ({
   copyTextToClipboard: vi.fn(),
   password: vi.fn(),
+  renewalBills: vi.fn(),
   updateSeat: vi.fn<(payload: { seatId: string; input: SharingSeatUpdate }) => Promise<void>>(),
   moveSeat: vi.fn(),
   refetch: vi.fn(),
@@ -84,7 +85,7 @@ vi.mock("@/hooks/use-managed-currency-options", () => ({
 }));
 
 vi.mock("@/services/sharing-service", () => ({
-  sharingService: { password: mocks.password },
+  sharingService: { password: mocks.password, renewalBills: mocks.renewalBills },
 }));
 
 vi.mock("@/components/sharing-payment-summary", () => ({
@@ -110,6 +111,7 @@ describe("SharingAccountDetailDialog account credentials", () => {
   beforeEach(() => {
     mocks.copyTextToClipboard.mockReset().mockResolvedValue({ ok: true });
     mocks.password.mockReset().mockResolvedValue("secret-17");
+    mocks.renewalBills.mockReset().mockResolvedValue([]);
     mocks.updateSeat.mockReset().mockResolvedValue(undefined);
     mocks.moveSeat.mockReset().mockResolvedValue(undefined);
     mocks.refetch.mockReset().mockResolvedValue({ isError: false });
@@ -117,6 +119,34 @@ describe("SharingAccountDetailDialog account credentials", () => {
     mocks.accounts = [account];
     mocks.details = new Map();
     mocks.outstandingAmount = "0.00";
+  });
+
+  it("renews against the displayed existing bill and records only the entered receipt", async () => {
+    const version = "a".repeat(64);
+    mocks.seats = [{
+      id: "renew-seat", seatNumber: 1, memberName: "Member", contact: null, contactType: null,
+      monthlyPrice: "50", currency: "CNY", billingMonths: 1, startDate: "2099-01-01",
+      expiresAt: "2099-02-01", status: "active", notes: null, currentReceivable: null,
+    }];
+    mocks.renewalBills.mockResolvedValue([{
+      id: "renew-bill", periodStart: "2099-02-01", periodEnd: "2099-03-01", dueDate: "2099-02-01",
+      amount: "60", paidAmount: "10", remainingAmount: "50", currency: "CNY",
+      status: "partial", paidAt: null, version,
+    }]);
+    const user = userEvent.setup();
+    render(<TooltipProvider><SharingAccountDetailDialog account={account} mode="seats" open onOpenChange={vi.fn()} /></TooltipProvider>);
+    await user.click(screen.getAllByRole("button", { name: "sharing.renewSeat" })[0]!);
+    const renewal = screen.getByRole("dialog", { name: "sharing.renewSeat #1" });
+    await within(renewal).findByRole("heading", { name: "sharing.renewalExistingBill" });
+    expect(within(renewal).getByLabelText("sharing.periodCharge")).toHaveValue("60");
+    await user.click(within(renewal).getByRole("checkbox", { name: "sharing.ledgerReceive" }));
+    const received = within(renewal).getByLabelText("sharing.receivedAmount");
+    await user.clear(received);
+    await user.type(received, "20");
+    await user.click(within(renewal).getByRole("button", { name: "sharing.renewalReceiveAndExtend" }));
+    expect(mocks.updateSeat).toHaveBeenCalledWith({ seatId: "renew-seat", input: expect.objectContaining({
+      renewal: true, existingBillVersion: version, billingAmount: "60", receivedAmount: "20", receiptRequestId: expect.any(String),
+    }) });
   });
 
   it("shows only family sharing with account controls above seats", () => {
@@ -305,7 +335,7 @@ describe("SharingAccountDetailDialog account credentials", () => {
     const dialog = screen.getByRole("dialog", { name: "sharing.manageMembers" });
     expect(dialog).toHaveClass("workspace-detail-panel", "max-w-5xl");
     expect(dialog).not.toHaveClass("h-[calc(100dvh-1rem)]");
-    expect(screen.getByRole("table").parentElement).toHaveClass("overflow-x-auto", "lg:block");
+    expect(screen.getByRole("table").parentElement).toHaveClass("lg:block");
   });
 
   it("warns about expired disabled seats and keeps renewal directly available", () => {
