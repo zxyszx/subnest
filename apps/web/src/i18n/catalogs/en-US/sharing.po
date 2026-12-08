@@ -1555,6 +1555,14 @@ msgid "sharing.ledgerCorrectAmount"
 msgstr "Correct billed amount"
 
 #. js-lingui-explicit-id
+msgid "sharing.loadMoreMail"
+msgstr "Load more emails"
+
+#. js-lingui-explicit-id
+msgid "sharing.userGuide"
+msgstr "Help"
+
+#. js-lingui-explicit-id
 msgid "sharing.renewalExistingBill"
 msgstr "A bill already exists for this period"
 

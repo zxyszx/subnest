@@ -23,7 +23,7 @@ import { getApiLocale } from "@/i18n/api-locale";
 import { translate } from "@/i18n/messages";
 import { cn } from "@/lib/utils";
 
-type DropdownMenuProps = React.ComponentPropsWithoutRef<typeof DropdownMenuPrimitive.Root>;
+type DropdownMenuProps = React.ComponentPropsWithoutRef<typeof DropdownMenuPrimitive.Root> & { mobilePresentation?: "sheet" | "anchored" };
 
 const DropdownMenuOpenContext = React.createContext<{
   onSheetAnimationEnd: (open: boolean) => void;
@@ -31,24 +31,27 @@ const DropdownMenuOpenContext = React.createContext<{
   present: boolean;
   setOpen: (open: boolean) => void;
   sheetOpen: boolean;
+  useMobileSheet: boolean;
 }>({
   onSheetAnimationEnd: () => {},
   open: false,
   present: false,
   setOpen: () => {},
   sheetOpen: false,
+  useMobileSheet: false,
 });
 
 function DropdownMenu({
   defaultOpen,
   modal: modalProp,
+  mobilePresentation = "sheet",
   onOpenChange,
   open: openProp,
   ...props
 }: DropdownMenuProps) {
-  const isMobileOverlay = useIsMobileOverlay();
+  const useMobileSheet = useIsMobileOverlay() && mobilePresentation === "sheet";
   const overlayOpen = useMobileOverlayOpenLifecycle({
-    animateClose: isMobileOverlay,
+    animateClose: useMobileSheet,
     defaultOpen,
     onOpenChange,
     open: openProp,
@@ -62,10 +65,11 @@ function DropdownMenu({
         present: overlayOpen.present,
         setOpen: overlayOpen.setOpen,
         sheetOpen: overlayOpen.sheetOpen,
+        useMobileSheet,
       }}
     >
       <DropdownMenuPrimitive.Root
-        modal={modalProp ?? isMobileOverlay}
+        modal={modalProp ?? useMobileSheet}
         open={overlayOpen.open}
         onOpenChange={overlayOpen.setOpen}
         {...props}
@@ -175,12 +179,12 @@ const DropdownMenuContent = React.forwardRef<
   ...props
 }, ref) => {
   const portalContainer = useFloatingPortalContainer();
-  const isMobileOverlay = useIsMobileOverlay();
   const {
     onSheetAnimationEnd,
     present,
     setOpen,
     sheetOpen,
+    useMobileSheet: isMobileOverlay,
   } = React.useContext(DropdownMenuOpenContext);
   const locale = getApiLocale();
   const optionCount = countDropdownOptions(children);

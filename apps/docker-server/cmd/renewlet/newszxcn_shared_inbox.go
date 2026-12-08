@@ -299,13 +299,13 @@ func handleSharedInboxProxy(app core.App, e *core.RequestEvent, suffix string) e
 	if query != "" {
 		path += "?" + query
 	}
-	raw, contentType, err := requestNewSzxcnRaw(app, record.GetString("user"), http.MethodGet, path, nil)
+	raw, _, err := requestNewSzxcnRaw(app, record.GetString("user"), http.MethodGet, path, nil)
 	if err != nil {
-		return apiErrorJSON(e, http.StatusBadGateway, "NEWSZXCN_UPSTREAM_FAILED", "读取共享收件箱失败", err)
+		return sharedInboxReadError(e, suffix, err)
 	}
 	e.Response.Header().Set("Cache-Control", "no-store")
 	e.Response.Header().Set("X-Content-Type-Options", "nosniff")
-	if strings.Contains(strings.ToLower(contentType), "json") {
+	if !strings.HasPrefix(suffix, "/attachments/") {
 		var payload any
 		if err := json.Unmarshal(raw, &payload); err != nil {
 			return apiErrorJSON(e, http.StatusBadGateway, "NEWSZXCN_INVALID_RESPONSE", "共享收件箱响应无效", nil)
@@ -353,10 +353,33 @@ func handleSharedInboxProxy(app core.App, e *core.RequestEvent, suffix string) e
 		}
 		return apiSuccessJSON(e, http.StatusOK, payload)
 	}
-	e.Response.Header().Set("Content-Type", contentType)
+	e.Response.Header().Set("Content-Type", "application/octet-stream")
+	e.Response.Header().Set("Content-Disposition", "attachment")
 	e.Response.WriteHeader(http.StatusOK)
 	_, err = e.Response.Write(raw)
 	return err
+}
+
+type newSzxcnHTTPStatus int
+
+func (status newSzxcnHTTPStatus) Error() string {
+	return fmt.Sprintf("upstream status %d", status)
+}
+
+func sharedInboxReadError(e *core.RequestEvent, suffix string, err error) error {
+	var status newSzxcnHTTPStatus
+	if errors.As(err, &status) {
+		switch int(status) {
+		case http.StatusUnauthorized, http.StatusForbidden:
+			return apiErrorJSON(e, http.StatusBadGateway, "NEWSZXCN_READ_DENIED", "邮箱授权无法读取，请联系管理员核对邮箱连接和分享授权", nil)
+		case http.StatusNotFound:
+			if suffix != "/messages" {
+				return apiErrorJSON(e, http.StatusNotFound, "NEWSZXCN_MESSAGE_UNAVAILABLE", "邮件或附件已不在分享范围内", nil)
+			}
+			return apiErrorJSON(e, http.StatusBadGateway, "NEWSZXCN_GRANT_UNAVAILABLE", "邮箱服务找不到分享授权，请联系管理员核对链接", nil)
+		}
+	}
+	return apiErrorJSON(e, http.StatusBadGateway, "NEWSZXCN_UPSTREAM_FAILED", "读取共享收件箱失败，请重试", nil)
 }
 
 func sharedInboxFolderNames(app core.App, record *core.Record) map[string]string {
@@ -493,6 +516,15 @@ func requestNewSzxcn(app core.App, userID, method, path string, payload any) ([]
 	return raw, err
 }
 
+func newSzxcnEndpoint(base, path string) string {
+	parsed, err := url.Parse(base)
+	if err == nil && strings.EqualFold(parsed.Hostname(), "mail.newszxcn.com") {
+		parsed.Path, parsed.RawPath = "", ""
+		base = parsed.String()
+	}
+	return strings.TrimRight(base, "/") + path
+}
+
 func requestNewSzxcnRaw(app core.App, userID, method, path string, payload any) ([]byte, string, error) {
 	row, err := app.FindFirstRecordByFilter("newszxcn_integrations", "user = {:user}", map[string]any{"user": userID})
 	if err != nil || row == nil {
@@ -515,7 +547,7 @@ func requestNewSzxcnRaw(app core.App, userID, method, path string, payload any) 
 	if payload != nil {
 		headers.Set("Content-Type", "application/json")
 	}
-	response, err := sendUpstreamRequestBytes(method, strings.TrimRight(row.GetString("baseUrl"), "/")+path, headers, body, upstreamHTTPRequestOptions{Provider: "NewSzxcn 邮箱", Secrets: []string{token}})
+	response, err := sendUpstreamRequestBytes(method, newSzxcnEndpoint(row.GetString("baseUrl"), path), headers, body, upstreamHTTPRequestOptions{Provider: "NewSzxcn 邮箱", Secrets: []string{token}})
 	if err != nil {
 		return nil, "", err
 	}
@@ -525,7 +557,7 @@ func requestNewSzxcnRaw(app core.App, userID, method, path string, payload any) 
 		return nil, "", err
 	}
 	if response.StatusCode < 200 || response.StatusCode >= 300 {
-		return nil, "", fmt.Errorf("upstream status %d", response.StatusCode)
+		return nil, "", newSzxcnHTTPStatus(response.StatusCode)
 	}
 	return raw, response.Header.Get("Content-Type"), nil
 }

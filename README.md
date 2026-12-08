@@ -98,7 +98,7 @@ docker compose up -d
 mkdir -p subnest && cd subnest
 curl -fsSL https://raw.githubusercontent.com/zxyszx/subnest/v0.3.136/deploy/docker-deploy.sh -o docker-deploy.sh
 RENEWLET_RAW_BASE=https://raw.githubusercontent.com/zxyszx/subnest/v0.3.136/deploy bash docker-deploy.sh
-sed -i.bak 's#^RENEWLET_IMAGE=.*#RENEWLET_IMAGE="ghcr.io/zxyszx/subnest:0.3.140"#' .env
+sed -i.bak 's#^RENEWLET_IMAGE=.*#RENEWLET_IMAGE="ghcr.io/zxyszx/subnest:0.3.141"#' .env
 RENEWLET_RAW_BASE=https://raw.githubusercontent.com/zxyszx/subnest/v0.3.136/deploy bash docker-deploy.sh --start
 ```
 
@@ -134,13 +134,13 @@ Docker在原安装目录执行：
 docker compose stop
 tar -czf "subnest-backup-$(date +%F-%H%M%S).tgz" .env docker-compose.yml data
 # 使用明确版本便于复现部署：
-sed -i.bak 's#^RENEWLET_IMAGE=.*#RENEWLET_IMAGE="ghcr.io/zxyszx/subnest:0.3.140"#' .env
+sed -i.bak 's#^RENEWLET_IMAGE=.*#RENEWLET_IMAGE="ghcr.io/zxyszx/subnest:0.3.141"#' .env
 docker compose pull
 docker compose up -d
 docker compose ps
 ```
 
-稳定版镜像为 `ghcr.io/zxyszx/subnest:0.3.140`。自定义env/Compose/数据路径时，备份与管理命令使用你实际的路径。
+稳定版镜像为 `ghcr.io/zxyszx/subnest:0.3.141`。自定义env/Compose/数据路径时，备份与管理命令使用你实际的路径。
 
 二进制安装：
 

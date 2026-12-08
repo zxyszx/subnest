@@ -140,6 +140,7 @@ export default defineConfig({
         "**/release-smoke.spec.ts",
         "**/mobile-dashboard-workspace.spec.ts",
         "**/sharing-totp.spec.ts",
+        "**/shared-inbox.spec.ts",
         "**/sharing-ledger.spec.ts",
         "**/sharing-backup.spec.ts",
         "**/route-progress.spec.ts",
@@ -155,7 +156,7 @@ export default defineConfig({
       dependencies: [performanceMode ? "performance-seed" : "setup"],
       repeatEach: performanceMode && !profilingMode ? performanceSampleCount : 1,
       testMatch: previousDist ? ["**/version-upgrade.spec.ts"] : performanceMode ? ["**/performance.spec.ts"] : ["**/mobile-*.spec.ts", "**/sharing-ledger.spec.ts",
-        "**/sharing-backup.spec.ts", "**/route-progress.spec.ts", "**/report-exchange-rates.spec.ts"],
+        "**/sharing-backup.spec.ts", "**/shared-inbox.spec.ts", "**/route-progress.spec.ts", "**/report-exchange-rates.spec.ts"],
       use: {
         ...devices["Pixel 5"],
         storageState: adminStorageState,

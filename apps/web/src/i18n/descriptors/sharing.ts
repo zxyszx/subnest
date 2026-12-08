@@ -1,6 +1,8 @@
 import { msg } from "@lingui/core/macro";
 
 export const messages = [
+  msg({ id: "sharing.loadMoreMail", message: "加载更多邮件" }),
+  msg({ id: "sharing.userGuide", message: "使用帮助" }),
   msg({ id: "sharing.moveConflict", message: "双方车位资料已变化，请刷新并重新核对成员后再选择换位。" }),
   msg({ id: "sharing.moveRefresh", message: "刷新并重新选择" }),
 

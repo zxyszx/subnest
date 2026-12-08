@@ -3,11 +3,11 @@ package main
 import (
 	"encoding/json"
 	"fmt"
-	"github.com/pocketbase/pocketbase/core"
-	"io"
 	"net/http"
 	"net/url"
 	"strings"
+
+	"github.com/pocketbase/pocketbase/core"
 )
 
 type newszxcnMailbox struct {
@@ -79,13 +79,13 @@ func handleNewSzxcnConfigUpdate(app core.App, e *core.RequestEvent) error {
 	if err != nil {
 		return e.InternalServerError("secret encryption failed", err)
 	}
-	row.Set("baseUrl", strings.TrimRight(base, "/"))
+	row.Set("baseUrl", newSzxcnEndpoint(base, ""))
 	row.Set("tokenCiphertext", encrypted)
 	row.Set("tokenMask", maskNewSzxcnToken(token))
 	if err := app.Save(row); err != nil {
 		return e.InternalServerError("save failed", err)
 	}
-	return apiSuccessJSON(e, http.StatusOK, newszxcnConfigResponse{Integration: &newszxcnConfig{BaseURL: strings.TrimRight(base, "/"), TokenMask: maskNewSzxcnToken(token), TokenSet: true}})
+	return apiSuccessJSON(e, http.StatusOK, newszxcnConfigResponse{Integration: &newszxcnConfig{BaseURL: newSzxcnEndpoint(base, ""), TokenMask: maskNewSzxcnToken(token), TokenSet: true}})
 }
 func handleNewSzxcnConfigTest(app core.App, e *core.RequestEvent) error {
 	items, err := fetchNewSzxcn[newszxcnMailbox](app, e.Auth.Id, "/api/open/v1/subnest/mailboxes")
@@ -115,41 +115,61 @@ func handleNewSzxcnFolders(app core.App, e *core.RequestEvent) error {
 }
 
 func fetchNewSzxcn[T any](app core.App, userID, path string) ([]T, error) {
-	row, err := app.FindFirstRecordByFilter("newszxcn_integrations", "user = {:user}", map[string]any{"user": userID})
-	if err != nil || row == nil {
-		return nil, fmt.Errorf("NewSzxcn 邮箱尚未配置")
-	}
-	token, err := decryptSharingCredential(app, row.GetString("tokenCiphertext"))
+	return fetchNewSzxcnPages[T](path, func(pagePath string) ([]byte, error) {
+		return requestNewSzxcn(app, userID, http.MethodGet, pagePath, nil)
+	})
+}
+
+func fetchNewSzxcnPages[T any](path string, request func(string) ([]byte, error)) ([]T, error) {
+	endpoint, err := url.Parse(path)
 	if err != nil {
 		return nil, err
 	}
-	endpoint := strings.TrimRight(row.GetString("baseUrl"), "/") + path
-	headers := make(http.Header)
-	headers.Set("Authorization", "Bearer "+token)
-	headers.Set("Accept", "application/json")
-	response, err := sendUpstreamRequestBytes(http.MethodGet, endpoint, headers, nil, upstreamHTTPRequestOptions{Provider: "NewSzxcn 邮箱", Secrets: []string{token}})
-	if err != nil {
-		return nil, err
+	query := endpoint.Query()
+	items := []T{}
+	seenCursors := map[string]bool{}
+	for range 200 {
+		endpoint.RawQuery = query.Encode()
+		raw, err := request(endpoint.String())
+		if err != nil {
+			return nil, err
+		}
+		page, err := decodeNewSzxcnPage[T](raw)
+		if err != nil {
+			return nil, err
+		}
+		items = append(items, page.Items...)
+		if page.NextCursor == "" {
+			return items, nil
+		}
+		if seenCursors[page.NextCursor] {
+			break
+		}
+		seenCursors[page.NextCursor] = true
+		query.Set("cursor", page.NextCursor)
 	}
-	defer response.Body.Close()
-	raw, err := io.ReadAll(response.Body)
-	if err != nil {
-		return nil, err
-	}
-	if response.StatusCode < 200 || response.StatusCode >= 300 {
-		return nil, fmt.Errorf("upstream status %d", response.StatusCode)
-	}
-	return decodeNewSzxcnItems[T](raw)
+	return nil, fmt.Errorf("NewSzxcn 邮箱分页不完整")
+}
+
+type newSzxcnPage[T any] struct {
+	Items      []T    `json:"items"`
+	NextCursor string `json:"nextCursor"`
 }
 
 func decodeNewSzxcnItems[T any](raw []byte) ([]T, error) {
-	var envelope struct {
-		Items []T `json:"items"`
+	page, err := decodeNewSzxcnPage[T](raw)
+	return page.Items, err
+}
+
+func decodeNewSzxcnPage[T any](raw []byte) (newSzxcnPage[T], error) {
+	var page newSzxcnPage[T]
+	if err := json.Unmarshal(raw, &page); err != nil {
+		return page, err
 	}
-	if err := json.Unmarshal(raw, &envelope); err != nil {
-		return nil, err
+	if page.Items == nil {
+		return page, fmt.Errorf("NewSzxcn 邮箱响应缺少 items")
 	}
-	return envelope.Items, nil
+	return page, nil
 }
 func maskNewSzxcnToken(value string) string {
 	if len(value) <= 8 {

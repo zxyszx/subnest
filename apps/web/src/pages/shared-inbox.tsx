@@ -19,6 +19,20 @@ const copy = { denied: "无权访问共享收件箱", inbox: "共享收件箱", 
 
 function rangeLabel(minutes?: number) { if (!minutes) return "只读分享"; if (minutes < 60) return `最近 ${minutes} 分钟`; if (minutes < 1440) return `最近 ${minutes / 60} 小时`; return `最近 ${minutes / 1440} 天`; }
 function timeLabel(value?: string) { if (!value) return ""; const date = new Date(value); return Number.isNaN(date.getTime()) ? "" : date.toLocaleString("zh-CN", { hour12: false }); }
+export function sharedInboxErrorMessage(cause: unknown) {
+  if (cause instanceof ApiError) {
+    switch (cause.code) {
+      case "SHARING_SEAT_PAUSED": return "车位已停用";
+      case "SHARING_SEAT_EXPIRED": return "车位已到期，请联系管理员续费";
+      case "NEWSZXCN_READ_DENIED": return "邮箱授权无法读取，请联系管理员核对邮箱连接和分享授权";
+      case "NEWSZXCN_GRANT_UNAVAILABLE": return "邮箱服务找不到分享授权，请联系管理员核对链接";
+      case "NEWSZXCN_MESSAGE_UNAVAILABLE": return "邮件已不在分享范围内";
+      case "LINK_EXPIRED": return "分享链接已过期";
+    }
+    if (cause.status === 404 || cause.status === 403) return "分享链接无效、已关闭或已过期";
+  }
+  return "暂时无法读取共享收件箱，请重试";
+}
 export function mailDocument(html: string) {
   const document = new DOMParser().parseFromString(html, "text/html");
   for (const anchor of document.querySelectorAll("a[href]")) {
@@ -41,17 +55,72 @@ export default function SharedInbox() {
   const [passwordVisible, setPasswordVisible] = useState(false);
   const [accountExpanded, setAccountExpanded] = useState(false);
   const [copied, setCopied] = useState<"account" | "password" | "additional" | null>(null);
+  const [detailError, setDetailError] = useState("");
+  const [detailRevision, setDetailRevision] = useState(0);
   const selectedIdRef = useRef("");
+  const listRequest = useRef<AbortController | null>(null);
   const messages = list.items ?? [];
-  const load = useCallback(async (silent = false) => { if (silent) setRefreshing(true); else setLoading(true); setError(""); try { const result = await newszxcnService.publicMessages(shortKey) as ListResult; setList(result); const currentId = selectedIdRef.current; const currentExists = result.items?.some((item) => item.id === currentId); const nextId = currentExists ? currentId : result.items?.[0]?.id ?? ""; selectedIdRef.current = nextId; setSelectedId(nextId); if (silent && nextId === currentId && nextId) void newszxcnService.publicMessage(shortKey, nextId).then((next) => setDetail(next as Detail)).catch(() => setDetail(null)); } catch (cause) { setList({}); setDetail(null); setError(cause instanceof ApiError && cause.code === "SHARING_SEAT_PAUSED" ? "已停用" : cause instanceof ApiError && cause.code === "SHARING_SEAT_EXPIRED" ? "续费已到期，请联系管理员续费" : "分享链接无效、已关闭或已过期"); } finally { setLoading(false); setRefreshing(false); } }, [shortKey]);
-  useEffect(() => { void load(); }, [load]);
+  const load = useCallback(async (silent = false, cursor?: string) => {
+    if (silent && listRequest.current) return;
+    listRequest.current?.abort();
+    const controller = new AbortController();
+    listRequest.current = controller;
+    if (silent) setRefreshing(true); else setLoading(true);
+    setError("");
+    try {
+      const result = await newszxcnService.publicMessages(shortKey, cursor, controller.signal) as ListResult;
+      if (controller.signal.aborted) return;
+      if (!Array.isArray(result.items)) throw new Error("Missing mailbox items");
+      if (cursor) {
+        setList((previous) => ({ ...previous, nextCursor: result.nextCursor ?? null, items: [...new Map([...(previous.items ?? []), ...result.items!].map((item) => [item.id, item])).values()] }));
+        return;
+      }
+      setList(result);
+      const currentId = selectedIdRef.current;
+      const nextId = result.items.some((item) => item.id === currentId) ? currentId : result.items[0]?.id ?? "";
+      selectedIdRef.current = nextId;
+      setSelectedId(nextId);
+      if (silent && nextId && nextId === currentId) setDetailRevision((value) => value + 1);
+    } catch (cause) {
+      if (controller.signal.aborted) return;
+      const message = sharedInboxErrorMessage(cause);
+      if (cursor) toast.error(message);
+      else { setList({}); setDetail(null); setError(message); }
+    } finally {
+      if (listRequest.current === controller) {
+        listRequest.current = null;
+        setLoading(false);
+        setRefreshing(false);
+      }
+    }
+  }, [shortKey]);
+  useEffect(() => {
+    setList({});
+    setSelectedId("");
+    selectedIdRef.current = "";
+    setMobileDetail(false);
+    setAccountExpanded(false);
+    setPasswordVisible(false);
+    void load();
+    return () => { listRequest.current?.abort(); listRequest.current = null; };
+  }, [load]);
   useEffect(() => {
     const refresh = () => { if (document.visibilityState === "visible") void load(true); };
     const timer = window.setInterval(refresh, 15_000);
     document.addEventListener("visibilitychange", refresh);
     return () => { window.clearInterval(timer); document.removeEventListener("visibilitychange", refresh); };
   }, [load]);
-  useEffect(() => { if (!selectedId) { setDetail(null); return; } void newszxcnService.publicMessage(shortKey, selectedId).then((result) => setDetail(result as Detail)).catch(() => setDetail(null)); }, [shortKey, selectedId]);
+  useEffect(() => {
+    setDetail(null);
+    setDetailError("");
+    if (!selectedId) return;
+    const controller = new AbortController();
+    void newszxcnService.publicMessage(shortKey, selectedId, controller.signal).then(
+      (result) => { if (!controller.signal.aborted) setDetail(result as Detail); },
+      (cause: unknown) => { if (!controller.signal.aborted) setDetailError(sharedInboxErrorMessage(cause)); },
+    );
+    return () => controller.abort();
+  }, [shortKey, selectedId, detailRevision]);
   const copyCredential = async (value: string, target: "account" | "password" | "additional") => {
     const result = await copyTextToClipboard(value);
     if (!result.ok) { toast.error(t("sharing.copyFailed")); return; }
@@ -60,7 +129,7 @@ export default function SharedInbox() {
     toast.success(t("sharing.copySuccess"));
   };
   const srcDoc = detail?.bodyHtml ? mailDocument(detail.bodyHtml) : "";
-  if (error) return <main className="grid min-h-svh place-items-center bg-background p-6 text-foreground"><section className="max-w-md text-center"><ShieldCheck className="mx-auto h-10 w-10 text-muted-foreground" /><h1 className="mt-4 text-xl font-semibold">{copy.denied}</h1><p className="mt-2 text-sm text-muted-foreground">{error}</p></section></main>;
+  if (error) return <main className="grid min-h-svh place-items-center bg-background p-6 text-foreground"><section className="max-w-md text-center"><ShieldCheck className="mx-auto h-10 w-10 text-muted-foreground" /><h1 className="mt-4 text-xl font-semibold">{copy.inbox}</h1><p role="alert" className="mt-2 text-sm text-muted-foreground">{error}</p><Button className="mt-4 min-h-11" onClick={() => void load()}>{copy.refresh}</Button></section></main>;
   return <main className="flex h-svh min-h-0 flex-col overflow-hidden bg-muted/30 text-foreground touch-pan-y">
     <header className="shrink-0 border-b bg-card px-4 py-3 sm:px-6">
       <div className="flex min-w-0 items-center justify-between gap-3">
@@ -78,8 +147,8 @@ export default function SharedInbox() {
       </div> : null}
     </header>
     <div className="grid min-h-0 flex-1 md:grid-cols-[minmax(18rem,23rem)_minmax(0,1fr)]">
-      <section className={cn("min-h-0 border-r bg-card", mobileDetail && "hidden md:block")}><div className="flex h-12 items-center justify-between border-b pl-4 pr-2"><span className="flex items-center gap-2 text-sm font-semibold"><Inbox className="h-4 w-4" />{copy.latest}</span><div className="flex items-center gap-1"><span className="mr-1 text-xs text-muted-foreground">{messages.length} {copy.mailUnit}</span><Button variant="ghost" size="icon" onClick={() => void load(true)} disabled={loading || refreshing} aria-label={copy.refresh}><RefreshCw className={cn("h-4 w-4", (loading || refreshing) && "animate-spin")} /></Button></div></div><div className="h5-mobile-sheet-scroll h-[calc(100%-3rem)] overflow-y-auto overscroll-contain touch-pan-y">{loading ? <div className="p-8 text-center text-sm text-muted-foreground">{copy.loading}</div> : messages.length === 0 ? <div className="p-10 text-center text-sm text-muted-foreground">{copy.empty}</div> : messages.map((message) => <button key={message.id} type="button" className={cn("block w-full border-b p-4 text-left hover:bg-muted/50", selectedId === message.id && "bg-muted")} onClick={() => { selectedIdRef.current = message.id; setSelectedId(message.id); setMobileDetail(true); }}><div className="flex items-center justify-between gap-3"><span className="min-w-0 truncate text-sm font-medium">{message.fromName || message.from || copy.unknown}</span><time className="shrink-0 text-xs text-muted-foreground">{timeLabel(message.receivedAt)}</time></div><p className="mt-1 flex items-center gap-1 truncate text-sm"><span className="truncate">{message.subject || copy.noSubject}</span>{message.hasAttachments ? <Paperclip className="h-3.5 w-3.5 shrink-0" /> : null}</p><p className="mt-1 truncate text-xs text-muted-foreground">{message.snippet}</p></button>)}</div></section>
-      <section className={cn("h5-mobile-sheet-scroll min-h-0 overflow-y-auto overscroll-contain touch-pan-y", !mobileDetail && "hidden md:block")}>{!selectedId ? <div className="grid h-full place-items-center text-sm text-muted-foreground">{copy.select}</div> : <article className="mx-auto max-w-4xl p-4 sm:p-8"><Button variant="ghost" size="sm" className="-ml-2 mb-3 md:hidden" onClick={() => setMobileDetail(false)}><ArrowLeft className="mr-1 h-4 w-4" />{copy.back}</Button>{detail ? <><div className="rounded-xl border bg-card p-5 shadow-sm sm:p-7"><h2 className="wrap-break-word text-xl font-semibold sm:text-2xl">{detail.subject || copy.noSubject}</h2><div className="mt-4 border-b pb-4 text-sm"><p className="font-medium">{detail.fromName || detail.from}</p><p className="break-all text-muted-foreground">{detail.fromName ? detail.from : ""}</p><p className="mt-1 text-muted-foreground">{timeLabel(detail.receivedAt)}{detail.folder ? ` · ${detail.folder}` : ""}</p></div><div className="mt-5 overflow-hidden rounded-lg border bg-white text-black">{detail.bodyHtml ? <iframe title={copy.body} sandbox="allow-popups allow-popups-to-escape-sandbox" referrerPolicy="no-referrer" srcDoc={srcDoc} className="block min-h-112 w-full border-0 bg-white" /> : <pre className="whitespace-pre-wrap wrap-break-word p-4 font-sans text-sm leading-7 sm:p-5">{detail.bodyText || detail.snippet}</pre>}</div>{detail.attachments?.length ? <div className="mt-5"><h3 className="mb-2 text-sm font-semibold">{copy.attachments}</h3><div className="divide-y rounded-md border">{detail.attachments.map((attachment) => <a key={attachment.id} href={`/api/shared-inbox/${encodeURIComponent(shortKey)}/attachments/${encodeURIComponent(attachment.id)}`} className="flex min-h-12 items-center gap-2 px-3 py-2 text-sm hover:bg-muted/40"><FileText className="h-4 w-4" /><span className="min-w-0 flex-1 truncate">{attachment.filename || copy.attachments}</span><Download className="h-4 w-4" /></a>)}</div></div> : null}<p className="mt-6 flex items-center gap-2 text-xs text-muted-foreground"><ShieldCheck className="h-4 w-4" />{copy.readonlyHelp}</p></div></> : <div className="py-16 text-center text-sm text-muted-foreground">{copy.loadingDetail}</div>}</article>}</section>
+      <section className={cn("min-h-0 border-r bg-card", mobileDetail && "hidden md:block")}><div className="flex h-12 items-center justify-between border-b pl-4 pr-2"><span className="flex items-center gap-2 text-sm font-semibold"><Inbox className="h-4 w-4" />{copy.latest}</span><div className="flex items-center gap-1"><span className="mr-1 text-xs text-muted-foreground">{messages.length} {copy.mailUnit}</span><Button variant="ghost" size="icon" onClick={() => void load(true)} disabled={loading || refreshing} aria-label={copy.refresh}><RefreshCw className={cn("h-4 w-4", (loading || refreshing) && "animate-spin")} /></Button></div></div><div className="h5-mobile-sheet-scroll h-[calc(100%-3rem)] overflow-y-auto overscroll-contain touch-pan-y">{loading ? <div className="p-8 text-center text-sm text-muted-foreground">{copy.loading}</div> : messages.length === 0 ? <div className="p-10 text-center text-sm text-muted-foreground">{copy.empty}</div> : messages.map((message) => <button key={message.id} type="button" className={cn("block w-full border-b p-4 text-left hover:bg-muted/50", selectedId === message.id && "bg-muted")} onClick={() => { selectedIdRef.current = message.id; setSelectedId(message.id); setMobileDetail(true); }}><div className="flex items-center justify-between gap-3"><span className="min-w-0 truncate text-sm font-medium">{message.fromName || message.from || copy.unknown}</span><time className="shrink-0 text-xs text-muted-foreground">{timeLabel(message.receivedAt)}</time></div><p className="mt-1 flex items-center gap-1 truncate text-sm"><span className="truncate">{message.subject || copy.noSubject}</span>{message.hasAttachments ? <Paperclip className="h-3.5 w-3.5 shrink-0" /> : null}</p><p className="mt-1 truncate text-xs text-muted-foreground">{message.snippet}</p></button>)}{list.nextCursor ? <div className="p-3"><Button variant="outline" className="min-h-11 w-full" disabled={refreshing} onClick={() => void load(true, list.nextCursor ?? undefined)}>{t("sharing.loadMoreMail")}</Button></div> : null}</div></section>
+      <section className={cn("h5-mobile-sheet-scroll min-h-0 overflow-y-auto overscroll-contain touch-pan-y", !mobileDetail && "hidden md:block")}>{!selectedId ? <div className="grid h-full place-items-center text-sm text-muted-foreground">{copy.select}</div> : <article className="mx-auto max-w-4xl p-4 sm:p-8"><Button variant="ghost" size="sm" className="-ml-2 mb-3 md:hidden" onClick={() => setMobileDetail(false)}><ArrowLeft className="mr-1 h-4 w-4" />{copy.back}</Button>{detail ? <><div className="rounded-xl border bg-card p-5 shadow-sm sm:p-7"><h2 className="wrap-break-word text-xl font-semibold sm:text-2xl">{detail.subject || copy.noSubject}</h2><div className="mt-4 border-b pb-4 text-sm"><p className="font-medium">{detail.fromName || detail.from}</p><p className="break-all text-muted-foreground">{detail.fromName ? detail.from : ""}</p><p className="mt-1 text-muted-foreground">{timeLabel(detail.receivedAt)}{detail.folder ? ` · ${detail.folder}` : ""}</p></div><div className="mt-5 overflow-hidden rounded-lg border bg-white text-black">{detail.bodyHtml ? <iframe title={copy.body} sandbox="allow-popups allow-popups-to-escape-sandbox" referrerPolicy="no-referrer" srcDoc={srcDoc} className="block min-h-112 w-full border-0 bg-white" /> : <pre className="whitespace-pre-wrap wrap-break-word p-4 font-sans text-sm leading-7 sm:p-5">{detail.bodyText || detail.snippet}</pre>}</div>{detail.attachments?.length ? <div className="mt-5"><h3 className="mb-2 text-sm font-semibold">{copy.attachments}</h3><div className="divide-y rounded-md border">{detail.attachments.map((attachment) => <a key={attachment.id} href={`/api/shared-inbox/${encodeURIComponent(shortKey)}/attachments/${encodeURIComponent(attachment.id)}`} className="flex min-h-12 items-center gap-2 px-3 py-2 text-sm hover:bg-muted/40"><FileText className="h-4 w-4" /><span className="min-w-0 flex-1 truncate">{attachment.filename || copy.attachments}</span><Download className="h-4 w-4" /></a>)}</div></div> : null}<p className="mt-6 flex items-center gap-2 text-xs text-muted-foreground"><ShieldCheck className="h-4 w-4" />{copy.readonlyHelp}</p></div></> : <div className="py-16 text-center text-sm text-muted-foreground">{detailError ? <><p role="alert">{detailError}</p><Button variant="outline" className="mt-3 min-h-11" onClick={() => setDetailRevision((value) => value + 1)}>{copy.refresh}</Button></> : copy.loadingDetail}</div>}</article>}</section>
     </div>
   </main>;
 }

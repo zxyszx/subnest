@@ -216,8 +216,7 @@ export function Header({ onAddSubscription, availableTags, platformSuggestions, 
               open={systemDialogOpen}
               onOpenChange={setSystemDialogOpen}
               canManageUpdates={sessionData?.user.role === "admin"}
-              triggerClassName="shrink-0"
-              badgeClassName="reference-nav-button header-version-badge h-9 max-w-24 border-2 px-2 text-xs sm:max-w-none"
+              menuOnly
             />
           ) : null}
 

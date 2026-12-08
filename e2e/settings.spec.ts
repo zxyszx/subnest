@@ -39,7 +39,9 @@ test("interface styles apply to navigation and dialogs and survive reload", asyn
   }
 
   await page.setViewportSize({ width: 390, height: 850 });
-  await page.getByRole("button", { name: "打开系统更新" }).click();
+  await expect(page.getByRole("button", { name: "打开系统更新" })).toHaveCount(0);
+  await page.getByTestId("account-menu-trigger").click();
+  await page.getByRole("menuitem", { name: /^v\d/ }).click();
   const dialog = page.getByRole("dialog");
   await expect(dialog).toHaveCSS("backdrop-filter", "blur(18px) saturate(1.45)");
   await page.keyboard.press("Escape");

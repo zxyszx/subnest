@@ -208,16 +208,13 @@ describe("Header system version entry", () => {
 
     renderHeader();
 
-    const updateButton = screen.getByRole("button", { name: "打开系统更新" });
-    expect(screen.getAllByRole("button", { name: "打开系统更新" })).toHaveLength(1);
-    expect(updateButton.closest("a")).toBeNull();
-    expect(within(screen.getByTestId("app-header-actions")).getByRole("button", { name: "打开系统更新" })).toBe(updateButton);
-    expect(updateButton.closest("[data-header-brand]")).toBeNull();
+    expect(screen.queryByRole("button", { name: "打开系统更新" })).not.toBeInTheDocument();
+    expect(screen.queryByText("v1.0.0")).not.toBeInTheDocument();
     expect(screen.queryByText("订阅与会员共享管理")).not.toBeInTheDocument();
 
-    await user.click(updateButton);
+    await user.click(screen.getByTestId("account-menu-trigger"));
+    await user.click(await screen.findByRole("menuitem", { name: "重新检查" }));
 
-    expect(screen.getByText("可更新到 v1.1.0")).toBeInTheDocument();
     expect(screen.getByText("当前版本")).toBeInTheDocument();
     expect(mocks.useSystemUpdateStatus).toHaveBeenLastCalledWith(true, false);
   });
@@ -235,10 +232,9 @@ describe("Header system version entry", () => {
 
     renderHeader();
 
-    const updateButton = screen.getByRole("button", { name: "打开系统更新" });
-    expect(updateButton).toBeInTheDocument();
-
-    await user.click(updateButton);
+    await user.click(screen.getByTestId("account-menu-trigger"));
+    expect(screen.queryByRole("menuitem", { name: "重新检查" })).not.toBeInTheDocument();
+    await user.click(await screen.findByRole("menuitem", { name: /^v/ }));
 
     expect(screen.getByText("当前版本")).toBeInTheDocument();
     expect(screen.getByText("需要管理员权限")).toBeInTheDocument();

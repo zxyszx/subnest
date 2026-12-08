@@ -1,7 +1,7 @@
 import { AlertCircle, Check, Download, ExternalLink, RefreshCw, RotateCw, Server, X } from "lucide-react";
 import { useCallback, useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Popover, PopoverAnchor, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { RawErrorResponseDialog } from "@/components/raw-error-response-dialog";
 import { useSystemRestart, useSystemUpdate, useSystemUpdateStatus, useSystemVersion } from "@/hooks/use-system-version";
 import { ReleaseNotesDialog } from "@/components/release-notes-dialog";
@@ -21,6 +21,7 @@ interface SystemUpdateDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   triggerClassName?: string | undefined;
+  menuOnly?: boolean;
 }
 
 const deploymentLabelKeys: Record<SystemDeployment, MessageKey> = {
@@ -51,6 +52,7 @@ export function SystemUpdateDialog({
   open,
   onOpenChange,
   triggerClassName,
+  menuOnly = false,
 }: SystemUpdateDialogProps) {
   const { t } = useI18n();
   const versionQuery = useSystemVersion(true, open);
@@ -137,8 +139,8 @@ export function SystemUpdateDialog({
   }, [isRestarting, operation?.targetVersion, recovery, restartMutation, version?.latestVersion]);
 
   return (
-    <Popover open={open} onOpenChange={handleOpenChange}>
-      <PopoverTrigger asChild>
+    <Popover open={open} onOpenChange={handleOpenChange} {...(menuOnly ? { modal: true } : {})}>
+      {menuOnly ? <PopoverAnchor asChild><span aria-hidden="true" className="pointer-events-none absolute right-4 top-12 size-px sm:right-6" /></PopoverAnchor> : <PopoverTrigger asChild>
         <button
           type="button"
           className={cn("inline-flex max-w-full rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2", triggerClassName)}
@@ -147,14 +149,18 @@ export function SystemUpdateDialog({
         >
           <SystemVersionBadge className={badgeClassName} />
         </button>
-      </PopoverTrigger>
+      </PopoverTrigger>}
       {version ? <ReleaseNotesDialog version={version} open={notesOpen} onOpenChange={setNotesOpen} /> : null}
       <PopoverContent
         align={contentAlign}
         sideOffset={10}
         mobileTitle={t("system.currentVersion")}
         mobileCloseLabel={t("common.close")}
-        mobilePresentation="anchored"
+        mobilePresentation={menuOnly ? "sheet" : "anchored"}
+        onCloseAutoFocus={menuOnly ? (event) => {
+          event.preventDefault();
+          document.querySelector<HTMLButtonElement>('[data-testid="app-header"] [data-testid="account-menu-trigger"]')?.focus();
+        } : undefined}
         className="flex max-h-[min(calc(var(--app-viewport-height)-1rem),var(--radix-popover-content-available-height,38rem))] w-[min(calc(100vw-2rem),20rem)] flex-col rounded-xl border-border bg-card p-0 shadow-xl"
       >
         <div className="flex shrink-0 items-center justify-between border-b border-border px-4 py-3">
@@ -284,26 +290,27 @@ function rawSystemUpdateRequestDetails(error: unknown): RawErrorResponseDetails 
   return null;
 }
 
-export function SystemVersionBadge({ className }: { className?: string | undefined } = {}) {
+export function SystemVersionBadge({ className, currentOnly = false }: { className?: string | undefined; currentOnly?: boolean } = {}) {
   const { t } = useI18n();
   const versionQuery = useSystemVersion(true, false);
   const version = versionQuery.data;
   const currentVersion = version?.currentVersion ?? clientBuildVersion;
-  const label = version?.hasUpdate ? t("system.badgeUpdate", { version: version.latestVersion }) : t("system.badgeVersion", { version: currentVersion });
+  const hasUpdate = !currentOnly && version?.hasUpdate;
+  const label = hasUpdate ? t("system.badgeUpdate", { version: version.latestVersion }) : t("system.badgeVersion", { version: currentVersion });
 
   return (
     <span
-      data-version-update={version?.hasUpdate ? "available" : undefined}
+      data-version-update={hasUpdate ? "available" : undefined}
       className={cn(
         "inline-flex h-7 max-w-32 cursor-pointer items-center gap-1.5 overflow-hidden rounded-lg border px-2.5 text-xs font-medium transition-colors sm:max-w-none",
-        version?.hasUpdate
+        hasUpdate
           ? "border-amber-300 bg-amber-100 text-amber-800 hover:bg-amber-200 dark:border-amber-800/50 dark:bg-amber-900/30 dark:text-amber-300 dark:hover:bg-amber-900/50"
           : "border-border bg-secondary/60 text-muted-foreground hover:bg-secondary hover:text-foreground",
         className,
       )}
     >
       <span className="truncate">{label}</span>
-      {version?.hasUpdate ? (
+      {hasUpdate ? (
         <span className="relative flex h-2 w-2 shrink-0">
           <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-amber-400 opacity-75" />
           <span className="relative inline-flex h-2 w-2 rounded-full bg-amber-500" />
