@@ -1,6 +1,7 @@
 import { BookOpen, ChevronUp, HardDrive, Languages, LogOut, Moon, RefreshCw, Settings, Sun, Tag } from "lucide-react";
 import { lazy, Suspense, useState } from "react";
-import { SystemVersionBadge } from "@/components/system-update-dialog";
+import { useSystemVersion } from "@/hooks/use-system-version";
+import { clientBuildVersion } from "@/lib/client-build-info";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { toast } from "@/components/ui/sonner";
 import { useUpdateSettings } from "@/hooks/use-settings";
@@ -27,6 +28,7 @@ export function AccountMenu({ compact = false, className, onOpenVersion }: {
   const { resolvedTheme, setTheme } = useTheme();
   const [signingOut, setSigningOut] = useState(false);
   const user = data?.user;
+  const { data: version } = useSystemVersion(Boolean(onOpenVersion), false);
   const name = user?.name || user?.email || PRODUCT_NAME;
   const initial = Array.from(name)[0]?.toUpperCase();
   const helpPage = helpPages[locale];
@@ -116,7 +118,7 @@ export function AccountMenu({ compact = false, className, onOpenVersion }: {
             <DropdownMenuSeparator />
             <DropdownMenuItem className="account-menu-action" onSelect={onOpenVersion}>
               <Tag className="size-4" />
-              <SystemVersionBadge currentOnly className="h-auto border-0 bg-transparent px-0 text-sm text-current" />
+              {t("system.badgeVersion", { version: version?.currentVersion ?? clientBuildVersion })}
             </DropdownMenuItem>
           </>
         )}

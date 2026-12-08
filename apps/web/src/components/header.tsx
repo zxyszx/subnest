@@ -20,7 +20,6 @@ import { AccountMenu } from '@/components/account-menu';
 import { RenewletBrandMark } from '@/components/brand/renewlet-brand-mark';
 import { getHeaderDesktopNavLinkClass, headerLayout, referenceNavCapacity } from '@/components/header-layout';
 import { authClient } from '@/lib/auth-client';
-import { SystemUpdateDialog } from '@/components/system-update-dialog';
 import { useI18n } from '@/i18n/I18nProvider';
 import type { MessageKey } from '@/i18n/messages';
 import { RouteProgress } from '@/components/route-progress';
@@ -31,6 +30,7 @@ const AddSubscriptionDialog = lazy(async () => {
   const module = await import('@/components/add-subscription-dialog');
   return { default: module.AddSubscriptionDialog };
 });
+const SystemUpdateDialog = lazy(() => import('@/components/system-update-dialog').then(({ SystemUpdateDialog }) => ({ default: SystemUpdateDialog })));
 
 interface HeaderProps {
   /** 新增订阅回调（传入订阅主体数据，不包含 id）。不传则隐藏“新增订阅”按钮。 */
@@ -211,13 +211,13 @@ export function Header({ onAddSubscription, availableTags, platformSuggestions, 
 
           {pageActions}
 
-          {isAuthenticated ? (
-            <SystemUpdateDialog
+          {isAuthenticated && systemDialogOpen ? (
+            <Suspense fallback={null}><SystemUpdateDialog
               open={systemDialogOpen}
               onOpenChange={setSystemDialogOpen}
               canManageUpdates={sessionData?.user.role === "admin"}
               menuOnly
-            />
+            /></Suspense>
           ) : null}
 
           {isAuthenticated ? (
