@@ -47,11 +47,3 @@ export function getHeaderDesktopNavSkeletonItemClass() {
 export function getHeaderMobileNavLinkClass(isActive: boolean) {
   return cn(headerMobileNavLinkBase, isActive ? "text-primary" : "text-muted-foreground");
 }
-
-/** Match the reference topbar: hide the wordmark first, then labels from the end. */
-export function referenceNavCapacity(width: number, count: number) {
-  const fullWidth = count * (115 + 12) - 12;
-  const hideBrand = fullWidth > width - 430;
-  const available = width - (hideBrand ? 340 : 430);
-  return { hideBrand, compactCount: Math.max(0, Math.min(count, Math.ceil((fullWidth - available) / 71))) };
-}

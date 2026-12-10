@@ -141,6 +141,25 @@ func handleSharingLedgerList(app core.App, e *core.RequestEvent) error {
 		condition = dbx.And(condition, dbx.HashExp{"id": billID})
 	}
 	query := e.Request.URL.Query()
+	if seatID := query.Get("memberSeat"); seatID != "" {
+		seat, err := app.FindFirstRecordByFilter("sharing_seats", "id = {:id} && user = {:user} && sharingAccount = {:account}", dbx.Params{"id": seatID, "user": e.Auth.Id, "account": account.Id})
+		if err != nil || seat.GetString("memberName") == "" {
+			return e.NotFoundError("SHARING_SEAT_NOT_FOUND", nil)
+		}
+		params["memberSeat"] = seat.Id
+		params["memberStart"] = seat.GetString("startDate")
+		params["memberEnd"] = seat.GetString("expiresAt")
+		legacyFilter := "(membershipId = '' && memberName = '' && memberContact = '' && seat = {:memberSeat} && periodStart = {:memberStart} && periodEnd = {:memberEnd})"
+		legacyCondition := dbx.HashExp{"membershipId": "", "memberName": "", "memberContact": "", "seat": seat.Id, "periodStart": params["memberStart"], "periodEnd": params["memberEnd"]}
+		if membership := seat.GetString("membershipId"); membership != "" {
+			params["memberMembership"] = membership
+			filter += " && (membershipId = {:memberMembership} || " + legacyFilter + ")"
+			condition = dbx.And(condition, dbx.Or(dbx.HashExp{"membershipId": membership}, legacyCondition))
+		} else {
+			filter += " && " + legacyFilter
+			condition = dbx.And(condition, legacyCondition)
+		}
+	}
 	if member := strings.TrimSpace(query.Get("member")); member != "" {
 		if len(member) > 320 {
 			return e.BadRequestError("成员筛选过长", nil)
@@ -198,8 +217,20 @@ func handleSharingLedgerList(app core.App, e *core.RequestEvent) error {
 		return e.InternalServerError("读取车位失败", err)
 	}
 	numbers := map[string]int{}
+	seatByID := map[string]*core.Record{}
 	for _, seat := range seats {
 		numbers[seat.Id] = seat.GetInt("seatNumber")
+		seatByID[seat.Id] = seat
+	}
+	activeMembers := map[string]*core.Record{}
+	members, err := app.FindAllRecords("sharing_seats", dbx.HashExp{"user": e.Auth.Id, "sharingAccount": account.Id})
+	if err != nil {
+		return e.InternalServerError("读取成员失败", err)
+	}
+	for _, seat := range members {
+		if membership := seat.GetString("membershipId"); membership != "" && seat.GetString("memberName") != "" {
+			activeMembers[membership] = seat
+		}
 	}
 	ids := make([]interface{}, 0, len(rows))
 	for _, bill := range rows {
@@ -238,9 +269,28 @@ func handleSharingLedgerList(app core.App, e *core.RequestEvent) error {
 		if history == nil {
 			history = []sharingLedgerEvent{}
 		}
-		bills = append(bills, sharingLedgerBill{sharingReceivableResponse: sharingReceivableAPIFromRecord(bill), AccountName: accountNames[bill.GetString("sharingAccount")], AccountID: bill.GetString("sharingAccount"), MemberName: optionalSharingString(bill.GetString("memberName")), MemberContact: optionalSharingString(bill.GetString("memberContact")), MembershipID: bill.GetString("membershipId"), SeatID: bill.GetString("seat"), SeatNumber: number, FeeAmount: moneyForRecord(bill.GetString("feeAmount")), RefundAmount: moneyForRecord(bill.GetString("refundAmount")), RemainingAmount: moneyUnitsToString(remaining), Version: sharingBillVersion(bill), Events: history})
+		name, contact := sharingLedgerMemberDetails(bill, seatByID[bill.GetString("seat")], activeMembers[bill.GetString("membershipId")])
+		bills = append(bills, sharingLedgerBill{sharingReceivableResponse: sharingReceivableAPIFromRecord(bill), AccountName: accountNames[bill.GetString("sharingAccount")], AccountID: bill.GetString("sharingAccount"), MemberName: optionalSharingString(name), MemberContact: optionalSharingString(contact), MembershipID: bill.GetString("membershipId"), SeatID: bill.GetString("seat"), SeatNumber: number, FeeAmount: moneyForRecord(bill.GetString("feeAmount")), RefundAmount: moneyForRecord(bill.GetString("refundAmount")), RemainingAmount: moneyUnitsToString(remaining), Version: sharingBillVersion(bill), Events: history})
 	}
 	return apiSuccessJSON(e, http.StatusOK, map[string]interface{}{"bills": bills, "page": page, "total": total})
+}
+
+func sharingLedgerMemberDetails(bill, originalSeat, membershipSeat *core.Record) (name, contact string) {
+	name, contact = bill.GetString("memberName"), bill.GetString("memberContact")
+	if membershipSeat != nil {
+		if name == "" {
+			name = membershipSeat.GetString("memberName")
+		}
+		if contact == "" {
+			contact = membershipSeat.GetString("contact")
+		}
+	} else if name == "" && contact == "" && bill.GetString("membershipId") == "" && originalSeat != nil &&
+		originalSeat.GetString("sharingAccount") == bill.GetString("sharingAccount") &&
+		originalSeat.GetString("startDate") == bill.GetString("periodStart") &&
+		originalSeat.GetString("expiresAt") == bill.GetString("periodEnd") {
+		name, contact = originalSeat.GetString("memberName"), originalSeat.GetString("contact")
+	}
+	return
 }
 
 func normalizeSharingLedgerCommand(body *sharingLedgerCommand) error {

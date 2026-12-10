@@ -15,7 +15,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import Link from '@/components/router-link';
 import { useRouter } from '@/lib/router';
-import { ArrowRight, Eye, EyeOff, KeyRound, Lock, Mail } from 'lucide-react';
+import { Eye, EyeOff, KeyRound, Languages } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { FormField } from "@/components/ui/form-field";
@@ -39,6 +39,7 @@ import type { AuthenticatorMfaMethod } from "@renewlet/shared/schemas/auth";
 
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const REMEMBERED_LOGIN_EMAIL_STORAGE_KEY = "renewlet_login_email";
+const loginLanguages = { "zh-CN": "locale.zhCN", "en-US": "locale.enUS" } as const;
 
 type LoginErrors = Partial<Record<"email" | "password" | "turnstile", string>>;
 
@@ -93,7 +94,7 @@ const Login = () => {
   const passwordResetEnabled = usePasswordResetAvailability();
   const setupStatus = useSetupStatus();
   useRouteReady(setupStatus.isLoading);
-  const { t } = useI18n();
+  const { t, locale, commitLocalePreference } = useI18n();
   const { resolvedTheme } = useTheme();
   const showSetupPrompt = setupStatus.setupRequired && setupStatus.setupEnabled;
   // /api/app/status 是登录页唯一的 Turnstile siteKey 来源；配置不完整时后端会收敛成 enabled=false。
@@ -402,54 +403,19 @@ const Login = () => {
   }, []);
 
   return (
-    <div className="app-page bg-background theme-gradient flex">
-      <div className="hidden lg:flex lg:w-1/2 bg-linear-to-br from-primary/20 via-primary/10 to-background items-center justify-center p-12">
-        <div className="max-w-md grid gap-8">
-          <RenewletBrandLockup
-            title={PRODUCT_NAME}
-            subtitle={t("app.tagline")}
-            markSize="lg"
-            titleClassName="text-3xl font-extrabold tracking-tight"
-            subtitleClassName="text-sm"
-          />
-          
-          <div className="grid gap-4">
-            <h2 className="text-2xl font-semibold text-foreground">
-              {t("auth.heroTitle")}
-            </h2>
-            <ul className="grid gap-3 text-muted-foreground">
-              <li className="flex items-center gap-2">
-                <div className="h-1.5 w-1.5 rounded-full bg-primary" />
-                {t("auth.heroTrackCosts")}
-              </li>
-              <li className="flex items-center gap-2">
-                <div className="h-1.5 w-1.5 rounded-full bg-primary" />
-                {t("auth.heroRenewalReminder")}
-              </li>
-              <li className="flex items-center gap-2">
-                <div className="h-1.5 w-1.5 rounded-full bg-primary" />
-                {t("auth.heroAnalyzeSpending")}
-              </li>
-            </ul>
-          </div>
-        </div>
+    <div className="app-page login-screen theme-gradient">
+      <div role="group" aria-label={t("settings.language")} className="login-language">
+        <Languages className="size-4" aria-hidden="true" />
+        {(["zh-CN", "en-US"] as const).map((language) => <Button key={language} type="button" size="sm" variant={locale === language ? "default" : "ghost"} aria-pressed={locale === language} onClick={() => commitLocalePreference(language)}>{t(loginLanguages[language])}</Button>)}
       </div>
 
-      <div className="auth-form-panel flex-1 flex items-center justify-center">
-        <div className="w-full max-w-md grid gap-8">
+      <main className="login-card">
+        <div className="grid gap-4">
           <RenewletBrandLockup
             title={PRODUCT_NAME}
-            subtitle={t("app.tagline")}
-            className="justify-center lg:hidden"
-            titleClassName="text-2xl font-extrabold tracking-tight"
+            className="justify-center"
+            titleClassName="text-2xl font-bold"
           />
-
-          <div className="text-center lg:text-left">
-            <h2 className="text-2xl font-bold text-foreground">{t("auth.welcomeBack")}</h2>
-            <p className="mt-2 text-muted-foreground">
-              {t("auth.loginSubtitle")}
-            </p>
-          </div>
 
           <div className="grid gap-6">
             <form onSubmit={handleLogin} className="grid gap-4" noValidate>
@@ -457,7 +423,6 @@ const Login = () => {
                 {(field) => (
                   <>
                 <div className="relative">
-                  <Mail className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                   <Input
                     ref={emailInputRef}
                     id={field.id}
@@ -474,7 +439,7 @@ const Login = () => {
                       setEmail(e.target.value);
                       clearError("email");
                     }}
-                    className="pl-10 bg-secondary border-border"
+                    className="bg-secondary border-border"
                     aria-invalid={field.invalid}
                     aria-describedby={field.describedBy}
                     required
@@ -501,7 +466,6 @@ const Login = () => {
                 {(field) => (
                   <>
                 <div className="relative">
-                  <Lock className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                   <Input
                     ref={passwordInputRef}
                     id={field.id}
@@ -515,7 +479,7 @@ const Login = () => {
                       setPassword(e.target.value);
                       clearError("password");
                     }}
-                    className="pl-10 pr-10 bg-secondary border-border"
+                    className="pr-10 bg-secondary border-border"
                     aria-invalid={field.invalid}
                     aria-describedby={field.describedBy}
                     required
@@ -561,19 +525,18 @@ const Login = () => {
                 </div>
               ) : null}
 
-              <div className="pt-3">
+              <div className="grid grid-cols-2 gap-2 pt-2 [&_button]:min-h-11 [&_button]:whitespace-normal">
                 <Button
                   type="submit"
                   className="w-full bg-primary text-primary-foreground hover:bg-primary-glow"
                   disabled={isBusy}
                 >
                   {isLoading ? t("auth.loggingIn") : t("auth.login")}
-                  <ArrowRight className="ml-2 h-4 w-4" />
                 </Button>
                 <Button
                   type="button"
                   variant="outline"
-                  className="mt-2 w-full"
+                  className="w-full"
                   disabled={isBusy}
                   onClick={() => void handlePasskeyLogin()}
                 >
@@ -589,7 +552,7 @@ const Login = () => {
             ) : null}
           </div>
         </div>
-      </div>
+      </main>
       <LoginMfaDialog
         open={Boolean(mfaState)}
         state={mfaState}

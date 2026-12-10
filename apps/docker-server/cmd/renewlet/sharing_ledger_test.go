@@ -251,6 +251,26 @@ func TestSharingLedgerHTTPIsOwnerScopedAndShowsLegacyBalances(t *testing.T) {
 	}
 }
 
+func TestSharingLedgerMemberSeatFilterUsesIdentityAndExactLegacyPeriod(t *testing.T) {
+	f := newLedgerFixture(t)
+	f.seat.Set("contact", "current-contact")
+	if err := f.app.Save(f.seat); err != nil {
+		t.Fatal(err)
+	}
+	matching := f.bill(t, "100", "0", "CNY", "pending")
+	differentPeriod := f.bill(t, "20", "0", "CNY", "pending")
+	differentPeriod.Set("periodEnd", "2099-03-01")
+	if err := f.app.Save(differentPeriod); err != nil {
+		t.Fatal(err)
+	}
+	result := serveTestRequest(t, f.app, http.MethodGet, "/api/app/sharing/accounts/"+f.account.Id+"/ledger?memberSeat="+f.seat.Id, "", f.token)
+	body := result.Body.String()
+	if result.Code != 200 || !strings.Contains(body, matching.Id) || !strings.Contains(body, `"memberName":"Member"`) ||
+		!strings.Contains(body, `"memberContact":"current-contact"`) || strings.Contains(body, differentPeriod.Id) {
+		t.Fatalf("member seat ledger %d %s", result.Code, body)
+	}
+}
+
 func TestSharingLedgerRollsBackMoneyWhenAuditCannotBeStored(t *testing.T) {
 	f := newLedgerFixture(t)
 	bill := f.bill(t, "100", "0", "CNY", "pending")

@@ -1,6 +1,6 @@
 import { useRef, useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { sharingLedgerCommandSchema, type SharingAccount, type SharingLedgerBill, type SharingLedgerCommand } from "@renewlet/shared/schemas/sharing";
+import { sharingLedgerCommandSchema, type SharingAccount, type SharingLedgerBill, type SharingLedgerCommand, type SharingSeat } from "@renewlet/shared/schemas/sharing";
 import { sharingService } from "@/services/sharing-service";
 import { sharingQueryKeys } from "@/hooks/use-sharing";
 import { useI18n } from "@/i18n/I18nProvider";
@@ -21,12 +21,13 @@ const statusKeys: Record<SharingLedgerBill["status"], MessageKey> = {
   pending: "sharing.pending", partial: "sharing.ledgerPartial", paid: "sharing.paid", overdue: "sharing.ledgerOverdue", waived: "sharing.ledgerWaived", void: "sharing.ledgerVoided",
 };
 
-export function SharingLedgerDialog({ account, onClose, initialBillId }: { account: SharingAccount; onClose: () => void; initialBillId?: string | undefined }) {
+export function SharingLedgerDialog({ account, onClose, initialBillId, seats = [] }: { account: SharingAccount; onClose: () => void; initialBillId?: string | undefined; seats?: SharingSeat[] | undefined }) {
   const { t, formatCurrency } = useI18n();
   const queryClient = useQueryClient();
   const [page, setPage] = useState(1);
   const [billId, setBillId] = useState(initialBillId);
   const [member, setMember] = useState("");
+  const [memberSeat, setMemberSeat] = useState("");
   const [period, setPeriod] = useState("");
   const [status, setStatus] = useState("");
   const [selection, setSelection] = useState<SharingLedgerBill | null>(null);
@@ -35,7 +36,7 @@ export function SharingLedgerDialog({ account, onClose, initialBillId }: { accou
   const [reason, setReason] = useState("");
   const [replacementId, setReplacementId] = useState("");
   const request = useRef<{ key: string; id: string } | null>(null);
-  const filters = billId || member.trim() || period || status ? { ...(billId ? { billId } : {}), member: member.trim(), period, status } : undefined;
+  const filters = billId || member.trim() || memberSeat || period || status ? { ...(billId ? { billId } : {}), member: member.trim(), ...(memberSeat ? { memberSeat } : {}), period, status } : undefined;
   const ledger = useQuery({ queryKey: ["sharing-ledger", account.id, page, filters], queryFn: ({ signal }) => sharingService.ledger(account.id, page, signal, filters) });
   const command = useMutation({
     mutationFn: ({ billId, input }: { billId: string; input: SharingLedgerCommand }) => sharingService.ledgerCommand(billId, input),
@@ -88,7 +89,14 @@ export function SharingLedgerDialog({ account, onClose, initialBillId }: { accou
       </form> : <>
         <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-4 sm:p-5">
           {billId ? <Button variant="outline" onClick={() => { setBillId(undefined); setPage(1); }}>{t("sharing.ledgerAllBills")}</Button> : null}
-          {!billId ? <div className="grid gap-2 sm:grid-cols-3">
+          {!billId ? <div className="grid gap-2 sm:grid-cols-2">
+            {seats.some((seat) => seat.memberName) ? <Select value={memberSeat || "all"} onValueChange={(value) => { setMemberSeat(value === "all" ? "" : value); setMember(""); setPage(1); }}>
+              <SelectTrigger className="w-full min-w-0" aria-label={t("sharing.seatNumber")}><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">{t("sharing.memberName")}</SelectItem>
+                {seats.filter((seat) => seat.memberName).map((seat) => <SelectItem key={seat.id} value={seat.id}>{t("sharing.seatNumber")} #{seat.seatNumber} · {seat.memberName}{seat.contact ? ` · ${seat.contact}` : ""}</SelectItem>)}
+              </SelectContent>
+            </Select> : null}
             <Input aria-label={t("sharing.memberName")} placeholder={t("sharing.memberName")} maxLength={100} value={member} onChange={(event) => { setMember(event.target.value); setPage(1); }} />
             <Input type="date" aria-label={t("sharing.startDate")} value={period} onChange={(event) => { setPeriod(event.target.value); setPage(1); }} />
             <Select value={status || "all"} onValueChange={(value) => { setStatus(value === "all" ? "" : value); setPage(1); }}>

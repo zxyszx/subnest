@@ -22,7 +22,7 @@ export async function expectRenewletSetupPage(page: Page) {
 
 export async function loginThroughProductUI(page: Page, email: string, password: string) {
   await page.goto("/login");
-  await expect(page.getByRole("heading", { name: "欢迎回来" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "SubNest", exact: true })).toBeVisible();
   await page.getByLabel("邮箱", { exact: true }).fill(email);
   await page.getByLabel("密码", { exact: true }).fill(password);
   // 登录成功必须以产品 auth 响应为准；URL 跳转可能先发生，但 cookie session 还没完全落盘。
