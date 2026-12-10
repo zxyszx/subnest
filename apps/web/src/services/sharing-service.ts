@@ -27,7 +27,7 @@ export const sharingService = {
   async backup(includeSecrets: boolean, signal?: AbortSignal) {
     return (await apiFetch(`/api/app/sharing/backup?includeSecrets=${includeSecrets ? "true" : "false"}`, sharingBackupResponseSchema, { ...signalInit(signal), cache: "no-store" })).sharing;
   },
-  async ledger(id: string, page: number, signal?: AbortSignal, filters?: { billId?: string; member?: string; period?: string; status?: string }) {
+  async ledger(id: string, page: number, signal?: AbortSignal, filters?: { billId?: string; member?: string; memberSeat?: string; period?: string; status?: string }) {
     const query = new URLSearchParams({ page: String(page) });
     for (const [key, value] of Object.entries(filters ?? {})) {
       if (value) query.set(key, value);

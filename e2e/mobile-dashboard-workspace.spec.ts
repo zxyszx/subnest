@@ -234,10 +234,10 @@ test("dashboard supports horizontal desktop navigation, manual renewal and mobil
       expect(main?.width).toBeGreaterThan(width - 20);
       expect(header?.width).toBeGreaterThan(width - 20);
       const nav = page.getByTestId("app-header-desktop-nav");
+      await expect(nav.locator('a[href="/expenses"]')).toBeVisible();
       if (width >= 1536) {
         await expect(nav.locator('a[href="/settings"]')).toBeVisible();
-      } else {
-        await expect(nav.getByRole("button", { name: "更多", exact: true })).toHaveText("");
+        await expect(nav.getByRole("button", { name: "更多", exact: true })).toHaveCount(0);
       }
       await expectNoHorizontalOverflow(page, `${path} ${width}px`);
     }

@@ -320,9 +320,9 @@ describe("Header system version entry", () => {
     expect(subscriptionLabel).not.toHaveClass("sr-only", "xl:not-sr-only");
 
     expect(within(desktopNav).getByRole("link", { name: "统计" })).toBeInTheDocument();
-    expect(within(desktopNav).getAllByRole("link")).toHaveLength(4);
-    expect(within(desktopNav).getByRole("button", { name: "更多" })).toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: "设置" })).not.toBeInTheDocument();
+    expect(within(desktopNav).getAllByRole("link")).toHaveLength(8);
+    expect(within(desktopNav).queryByRole("button", { name: "更多" })).not.toBeInTheDocument();
+    expect(within(desktopNav).getByRole("link", { name: "设置" })).toBeInTheDocument();
     expect(screen.getByTestId("account-menu-trigger")).not.toHaveClass("lg:hidden");
   });
 
@@ -370,11 +370,18 @@ describe("Header system version entry", () => {
     expect(mocks.toast.success).toHaveBeenCalled();
   });
 
-  it("places lower-frequency admin destinations in the desktop more menu", async () => {
+  it("places destinations that exceed the available width in the desktop more menu", async () => {
     mocks.useSession.mockReturnValue(adminSession("admin"));
     const user = userEvent.setup();
 
-    renderHeader();
+    const width = vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(500);
+    const bounds = vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, 100, 36));
+    try {
+      renderHeader();
+    } finally {
+      width.mockRestore();
+      bounds.mockRestore();
+    }
 
     const desktopNav = screen.getByTestId("app-header-desktop-nav");
     expect(within(desktopNav).queryByRole("link", { name: "共享收件箱" })).not.toBeInTheDocument();

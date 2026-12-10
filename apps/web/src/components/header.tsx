@@ -18,7 +18,7 @@ import type { SubscriptionFormSubmission } from '@/types/subscription';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { AccountMenu } from '@/components/account-menu';
 import { RenewletBrandMark } from '@/components/brand/renewlet-brand-mark';
-import { getHeaderDesktopNavLinkClass, headerLayout, referenceNavCapacity } from '@/components/header-layout';
+import { getHeaderDesktopNavLinkClass, headerLayout } from '@/components/header-layout';
 import { authClient } from '@/lib/auth-client';
 import { useI18n } from '@/i18n/I18nProvider';
 import type { MessageKey } from '@/i18n/messages';
@@ -49,6 +49,7 @@ type NavItem = { path: string; labelKey: MessageKey; icon: NavIconKey; adminOnly
 
 /** 导航项配置：路径 / 文案 / 图标 key。 */
 const navItems: NavItem[] = [
+  { path: '/expenses', labelKey: 'expenseLive.text5', icon: "statistics" },
   { path: '/', labelKey: 'nav.dashboard', icon: "dashboard" },
   { path: '/subscriptions', labelKey: 'nav.subscriptions', icon: "subscriptions" },
   { path: '/sharing', labelKey: 'nav.sharing', icon: "sharing" },
@@ -58,7 +59,17 @@ const navItems: NavItem[] = [
   { path: '/statistics', labelKey: 'nav.statistics', icon: "statistics" },
   { path: '/settings', labelKey: 'nav.settings', icon: "settings" },
 ];
-const desktopPrimaryPaths = new Set(["/", "/subscriptions", "/sharing", "/statistics"]);
+const illustratedNavIcons: Record<NavIconKey, string> = {
+  dashboard: "home", subscriptions: "subscription", sharing: "users", sharedInbox: "subscribe-files",
+  online2fa: "certificates", calendar: "templates", statistics: "logs", settings: "settings",
+};
+
+function HeaderNavIcon({ icon, className }: { icon: NavIconKey; className: string }) {
+  return <span className={`header-nav-icon ${className}`} aria-hidden="true">
+    {renderNavIcon(icon, "header-nav-outline size-full")}
+    <img className="header-nav-illustration hidden size-full object-contain" src={`/images/anime-nav/${illustratedNavIcons[icon]}.png`} alt="" loading="lazy" />
+  </span>;
+}
 
 function renderNavIcon(icon: NavIconKey, className: string) {
   switch (icon) {
@@ -112,21 +123,36 @@ export function Header({ onAddSubscription, availableTags, platformSuggestions, 
   }, [mobileMenuOpen]);
   const isAuthenticated = Boolean(sessionData?.user);
   const visibleNavItems = navItems.filter((item) => !item.adminOnly || sessionData?.user.role === "admin");
-  const [wideNavigation, setWideNavigation] = useState(() => window.innerWidth >= 1536);
-  const desktopPrimaryItems = visibleNavItems.filter((item) => wideNavigation || desktopPrimaryPaths.has(item.path));
-  const desktopMoreItems = visibleNavItems.filter((item) => !wideNavigation && !desktopPrimaryPaths.has(item.path));
+  const navRef = useRef<HTMLElement>(null);
+  const measureRef = useRef<HTMLDivElement>(null);
+  const [navCount, setNavCount] = useState(navItems.length);
+  const desktopPrimaryItems = visibleNavItems.slice(0, navCount);
+  const desktopMoreItems = visibleNavItems.slice(navCount);
   const desktopMoreActive = desktopMoreItems.some((item) => pathname === item.path || pathname.startsWith(`${item.path}/`));
-  const [navCapacity, setNavCapacity] = useState(() => referenceNavCapacity(1920, 4));
   useEffect(() => {
-    const resize = () => {
-      const width = window.innerWidth;
-      setWideNavigation(width >= 1536);
-      setNavCapacity(referenceNavCapacity(width, desktopPrimaryItems.length));
+    const nav = navRef.current;
+    const measure = measureRef.current;
+    if (!nav || !measure) return;
+    const update = () => {
+      if (!nav.clientWidth) return;
+      const widths = Array.from(measure.children, item => item.getBoundingClientRect().width);
+      const moreWidth = widths.pop() ?? 0;
+      const gap = parseFloat(getComputedStyle(nav).columnGap) || 0;
+      let used = widths.reduce((total, width) => total + width + gap, -gap);
+      let count = widths.length;
+      if (used > nav.clientWidth) {
+        used += moreWidth + gap;
+        while (count && used > nav.clientWidth) used -= widths[--count]! + gap;
+      }
+      setNavCount(count);
     };
-    resize();
-    window.addEventListener("resize", resize);
-    return () => window.removeEventListener("resize", resize);
-  }, [desktopPrimaryItems.length]);
+    update();
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(update);
+    observer.observe(nav);
+    observer.observe(measure);
+    return () => observer.disconnect();
+  }, [sidebar, visibleNavItems.length]);
 
 
 
@@ -135,13 +161,13 @@ export function Header({ onAddSubscription, availableTags, platformSuggestions, 
     <header className={headerLayout.shell} data-testid="app-header" data-sidebar={sidebar ? (collapsed ? "collapsed" : "expanded") : undefined}>
       <RouteProgress />
       <div className={headerLayout.inner} data-testid="app-header-inner">
-        <div className={headerLayout.primaryCluster}>
+        <div className={`${headerLayout.primaryCluster} flex-1`}>
           <button ref={mobileMenuTrigger} type="button" className="reference-nav-button flex h-11 w-11 shrink-0 items-center justify-center border-2 border-border bg-background/75 hover:bg-secondary focus-visible:ring-2 focus-visible:ring-ring md:hidden" aria-label={t("nav.more")} aria-expanded={mobileMenuOpen} aria-controls="mobile-primary-navigation" onClick={() => setMobileMenuOpen((value) => !value)} data-testid="app-header-mobile-menu">
             <Menu className="h-5 w-5" />
           </button>
           <div className={headerLayout.brandCluster} data-header-brand>
             <RenewletBrandMark size="sm" href="/" data-testid="app-header-brand-mark" />
-            <div className={`${headerLayout.brandTextGroup} ${navCapacity.hideBrand && !sidebar ? "hidden" : "hidden md:block"}`} data-header-brand-text>
+            <div className={`${headerLayout.brandTextGroup} hidden lg:block`} data-header-brand-text>
               <Link
                 href="/"
                 className={headerLayout.brandTitleLink}
@@ -158,18 +184,27 @@ export function Header({ onAddSubscription, availableTags, platformSuggestions, 
           </button>}
 
           <span data-header-page-title className="hidden text-sm font-medium text-muted-foreground">{t(visibleNavItems.find((item) => item.path === pathname)?.labelKey ?? "nav.dashboard")}</span>
-          {!sidebar && <nav className={headerLayout.desktopNav} data-testid="app-header-desktop-nav">
-            {desktopPrimaryItems.map((item, index) => (
+          {!sidebar && <nav ref={navRef} className={`${headerLayout.desktopNav} relative flex-1`} data-testid="app-header-desktop-nav">
+            <div aria-hidden="true" className="pointer-events-none invisible absolute inset-x-0 h-0 overflow-hidden">
+            <div ref={measureRef} className="flex w-max">
+              {visibleNavItems.map(item => <span key={item.path} className={getHeaderDesktopNavLinkClass(false)}>
+                <HeaderNavIcon icon={item.icon} className={headerLayout.desktopNavIcon} />
+                <span className={headerLayout.desktopNavLabel}>{t(item.labelKey)}</span>
+              </span>)}
+              <span className={`${getHeaderDesktopNavLinkClass(false)} w-9 justify-center px-2`}><MoreHorizontal className={headerLayout.desktopNavIcon} /></span>
+            </div>
+            </div>
+            {desktopPrimaryItems.map((item) => (
               <NavLink
                 key={item.path}
                 href={item.path}
                 end={item.path === "/"}
                 title={t(item.labelKey)}
                 aria-label={t(item.labelKey)}
-                className={({ isActive }) => `${getHeaderDesktopNavLinkClass(isActive)} ${index >= desktopPrimaryItems.length - navCapacity.compactCount ? "w-9 justify-center px-2" : ""}`}
+                className={({ isActive }) => getHeaderDesktopNavLinkClass(isActive)}
               >
-                {renderNavIcon(item.icon, headerLayout.desktopNavIcon)}
-                <span className={`${headerLayout.desktopNavLabel} ${index >= desktopPrimaryItems.length - navCapacity.compactCount ? "hidden" : ""}`}>{t(item.labelKey)}</span>
+                <HeaderNavIcon icon={item.icon} className={headerLayout.desktopNavIcon} />
+                <span className={headerLayout.desktopNavLabel}>{t(item.labelKey)}</span>
               </NavLink>
             ))}
             {desktopMoreItems.length > 0 ? (
@@ -184,14 +219,14 @@ export function Header({ onAddSubscription, availableTags, platformSuggestions, 
                     <MoreHorizontal className={headerLayout.desktopNavIcon} />
                   </button>
                 </DropdownMenuTrigger>
-                <DropdownMenuContent align="start" className="w-48 rounded-none border-2" aria-label={t("nav.moreDescription")}>
+                <DropdownMenuContent align="start" className="w-52" aria-label={t("nav.moreDescription")}>
                   {desktopMoreItems.map((item) => (
                     <DropdownMenuItem
                       key={item.path}
                       className={pathname === item.path || pathname.startsWith(`${item.path}/`) ? "text-primary" : undefined}
                       onSelect={() => router.push(item.path)}
                     >
-                      {renderNavIcon(item.icon, "mr-3 h-4 w-4 shrink-0")}
+                      <HeaderNavIcon icon={item.icon} className="mr-3 h-4 w-4 shrink-0" />
                       <span>{t(item.labelKey)}</span>
                     </DropdownMenuItem>
                   ))}
@@ -244,7 +279,7 @@ export function Header({ onAddSubscription, availableTags, platformSuggestions, 
 
       {mobileMenuOpen ? <nav id="mobile-primary-navigation" aria-label={t("nav.moreDescription")} className="absolute left-4 top-full mt-2 grid max-h-[calc(var(--app-viewport-height)-5rem)] w-56 max-w-[calc(100vw-2rem)] gap-1 overflow-y-auto rounded-none border-2 border-border bg-background p-2 shadow-lg md:hidden" data-testid="app-header-mobile-nav">
         {visibleNavItems.map((item) => <NavLink key={item.path} href={item.path} end={item.path === "/"} onClick={() => setMobileMenuOpen(false)} className={({ isActive }) => `flex min-h-11 items-center gap-3 rounded-lg px-3 py-2 text-sm ${isActive ? "bg-primary/10 font-semibold text-primary" : "text-muted-foreground hover:bg-secondary"}`}>
-          {renderNavIcon(item.icon, "h-5 w-5 shrink-0")}{t(item.labelKey)}
+          <HeaderNavIcon icon={item.icon} className="h-5 w-5 shrink-0" />{t(item.labelKey)}
         </NavLink>)}
       </nav> : null}
     </header>
@@ -252,7 +287,7 @@ export function Header({ onAddSubscription, availableTags, platformSuggestions, 
       {visibleNavItems.map((item) => (
         <NavLink key={item.path} href={item.path} end={item.path === "/"} title={t(item.labelKey)} aria-label={t(item.labelKey)}
           className={({ isActive }) => `${getHeaderDesktopNavLinkClass(isActive)} ${collapsed ? "justify-center px-0" : ""}`}>
-          {renderNavIcon(item.icon, headerLayout.desktopNavIcon)}
+          <HeaderNavIcon icon={item.icon} className={headerLayout.desktopNavIcon} />
           {!collapsed && <span>{t(item.labelKey)}</span>}
         </NavLink>
       ))}

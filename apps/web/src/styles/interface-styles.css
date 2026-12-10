@@ -458,6 +458,60 @@
   --menu-selection: hsl(var(--primary));
 }
 
+.account-menu .interface-style-menu .interface-style-option.h5-mobile-option-item {
+  min-width: 0;
+  padding-inline: 0.2rem !important;
+  word-break: keep-all;
+}
+
+.account-menu[data-state="closed"] {
+  animation: none;
+}
+
+.login-screen {
+  position: relative;
+  display: grid;
+  min-height: 100svh;
+  align-items: center;
+  justify-items: center;
+  padding: 4.5rem 1rem 2rem;
+}
+
+.login-card,
+.login-language {
+  border: 1px solid var(--style-outline, hsl(var(--border)));
+  background: hsl(var(--card) / 0.88);
+  backdrop-filter: blur(14px);
+  border-radius: var(--style-radius, 0.75rem);
+}
+
+.login-card {
+  width: min(100%, 24rem);
+  padding: 1.5rem;
+  box-shadow: var(--style-shadow, 0 14px 30px #15101c20);
+}
+
+.login-language {
+  position: absolute;
+  inset: max(1rem, env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right)) auto auto;
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.25rem 0.375rem;
+}
+
+:root[data-interface-style="anime"] .login-card {
+  border: 8px solid transparent;
+  border-image: url("/images/anime-lace.svg") 12 round;
+}
+
+@media (min-width: 1024px) {
+  .login-screen {
+    justify-items: end;
+    padding-inline-end: 7vw;
+  }
+}
+
 .account-language-menu [data-state="checked"],
 .interface-style-menu [role="menuitemradio"][data-state="checked"] {
   background: var(--menu-selection);
@@ -498,4 +552,53 @@
 
 :root[data-interface-style="pixel"] :is([data-ui-card], [data-modal-content], .reference-nav-button) {
   border-style: solid;
+}
+
+:root:is([data-interface-style="anime"], [data-interface-style="naive"]) .header-nav-outline {
+  display: none;
+}
+
+:root:is([data-interface-style="anime"], [data-interface-style="naive"]) .header-nav-illustration {
+  display: block;
+}
+
+:root:is([data-interface-style="glass"], [data-interface-style="meow"], [data-interface-style="naive"])
+  [data-testid="app-header"] :is([data-testid="app-header-desktop-nav"], #mobile-primary-navigation) :is(a, button, span.reference-nav-button):not([aria-current="page"]) {
+  border-color: transparent;
+  box-shadow: none;
+}
+
+:root:is([data-interface-style="glass"], [data-interface-style="meow"], [data-interface-style="naive"])
+  [data-testid="app-header-desktop-nav"] .reference-nav-button:not([aria-current="page"], :hover, [data-state="open"]) {
+  background-color: transparent;
+}
+
+:root[data-interface-style="naive"] [data-testid="app-header-desktop-nav"] .reference-nav-button {
+  border-radius: 999px;
+  letter-spacing: 0;
+}
+
+:root[data-interface-style="naive"] [data-testid="app-header-desktop-nav"] [aria-current="page"] {
+  box-shadow: inset 0 -3px hsl(var(--foreground) / 0.16);
+}
+
+:root:is([data-interface-style="anime"], [data-interface-style="meow"], [data-interface-style="naive"])
+  [data-testid="app-header"] :is([data-testid="app-header-desktop-nav"], #mobile-primary-navigation) [aria-current="page"] {
+  background: hsl(var(--primary));
+  border-color: hsl(var(--primary));
+  color: hsl(var(--primary-foreground));
+}
+
+@media (min-width: 768px) {
+  :root:is([data-interface-style="meow"], [data-interface-style="naive"]) .workspace-shell [data-testid="app-header"] {
+    border-color: transparent;
+    background: transparent;
+    backdrop-filter: none;
+    padding: 0.625rem 1rem 0.25rem;
+  }
+
+  :root:is([data-interface-style="meow"], [data-interface-style="naive"]) [data-testid="app-header-inner"] {
+    box-shadow: var(--style-shadow);
+    padding-inline: 0.875rem;
+  }
 }

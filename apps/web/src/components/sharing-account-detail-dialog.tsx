@@ -337,8 +337,8 @@ export function SharingAccountDetailDialog({ account, open, onOpenChange, mode =
                       {detail.seats.map((seat) => (
                           <tr key={seat.id} className={seat.status === "paused" ? "border-l-2 border-l-amber-400 bg-amber-50/40 hover:bg-amber-50/70 dark:bg-amber-950/10" : "border-l-2 border-l-primary/35 bg-card hover:bg-muted/30"}>
                           <td className="px-3 py-2"><span className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-primary font-semibold tabular-nums text-primary-foreground shadow-sm">{seat.seatNumber}</span></td>
-                          <td className="px-3 py-2">
-                            <div className="wrap-anywhere font-medium text-foreground">{seat.memberName ?? t("sharing.noMember")}</div>
+                          <td className="min-w-0 px-3 py-2">
+                            <div className="line-clamp-2 wrap-anywhere font-medium text-foreground" title={seat.memberName ?? undefined}>{seat.memberName ?? t("sharing.noMember")}</div>
                             {seat.contact && <button type="button" className="mt-0.5 flex max-w-56 items-center gap-1 truncate text-left text-xs text-muted-foreground hover:text-primary" title={t("sharing.copyContact")} onClick={async () => { const result = await copyTextToClipboard(seat.contact ?? ""); toast[result.ok ? "success" : "error"](result.ok ? t("sharing.copySuccess") : t("sharing.copyFailed")); }}><ContactTypeIcon type={seat.contactType} contact={seat.contact} /><span className="truncate">{seat.contact}</span><Copy className="h-3 w-3 shrink-0" /></button>}
                           </td>
                           <td className="px-3 py-2 whitespace-nowrap"><Badge variant={statusVariant(seat.status)} className={seatStatusClassName(seat.status)}>{t(seatStatusLabelKeys[seat.status])}</Badge></td>
@@ -347,10 +347,10 @@ export function SharingAccountDetailDialog({ account, open, onOpenChange, mode =
                           <td className="px-3 py-2 whitespace-nowrap">
                             {seat.currentReceivable ? <Badge variant={statusVariant(seat.currentReceivable.status)}>{t(receivableLabels[seat.currentReceivable.status])}</Badge> : "-"}
                           </td>
-                          <td className="px-3 py-2 text-right"><div className="flex flex-wrap justify-end gap-2">{seat.memberName && seat.status !== "vacant" && seat.status !== "archived" ? <Button type="button" size="sm" variant="outline" className="min-h-11" onClick={(event) => openMemberLinks(seat, event.currentTarget)}><Link2 />{t("sharing.verificationLinks")}</Button> : null}
+                          <td className="px-3 py-2 text-right"><div className="ml-auto grid w-max auto-rows-11 grid-cols-2 gap-2 [&>button]:h-full [&>button]:justify-center">{seat.memberName && seat.status !== "vacant" && seat.status !== "archived" ? <Button type="button" size="sm" variant="outline" onClick={(event) => openMemberLinks(seat, event.currentTarget)}><Link2 />{t("sharing.verificationLinks")}</Button> : null}
                             {(seat.status === "active" || seat.status === "paused") && seat.memberName ? <Button type="button" size="sm" variant="outline" onClick={() => { setSeatDialogMode("renew"); setSelectedSeat(seat); }}><RotateCw />{t("sharing.renewSeat")}</Button> : null}
                             {seat.memberName && seat.status !== "vacant" && seat.status !== "archived" ? <Button type="button" size="sm" variant="outline" onClick={() => setMovingSeat(seat)}><ArrowRightLeft />{t("sharing.moveSeat")}</Button> : null}
-                            <Button type="button" size="sm" variant="outline" onClick={() => { setSeatDialogMode("edit"); setSelectedSeat(seat); }}><Pencil />{t(!seat.memberName || seat.status === "vacant" ? "sharing.addMember" : "sharing.editSeat")}</Button>
+                            <Button type="button" size="sm" variant="outline" className="col-start-2 row-start-2" onClick={() => { setSeatDialogMode("edit"); setSelectedSeat(seat); }}><Pencil />{t(!seat.memberName || seat.status === "vacant" ? "sharing.addMember" : "sharing.editSeat")}</Button>
                           </div></td>
                         </tr>
                       ))}
@@ -359,33 +359,25 @@ export function SharingAccountDetailDialog({ account, open, onOpenChange, mode =
                 </div>
                 <div className="divide-y rounded-md border lg:hidden" data-testid="sharing-seat-mobile-list">
                   {detail.seats.map((seat) => (
-                    seat.status === "vacant" && !seat.memberName ? (
-                      <article key={seat.id} className="flex min-h-16 items-center gap-3 bg-card px-4 py-2">
-                        <span aria-label={`${t("sharing.seatNumber")} ${seat.seatNumber}`} className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-muted font-semibold tabular-nums text-muted-foreground">{seat.seatNumber}</span>
-                        <span className="min-w-0 flex-1 text-sm text-muted-foreground">{t("sharing.vacant")}</span>
-                        <Button type="button" className="min-h-11 shrink-0 px-3" variant="outline" onClick={() => { setSeatDialogMode("edit"); setSelectedSeat(seat); }}><Pencil />{t(!seat.memberName || seat.status === "vacant" ? "sharing.addMember" : "sharing.editSeat")}</Button>
-                      </article>
-                    ) : (
                     <article key={seat.id} className={seat.status === "paused" ? "space-y-3 border-l-2 border-l-amber-400 bg-amber-50/40 p-4 dark:bg-amber-950/10" : "space-y-3 border-l-2 border-l-primary/35 bg-card p-4"}>
-                      <div className="flex items-start justify-between gap-3">
-                        <span aria-label={`${t("sharing.seatNumber")} ${seat.seatNumber}`} className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary font-semibold tabular-nums text-primary-foreground">{seat.seatNumber}</span>
+                      <div className="flex min-h-16 items-start justify-between gap-3">
+                        <span aria-label={`${t("sharing.seatNumber")} ${seat.seatNumber}`} className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full font-semibold tabular-nums ${seat.status === "vacant" ? "bg-muted text-muted-foreground" : "bg-primary text-primary-foreground"}`}>{seat.seatNumber}</span>
                         <div className="min-w-0 flex-1">
                           <div className="wrap-anywhere font-medium text-foreground">{seat.memberName ?? t("sharing.noMember")}</div>
-                          {seat.contact && <button type="button" className="flex min-h-11 max-w-full items-center gap-1 text-left text-xs text-muted-foreground hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" title={t("sharing.copyContact")} onClick={async () => { const result = await copyTextToClipboard(seat.contact ?? ""); toast[result.ok ? "success" : "error"](result.ok ? t("sharing.copySuccess") : t("sharing.copyFailed")); }}><ContactTypeIcon type={seat.contactType} contact={seat.contact} /><span className="min-w-0 wrap-anywhere">{seat.contact}</span><Copy className="h-3 w-3 shrink-0" /></button>}
+                          {seat.contact && <button type="button" className="flex min-h-11 max-w-full items-center gap-1 text-left text-xs text-muted-foreground hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" title={seat.contact} aria-label={`${t("sharing.copyContact")} ${seat.contact}`} onClick={async () => { const result = await copyTextToClipboard(seat.contact ?? ""); toast[result.ok ? "success" : "error"](result.ok ? t("sharing.copySuccess") : t("sharing.copyFailed")); }}><ContactTypeIcon type={seat.contactType} contact={seat.contact} /><span className="min-w-0 truncate">{seat.contact}</span><Copy className="h-3 w-3 shrink-0" /></button>}
                         </div>
                         <Badge variant={statusVariant(seat.status)} className={seatStatusClassName(seat.status)}>{t(seatStatusLabelKeys[seat.status])}</Badge>
                       </div>
-                      {seat.memberName || seat.monthlyPrice || seat.expiresAt ? <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-xs">
+                      <dl className="grid min-h-12 grid-cols-2 gap-x-4 gap-y-2 text-xs">
                         <div><dt className="text-muted-foreground">{t("sharing.monthlyPrice")}</dt><dd className="mt-0.5 flex flex-wrap items-center gap-2 font-medium tabular-nums text-foreground">{seat.monthlyPrice && seat.currency ? formatCurrency(Number(seat.monthlyPrice), seat.currency) : "-"}{seat.currentReceivable ? <Badge variant={statusVariant(seat.currentReceivable.status)}>{t(receivableLabels[seat.currentReceivable.status])}</Badge> : null}</dd></div>
                         <div><dt className="text-muted-foreground">{t("sharing.expiresAt")}</dt><dd className="mt-0.5"><SeatExpiry expiresAt={seat.expiresAt} today={today} /></dd></div>
-                      </dl> : null}
-                      <div className="grid grid-cols-2 gap-2 [&>button]:w-full [&>button]:min-w-0 [&>button]:justify-center" data-testid="sharing-seat-mobile-actions">{seat.memberName && seat.status !== "vacant" && seat.status !== "archived" ? <Button type="button" size="sm" variant="outline" className="min-h-11" onClick={(event) => openMemberLinks(seat, event.currentTarget)}><Link2 />{t("sharing.verificationLinks")}</Button> : null}
+                      </dl>
+                      <div className="grid min-h-24 auto-rows-11 grid-cols-2 gap-2 [&>button]:w-full [&>button]:min-w-0 [&>button]:justify-center [&>button]:whitespace-normal" data-testid="sharing-seat-mobile-actions">{seat.memberName && seat.status !== "vacant" && seat.status !== "archived" ? <Button type="button" size="sm" variant="outline" className="min-h-11" onClick={(event) => openMemberLinks(seat, event.currentTarget)}><Link2 />{t("sharing.verificationLinks")}</Button> : null}
                         {(seat.status === "active" || seat.status === "paused") && seat.memberName ? <Button type="button" className="min-h-11 min-w-0 flex-1 px-2" onClick={() => { setSeatDialogMode("renew"); setSelectedSeat(seat); }}><RotateCw />{t("sharing.renewSeat")}</Button> : null}
-                        <Button type="button" className="min-h-11 min-w-0 flex-1 px-2" variant="outline" onClick={() => { setSeatDialogMode("edit"); setSelectedSeat(seat); }}><Pencil />{t(!seat.memberName || seat.status === "vacant" ? "sharing.addMember" : "sharing.editSeat")}</Button>
+                        <Button type="button" className="col-start-1 row-start-2 min-h-11 px-2" variant="outline" onClick={() => { setSeatDialogMode("edit"); setSelectedSeat(seat); }}><Pencil />{t(!seat.memberName || seat.status === "vacant" ? "sharing.addMember" : "sharing.editSeat")}</Button>
                         {seat.memberName && seat.status !== "vacant" && seat.status !== "archived" ? <Button type="button" className="h-11 w-11 shrink-0" size="icon" variant="outline" aria-label={t("sharing.moveSeat")} title={t("sharing.moveSeat")} onClick={() => setMovingSeat(seat)}><ArrowRightLeft /></Button> : null}
                       </div>
                     </article>
-                    )
                   ))}
                 </div>
               </section>
@@ -397,7 +389,7 @@ export function SharingAccountDetailDialog({ account, open, onOpenChange, mode =
         </DialogContent>
       </Dialog>
 
-      {account && ledgerOpen ? <SharingLedgerDialog account={account} initialBillId={ledgerBillId} onClose={() => { setLedgerOpen(false); setLedgerBillId(undefined); setLedgerRevision((value) => value + 1); }} /> : null}
+      {account && ledgerOpen ? <SharingLedgerDialog account={account} seats={detail?.seats} initialBillId={ledgerBillId} onClose={() => { setLedgerOpen(false); setLedgerBillId(undefined); setLedgerRevision((value) => value + 1); }} /> : null}
       {account ? <SharingSeatDialog account={account} seat={selectedSeat} mode={seatDialogMode} open={Boolean(selectedSeat) && !ledgerOpen} ledgerRevision={ledgerRevision} onOpenChange={(nextOpen) => !nextOpen && setSelectedSeat(null)} onOpenLedger={(billId) => { setLedgerBillId(billId); setLedgerOpen(true); }} /> : null}
       <Dialog open={Boolean(movingSeat)} onOpenChange={(nextOpen) => !nextOpen && !movingInFlight.current && setMovingSeat(null)}>
         <DialogContent layout="frame" className="workspace-detail-panel sharing-move-panel gap-0 p-0" closeLabel={t("sharing.cancel")} dismissMode="explicit">
@@ -699,7 +691,7 @@ function SharingSeatDialog({ account, seat, mode, open, ledgerRevision, onOpenCh
             </section>
           ) : null}
           {mode === "edit" ? <FormField id="sharing-seat-status" label={t("sharing.status")} description={draft.status === "vacant" ? t("sharing.vacantClearsSeat") : undefined}>
-            {(field) => <div id={field.id} aria-describedby={field.describedBy} className="grid grid-cols-3 gap-2">
+            {(field) => <div id={field.id} aria-describedby={field.describedBy} className="grid grid-cols-3 gap-2 [&>button]:min-h-11 [&>button]:min-w-0 [&>button]:px-2 [&>button]:whitespace-normal">
               {seatStatuses.map((status) => <Button key={status} type="button" variant={draft.status === status ? "default" : "outline"} aria-pressed={draft.status === status} onClick={() => update("status", status)}>{t(seatStatusLabelKeys[status])}</Button>)}
             </div>}
           </FormField> : <p className="text-sm font-medium">{seat.memberName || `${t("sharing.seatNumber")} #${seat.seatNumber}`}</p>}
@@ -723,7 +715,7 @@ function SharingSeatDialog({ account, seat, mode, open, ledgerRevision, onOpenCh
             </FormFieldRow>
             <FormField id="sharing-seat-cycle" label={t("sharing.billingCycle")}>
               {(field) => <div id={field.id} aria-describedby={field.describedBy} className="space-y-2">
-                <div className="grid grid-cols-3 gap-2 min-[390px]:grid-cols-5">
+                <div className="grid grid-cols-3 gap-2 sm:grid-cols-5 [&>button]:min-h-11 [&>button]:min-w-0 [&>button]:px-2 [&>button]:whitespace-normal">
                   {SHARING_BILLING_MONTH_PRESETS.map((months) => (
                     <Button
                       key={months}

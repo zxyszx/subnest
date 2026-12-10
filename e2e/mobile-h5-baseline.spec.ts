@@ -203,7 +203,9 @@ test.describe("public H5 chrome", () => {
   test("login and setup routes keep native mobile viewport constraints", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 640 });
     await page.goto("/login");
-    await expect(page.getByRole("heading", { name: "欢迎回来" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "SubNest" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "中文", exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: /Passkey|通行密钥/i })).toBeVisible();
 
     const viewportMeta = await page.locator('meta[name="viewport"]').getAttribute("content");
     expect(viewportMeta).toContain("viewport-fit=cover");
