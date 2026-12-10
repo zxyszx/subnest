@@ -141,7 +141,9 @@ test("mobile subscription and sharing everyday operation audit", async ({ page }
     await expect(seats).toBeVisible();
     const vacantRow = seats.locator("article").filter({ hasText: "空闲" }).first();
     await expect(vacantRow).toBeVisible();
-    expect((await vacantRow.boundingBox())!.height).toBeLessThanOrEqual(80);
+    const occupiedRow = seats.locator("article").filter({ hasText: "使用中" }).first();
+    await expect(occupiedRow).toBeVisible();
+    expect(Math.abs((await vacantRow.boundingBox())!.height - (await occupiedRow.boundingBox())!.height)).toBeLessThanOrEqual(8);
     await vacantRow.getByRole("button", { name: "添加成员", exact: true }).click();
     const vacantEditor = page.getByRole("dialog").filter({ has: page.getByRole("heading", { name: /添加成员.*#2/ }) });
     await expect(vacantEditor).toBeVisible();
