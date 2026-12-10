@@ -1,4 +1,5 @@
 import { useState } from "react";
+import Link from "@/components/router-link";
 import { useI18n } from "@/i18n/I18nProvider";
 import { useSubscriptionAnalytics } from "@/hooks/use-subscriptions";
 import {
@@ -434,21 +435,21 @@ export default function ExpenseDashboard() {
                   >
                     <div className="alerts">
                       {due.map((s) => (
-                        <a key={s.id} href="/subscriptions">
+                        <Link key={s.id} href="/subscriptions">
                           <span>{s.name}</span>
                           <small>{s.nextBillingDate}</small>
                           <b>{t("expenseLive.text53")}</b>
-                        </a>
+                        </Link>
                       ))}
                       {actionSeats
                         .map((s) => (
-                          <a key={s.id} href="/sharing">
+                          <Link key={s.id} href="/sharing">
                             <span>
                               {s.memberName || s.seatNumber} · {s.account.name}
                             </span>
                             <small>{s.expiresAt}</small>
                             <b>{t("expenseLive.text53")}</b>
-                          </a>
+                          </Link>
                         ))}
                       {!due.length &&
                         !actionSeats.length &&
@@ -566,7 +567,7 @@ export default function ExpenseDashboard() {
                             <td>{s.currentReceivable ? t(receivableLabels[s.currentReceivable.status]) : "—"}</td>
                             <td>{s.expiresAt ?? "—"}</td>
                             <td>
-                              <a href="/sharing">{t("expenseLive.text73")}</a>
+                              <Link href="/sharing">{t("expenseLive.text73")}</Link>
                             </td>
                           </tr>
                         ))}
@@ -613,7 +614,7 @@ export default function ExpenseDashboard() {
                               {a.occupiedSeats} / {a.capacity}
                             </td>
                             <td>
-                              <a href="/sharing">{t("expenseLive.text76")}</a>
+                              <Link href="/sharing">{t("expenseLive.text76")}</Link>
                             </td>
                           </tr>
                         ))}

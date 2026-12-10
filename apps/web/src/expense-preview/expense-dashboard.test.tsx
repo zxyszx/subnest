@@ -1,5 +1,6 @@
 import { render, screen, fireEvent } from "@testing-library/react";
 import { beforeAll, describe, expect, it, vi } from "vitest";
+import { MemoryRouter } from "react-router";
 import {
   loadAndActivateLocale,
   translate,
@@ -99,14 +100,15 @@ vi.mock("@/modules/subscriptions/application/use-dashboard-stats", () => ({
 vi.mock("@/hooks/use-zoned-today", () => ({
   useZonedToday: () => "2026-11-17",
 }));
-vi.mock("@/components/route-progress", () => ({
+vi.mock("@/components/route-progress", async (importOriginal) => ({
+  ...await importOriginal<typeof import("@/components/route-progress")>(),
   useRouteReady: () => undefined,
 }));
 vi.mock("@/components/header", () => ({ Header: () => null }));
 import ExpenseDashboard from "./expense-dashboard";
 describe("live expense homepage", () => {
   it("renders live records, links management and does not invent historical charts", () => {
-    render(<ExpenseDashboard />);
+    render(<MemoryRouter><ExpenseDashboard /></MemoryRouter>);
     expect(screen.getAllByText("Real Car").length).toBeGreaterThan(0);
     expect(screen.getAllByText("Real Subscription").length).toBeGreaterThan(0);
     expect(screen.queryByText("¥1,248.00")).not.toBeInTheDocument();

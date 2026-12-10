@@ -1,5 +1,6 @@
 import { getEffectiveSubscriptionStatus } from "@/modules/subscriptions/domain/subscription-status";
 import { useState } from "react";
+import Link from "@/components/router-link";
 import type { SubscriptionCollectionItem } from "@/types/subscription";
 import type { SharingAccount, SharingAccountDetail } from "@renewlet/shared/schemas/sharing";
 import { useI18n } from "@/i18n/I18nProvider";
@@ -59,10 +60,10 @@ export function ExpenseServers({subscriptions, accounts, details, today, currenc
         </> : <p className="empty">{t("expenseService.noReceivables")}</p>}
       </Panel>
       <Panel title={t("expenseLive.text62")} hint={t("expenseService.calendarHint")}>
-        <div className="timeline service-timeline">{renewals.map(s=><a href="/subscriptions" key={s.id}>
+        <div className="timeline service-timeline">{renewals.map(s=><Link href="/subscriptions" key={s.id}>
           <b className="name-label"><Icon/>{s.name}</b><span>{s.nextBillingDate} · {s.currency} {s.price}</span>
           <small>{t("expenseService.days",{days:serviceDays(s,today) ?? 0})}</small>
-        </a>)}{!renewals.length&&<p className="empty">{t("expenseService.noRenewals")}</p>}</div>
+        </Link>)}{!renewals.length&&<p className="empty">{t("expenseService.noRenewals")}</p>}</div>
         <div className="totals"><p>{t("expenseService.thisMonth")}<b>{sum(renewals.filter(s=>s.nextBillingDate.slice(0,7)===today.slice(0,7)))}</b></p><p>{t("expenseService.nextMonth")}<b>{sum(renewals.filter(s=>s.nextBillingDate.slice(0,7)===nextMonth(today)))}</b></p></div>
       </Panel>
     </section>
@@ -86,7 +87,7 @@ export function ExpenseServers({subscriptions, accounts, details, today, currenc
           <div className="summary"><span>{t("expenseLive.text77")} {cars.length}</span><span>{t("expenseLive.text67")} {cars.reduce((n,a)=>n+a.occupiedSeats,0)} / {cars.reduce((n,a)=>n+a.capacity,0)}</span></div>
           <p>{t("expenseLive.text13")} {format(cars.reduce((n,a)=>n+sharingMonthlyRevenue(a,currency,convert),0))}</p>
           <div className="service-price"><span>{t("expenseService.price")}</span><b>{s.currency} {s.price}</b></div>
-          <a className="service-manage" href="/subscriptions">{t("expenseLive.text78")}</a>
+          <Link className="service-manage" href="/subscriptions">{t("expenseLive.text78")}</Link>
         </article>;
       })}</div>{!rows.length&&<p className="empty">{t("expensePreview.text171")}</p>}
     </Panel>
