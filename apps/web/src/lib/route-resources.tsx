@@ -33,7 +33,7 @@ interface RouteResource {
 
 const loadPrivateAppShell = () => import("@/components/private-app-shell");
 const loadDashboard = () => import("@/pages/dashboard");
-const loadExpenses = () => import("@/expense-preview/expense-dashboard");
+const loadExpenses = () => import("@/expense-preview/reference-dashboard");
 const loadSubscriptions = () => import("@/pages/subscriptions");
 const loadSharing = () => import("@/pages/sharing");
 const loadOnlineTotp = () => import("@/pages/online-totp");
@@ -95,7 +95,6 @@ export const routeResources = {
     path: "/expenses",
     load: loadExpenses,
     fallback: DashboardRouteFallback,
-    loadData: loadOverviewData,
     usesPrivateShell: true,
   },
   dashboard: {

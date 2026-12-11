@@ -582,6 +582,20 @@
   box-shadow: inset 0 -3px hsl(var(--foreground) / 0.16);
 }
 
+:root[data-interface-style="premium"] :is([data-testid="app-header-desktop-nav"], .workspace-side-nav, #mobile-primary-navigation) [aria-current="page"] {
+  color: #6f4e0c;
+  background: #a87c2221;
+  border-color: #a87c22;
+  box-shadow: inset 0 -2px #a87c22;
+}
+
+:root[data-interface-style="premium"].dark :is([data-testid="app-header-desktop-nav"], .workspace-side-nav, #mobile-primary-navigation) [aria-current="page"] {
+  color: #f0d58f;
+  background: #d7a63d1a;
+  border-color: #e7be5c9e;
+  box-shadow: inset 0 -2px #d7a63d;
+}
+
 :root:is([data-interface-style="anime"], [data-interface-style="meow"], [data-interface-style="naive"])
   [data-testid="app-header"] :is([data-testid="app-header-desktop-nav"], #mobile-primary-navigation) [aria-current="page"] {
   background: hsl(var(--primary));
