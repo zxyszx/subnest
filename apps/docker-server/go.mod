@@ -1,6 +1,6 @@
 module github.com/zhiyingzzhou/renewlet/apps/docker-server
 
-go 1.26.11
+go 1.26.12
 
 require (
 	github.com/arran4/golang-ical v0.3.5
@@ -13,10 +13,10 @@ require (
 	github.com/pquerna/otp v1.5.0
 	github.com/studio-b12/gowebdav v0.12.0
 	github.com/zendev-sh/goai v0.7.11
-	golang.org/x/net v0.62.0
-	golang.org/x/sync v0.24.0
-	golang.org/x/sys v0.49.0
-	golang.org/x/text v0.43.0
+	golang.org/x/net v0.64.0
+	golang.org/x/sync v0.25.0
+	golang.org/x/sys v0.50.0
+	golang.org/x/text v0.44.0
 )
 
 require (
@@ -56,7 +56,7 @@ require (
 	github.com/spf13/pflag v1.0.10 // indirect
 	github.com/tinylib/msgp v1.6.4 // indirect
 	github.com/x448/float16 v0.8.4 // indirect
-	golang.org/x/crypto v0.58.0 // indirect
+	golang.org/x/crypto v0.60.0 // indirect
 	golang.org/x/image v0.45.0 // indirect
 	golang.org/x/oauth2 v0.36.0 // indirect
 	modernc.org/libc v1.72.3 // indirect
