@@ -1,6 +1,6 @@
 module github.com/zhiyingzzhou/renewlet/apps/docker-server
 
-go 1.26.11
+go 1.26.12
 
 require (
 	github.com/arran4/golang-ical v0.3.5
