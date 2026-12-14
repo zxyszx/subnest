@@ -105,7 +105,7 @@ test("reference topbar keeps fixed height and reachable navigation across widths
     await page.setViewportSize({ width, height: 900 });
     await expect(header).toBeVisible();
     await expect.poll(async () => Math.round((await header.boundingBox())!.height)).toBe(65);
-    expect(await header.evaluate((node) => node.scrollWidth <= node.clientWidth + 1)).toBe(true);
+    await expect.poll(() => header.evaluate(node => node.scrollWidth - node.clientWidth)).toBeLessThanOrEqual(1);
     const mobile = page.getByTestId("app-header-mobile-menu");
     if (width < 768) {
       await expect(mobile).toBeVisible();
