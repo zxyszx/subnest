@@ -85,7 +85,7 @@ vi.mock("@/i18n/I18nProvider", () => ({
         "system.noUpdateTitle": "已是最新版本",
         "system.openUpdateDialog": "打开系统更新",
         "system.cloudflareDeployGuide": "Cloudflare 部署说明",
-        "system.recheck": "重新检查",
+        "system.recheck": "检查更新",
         "system.releaseLink": "发布页",
         "system.restartNow": "立即重启",
         "system.restartRequired": "请重启服务以应用更新",
@@ -213,7 +213,7 @@ describe("Header system version entry", () => {
     expect(screen.queryByText("订阅与会员共享管理")).not.toBeInTheDocument();
 
     await user.click(screen.getByTestId("account-menu-trigger"));
-    await user.click(await screen.findByRole("menuitem", { name: "重新检查" }));
+    await user.click(await screen.findByRole("menuitem", { name: "检查更新" }));
 
     expect(await screen.findByText("当前版本")).toBeInTheDocument();
     expect(mocks.useSystemUpdateStatus).toHaveBeenLastCalledWith(true, false);
@@ -233,7 +233,7 @@ describe("Header system version entry", () => {
     renderHeader();
 
     await user.click(screen.getByTestId("account-menu-trigger"));
-    expect(screen.queryByRole("menuitem", { name: "重新检查" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("menuitem", { name: "检查更新" })).not.toBeInTheDocument();
     await user.click(await screen.findByRole("menuitem", { name: /^v/ }));
 
     expect(await screen.findByText("当前版本")).toBeInTheDocument();
@@ -320,7 +320,8 @@ describe("Header system version entry", () => {
     expect(subscriptionLabel).not.toHaveClass("sr-only", "xl:not-sr-only");
 
     expect(within(desktopNav).getByRole("link", { name: "统计" })).toBeInTheDocument();
-    expect(within(desktopNav).getAllByRole("link")).toHaveLength(8);
+    expect(within(desktopNav).getAllByRole("link")).toHaveLength(9);
+    expect(desktopNav.querySelector('a[href="/members"]')).toBeInTheDocument();
     expect(within(desktopNav).queryByRole("button", { name: "更多" })).not.toBeInTheDocument();
     expect(within(desktopNav).getByRole("link", { name: "设置" })).toBeInTheDocument();
     expect(screen.getByTestId("account-menu-trigger")).not.toHaveClass("lg:hidden");

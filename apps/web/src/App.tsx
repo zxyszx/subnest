@@ -19,6 +19,7 @@ import {
 const PrivateAppShell = lazy(lazyPrivateAppShellLoader);
 const Dashboard = lazy(lazyRouteLoader("dashboard"));
 const Expenses = lazy(lazyRouteLoader("expenses"));
+const Members = lazy(lazyRouteLoader("members"));
 const Subscriptions = lazy(lazyRouteLoader("subscriptions"));
 const Sharing = lazy(lazyRouteLoader("sharing"));
 const OnlineTotp = lazy(lazyRouteLoader("onlineTotp"));
@@ -54,6 +55,7 @@ export default function App() {
           <Route element={<ProtectedRoute><PrivateAppShell /></ProtectedRoute>}>
             <Route index element={<Dashboard />} />
             <Route path="expenses" element={<Expenses />} />
+            <Route path="members" element={<Members />} />
             <Route path="subscriptions" element={<Subscriptions />} />
             <Route path="sharing" element={<Sharing />} />
             <Route path="online-2fa" element={<OnlineTotp />} />

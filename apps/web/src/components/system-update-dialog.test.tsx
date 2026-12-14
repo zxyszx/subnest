@@ -39,7 +39,7 @@ vi.mock("@/i18n/I18nProvider", () => ({
         "system.latestVersion": "最新版本",
         "system.noUpdateTitle": "已是最新版本",
         "system.openUpdateDialog": "打开系统更新",
-        "system.recheck": "重新检查",
+        "system.recheck": "检查更新",
         "system.releaseLink": "发布页",
         "system.restartNow": "立即重启",
         "system.restartRequired": "请重启服务以应用更新",
@@ -175,7 +175,7 @@ describe("SystemUpdateDialog", () => {
     await user.click(screen.getByRole("button", { name: "打开系统更新" }));
     expect(await screen.findByText("当前版本")).toBeInTheDocument();
 
-    await user.click(screen.getByRole("button", { name: "重新检查" }));
+    await user.click(screen.getByRole("button", { name: "检查更新" }));
 
     await waitFor(() => expect(mocks.apiFetch).toHaveBeenCalledWith(expect.stringContaining("force=true"), expect.anything(), expect.anything()));
   });

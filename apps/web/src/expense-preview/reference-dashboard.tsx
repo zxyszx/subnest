@@ -10,23 +10,23 @@ import "./reference-dashboard.css";
 type Label = readonly [string, string];
 type Panel = { title: Label; subtitle?: Label; empty?: Label; wide?: boolean; plot?: boolean; legend?: Label[] };
 const dashboardMetricNotes = [
-  ["计入流量统计的服务器", "Servers included in traffic totals"],
+  ["计入流量统计的订阅服务", "Subscriptions included in traffic totals"],
   ["上传速率", "Upload speed"],
   ["连接数 · IP 数", "Connections · IPs"],
-  ["在线服务器", "Servers online"],
-  ["设有流量限额的服务器", "Servers with a traffic limit"],
+  ["在线订阅服务", "Subscriptions online"],
+  ["设有流量限额的订阅服务", "Subscriptions with a traffic limit"],
   ["超额用户", "Users over quota"],
 ] satisfies Label[];
 const tabs = {
   dashboard: {
     title: ["仪表盘", "Dashboard"],
-    metrics: [["已用流量", "Traffic used"], ["实时网速", "Live speed"], ["在线", "Online"], ["服务器", "Servers"], ["有限额服务器配额", "Server quota"], ["用户状态", "User status"]],
+    metrics: [["已用流量", "Traffic used"], ["实时网速", "Live speed"], ["在线", "Online"], ["订阅服务", "Subscriptions"], ["有限额订阅服务配额", "Subscription quota"], ["用户状态", "User status"]],
     panels: [
       { title: ["近 30 天每日流量", "Daily traffic over 30 days"], subtitle: ["每天的总用量，虚线为 7 日均值", "Daily totals and 7-day average"], wide: true, plot: true, legend: [["7 日均值", "7-day average"], ["日消耗", "Daily usage"]] },
-      { title: ["实时网速", "Live speed"], subtitle: ["所有服务器汇总 · 打开页面后开始记录", "All servers · recorded after opening this page"], empty: ["暂无网速记录", "No speed measurements"], plot: true, legend: [["上传", "Upload"], ["下载", "Download"]] },
+      { title: ["实时网速", "Live speed"], subtitle: ["所有订阅服务汇总 · 打开页面后开始记录", "All subscriptions · recorded after opening this page"], empty: ["暂无网速记录", "No speed measurements"], plot: true, legend: [["上传", "Upload"], ["下载", "Download"]] },
       { title: ["用户用量排行", "User traffic ranking"] },
-      { title: ["节点用量排行", "Node traffic ranking"] },
-      { title: ["流量去向", "Traffic distribution"], subtitle: ["按服务器", "By server"], empty: ["暂无服务器", "No servers"] },
+      { title: ["车位用量排行", "Seat traffic ranking"] },
+      { title: ["流量去向", "Traffic distribution"], subtitle: ["按订阅服务", "By subscription"], empty: ["暂无订阅服务", "No subscriptions"] },
     ],
   },
   users: {
@@ -40,22 +40,22 @@ const tabs = {
     columns: [["用户", "User"], ["套餐", "Plan"], ["本期用量", "Usage"], ["本周期配额", "Quota"], ["实时网速", "Live speed"], ["连接", "Connections"]],
   },
   nodes: {
-    title: ["节点", "Nodes"],
-    metrics: [["节点总数", "Total nodes"], ["有流量 / 连接", "Traffic / connections"], ["最忙的节点", "Busiest node"], ["当前连接", "Current connections"]],
+    title: ["车位", "Seats"],
+    metrics: [["车位总数", "Total seats"], ["有流量 / 连接", "Traffic / connections"], ["最忙的车位", "Busiest node"], ["当前连接", "Current connections"]],
     panels: [
-      { title: ["流量地图", "Traffic map"], subtitle: ["按服务器分区", "Grouped by server"], wide: true },
-      { title: ["协议构成", "Protocol distribution"], subtitle: ["内圈节点数 · 外圈用量", "Node counts and usage"] },
+      { title: ["流量地图", "Traffic map"], subtitle: ["按订阅服务分区", "Grouped by subscription"], wide: true },
+      { title: ["协议构成", "Protocol distribution"], subtitle: ["内圈车位数 · 外圈用量", "Seat counts and usage"] },
     ],
-    columns: [["节点", "Node"], ["服务器", "Server"], ["协议", "Protocol"], ["本期用量", "Usage"], ["实时网速", "Live speed"], ["连接", "Connections"], ["在线用户", "Online users"]],
+    columns: [["车位", "Seat"], ["订阅服务", "Subscription"], ["协议", "Protocol"], ["本期用量", "Usage"], ["实时网速", "Live speed"], ["连接", "Connections"], ["在线用户", "Online users"]],
   },
   servers: {
-    title: ["服务器", "Servers"],
+    title: ["订阅服务", "Subscriptions"],
     metrics: [["在线", "Online"], ["总网速", "Total speed"], ["已用流量", "Traffic used"], ["配额吃紧", "Quota at risk"], ["当前连接", "Current connections"]],
     panels: [
       { title: ["配额会不会提前用完", "Quota forecast"], subtitle: ["横轴周期已过，纵轴配额已用", "Cycle elapsed and quota used"], plot: true },
-      { title: ["续费日历", "Renewal calendar"], subtitle: ["未来 60 天到期的服务器", "Servers due in the next 60 days"] },
+      { title: ["续费日历", "Renewal calendar"], subtitle: ["未来 60 天到期的订阅服务", "Subscriptions due in the next 60 days"] },
     ],
-    columns: [["服务器", "Server"], ["状态", "Status"], ["用量", "Usage"], ["配额", "Quota"], ["实时网速", "Live speed"], ["连接", "Connections"]],
+    columns: [["订阅服务", "Subscription"], ["状态", "Status"], ["用量", "Usage"], ["配额", "Quota"], ["实时网速", "Live speed"], ["连接", "Connections"]],
   },
 } satisfies Record<string, { title: Label; metrics: Label[]; panels: Panel[]; columns?: Label[] }>;
 
@@ -113,9 +113,9 @@ export default function ReferenceDashboard() {
               <div className="traffic-reference-empty">{empty}</div>
             </Card>
             <Card className="traffic-reference-panel">
-              <h2>{label(["服务器状态", "Server status"])}</h2>
+              <h2>{label(["订阅服务状态", "Subscription status"])}</h2>
               <p>{label(["条形表示配额使用量，竖线表示时间进度", "Bars show quota used, markers show time elapsed"])}</p>
-              <div className="traffic-reference-empty">{label(["暂无服务器", "No servers"])}</div>
+              <div className="traffic-reference-empty">{label(["暂无订阅服务", "No subscriptions"])}</div>
             </Card>
           </div> : "columns" in tab && <Card className="traffic-reference-panel traffic-reference-table">
             <h2>{label(tab.title)}</h2>

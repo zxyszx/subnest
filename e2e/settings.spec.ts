@@ -15,6 +15,35 @@ import {
   gotoSettingsSectionAfterHydration,
 } from "./support/settings";
 
+test("eight styles cover expenses, member dialogs and compact navigation", async ({ page }) => {
+  test.setTimeout(180000);
+  for (const width of [320, 1440]) {
+    await page.setViewportSize({ width, height: 880 });
+    await page.goto("/expenses");
+    for (const style of ["pixel", "flat", "anime", "premium", "glass", "meow", "naive", "ink"]) {
+      await page.getByTestId("account-menu-trigger").click();
+      const choices = page.locator(".interface-style-option");
+      await expect(choices).toHaveCount(8);
+      await choices.filter({ has: page.locator(`[data-style-icon="${style}"]`) }).click();
+      await expect(page.locator("html")).toHaveAttribute("data-interface-style", style);
+      await page.keyboard.press("Escape");
+      await expect(page.locator("[data-header-brand-text]")).toBeVisible();
+      for (const name of ["用户", "车位", "订阅服务", "仪表盘"]) {
+        await page.getByRole("tab", { name, exact: true }).click();
+        await expect(page.getByRole("tabpanel")).toBeVisible();
+        await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+      }
+      await page.screenshot({ path: `artifacts/themes/${style}-${width}.png`, animations: "disabled" });
+      if (width === 320) await page.getByTestId("app-header-mobile-menu").click();
+      await page.locator('a[href="/members"]:visible').first().click();
+      await page.getByRole("button", { name: "添加用户" }).click();
+      await expect(page.getByRole("dialog")).toBeInViewport({ ratio: 0.98 });
+      await page.keyboard.press("Escape");
+      await page.locator('a[href="/expenses"]:visible').first().click();
+    }
+  }
+});
+
 test("interface styles apply to navigation and dialogs and survive reload", async ({ page }) => {
   await gotoSettingsSectionAfterHydration(page, "settings-appearance");
   const styles = page.getByRole("group", { name: "界面风格" });
@@ -41,7 +70,8 @@ test("interface styles apply to navigation and dialogs and survive reload", asyn
   await page.setViewportSize({ width: 390, height: 850 });
   await expect(page.getByRole("button", { name: "打开系统更新" })).toHaveCount(0);
   await page.getByTestId("account-menu-trigger").click();
-  await page.getByRole("menuitem", { name: /^v\d/ }).click();
+  await expect(page.getByRole("menuitem", { name: /^v\d/ })).toHaveCount(0);
+  await page.getByRole("menuitem", { name: "检查更新" }).click();
   const dialog = page.getByRole("dialog");
   await expect(dialog).toHaveCSS("backdrop-filter", "blur(18px) saturate(1.45)");
   await page.keyboard.press("Escape");

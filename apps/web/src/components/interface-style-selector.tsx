@@ -54,7 +54,7 @@ export default function InterfaceStyleSelector({ menu = false }: { menu?: boolea
           return (
             <DropdownMenuRadioItem key={option} value={option} onSelect={(event) => event.preventDefault()}
               className="interface-style-option min-h-12 flex-col justify-center gap-1 rounded-md border px-1 text-center text-xs data-[state=checked]:border-primary data-[state=checked]:bg-accent">
-              <Icon className="size-4" aria-hidden="true" />
+              <Icon data-style-icon={option} className="size-4" aria-hidden="true" />
               {t(label)}
             </DropdownMenuRadioItem>
           );
@@ -67,13 +67,16 @@ export default function InterfaceStyleSelector({ menu = false }: { menu?: boolea
     <fieldset className="grid gap-2">
       <legend className="mb-2 text-sm font-medium">{t("theme.style")}</legend>
       <div className="flex flex-wrap gap-2">
-        {options.map((option) => (
+        {options.map((option) => {
+          const Icon = styles[option][1];
+          return (
           <Button key={option} type="button" size="sm" className="min-h-11"
             variant={style === option ? "default" : "outline"} aria-pressed={style === option}
             onClick={() => selectStyle(option)}>
-            {t(styles[option][0])}
+            <Icon data-style-icon={option} className="size-4" aria-hidden="true" />{t(styles[option][0])}
           </Button>
-        ))}
+          );
+        })}
       </div>
     </fieldset>
   );

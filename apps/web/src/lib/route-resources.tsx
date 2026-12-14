@@ -91,6 +91,12 @@ function LightweightRouteFallback() {
 }
 
 export const routeResources = {
+  members: {
+    path: "/members",
+    load: () => import("@/pages/member-preview"),
+    fallback: DashboardRouteFallback,
+    usesPrivateShell: true,
+  },
   expenses: {
     path: "/expenses",
     load: loadExpenses,

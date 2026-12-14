@@ -1,5 +1,6 @@
 import { BookOpen, ChevronUp, HardDrive, Languages, LogOut, Moon, RefreshCw, Settings, Sun, Tag } from "lucide-react";
-import { lazy, Suspense, useState } from "react";
+import { useState } from "react";
+import InterfaceStyleSelector from "@/components/interface-style-selector";
 import { useSystemVersion } from "@/hooks/use-system-version";
 import { clientBuildVersion } from "@/lib/client-build-info";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -13,7 +14,6 @@ import { useRouter } from "@/lib/router";
 import { useTheme } from "@/lib/theme-provider";
 import { cn } from "@/lib/utils";
 
-const InterfaceStyleSelector = lazy(() => import("@/components/interface-style-selector"));
 const helpPages: Record<Locale, string> = { "zh-CN": "README.zh-CN.md", "en-US": "README.md" };
 
 export function AccountMenu({ compact = false, className, onOpenVersion }: {
@@ -95,7 +95,7 @@ export function AccountMenu({ compact = false, className, onOpenVersion }: {
           {resolvedTheme === "dark" ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}{t("header.toggleTheme")}
         </DropdownMenuItem>
         <DropdownMenuSeparator />
-        <Suspense fallback={null}><InterfaceStyleSelector menu /></Suspense>
+        <InterfaceStyleSelector menu />
         <DropdownMenuRadioGroup aria-label={t("settings.language")} className="account-language-menu" value={locale}
           onValueChange={(value) => { if (value === "zh-CN" || value === "en-US") void selectLanguage(value); }}>
           <Languages aria-hidden="true" className="size-4 text-muted-foreground" />
@@ -110,15 +110,12 @@ export function AccountMenu({ compact = false, className, onOpenVersion }: {
             <BookOpen className="size-4" />{t("sharing.userGuide")}
           </a>
         </DropdownMenuItem>
-        {onOpenVersion && user?.role === "admin" ? <DropdownMenuItem className="account-menu-action" onSelect={onOpenVersion}>
-          <RefreshCw className="size-4" />{t("system.recheck")}
-        </DropdownMenuItem> : null}
         {onOpenVersion && (
           <>
             <DropdownMenuSeparator />
             <DropdownMenuItem className="account-menu-action" onSelect={onOpenVersion}>
-              <Tag className="size-4" />
-              {t("system.badgeVersion", { version: version?.currentVersion ?? clientBuildVersion })}
+              {user?.role === "admin" ? <><RefreshCw className="size-4" />{t("system.recheck")}</> : <Tag className="size-4" />}
+              <span aria-hidden={user?.role === "admin"} className="text-xs tabular-nums text-muted-foreground">{t("system.badgeVersion", { version: version?.currentVersion ?? clientBuildVersion })}</span>
             </DropdownMenuItem>
           </>
         )}

@@ -44,7 +44,7 @@ interface HeaderProps {
   pageActions?: ReactNode;
 }
 
-type NavIconKey = "expenses" | "dashboard" | "subscriptions" | "sharing" | "sharedInbox" | "online2fa" | "calendar" | "statistics" | "settings";
+type NavIconKey = "expenses" | "dashboard" | "subscriptions" | "sharing" | "members" | "sharedInbox" | "online2fa" | "calendar" | "statistics" | "settings";
 type NavItem = { path: string; labelKey: MessageKey; icon: NavIconKey; adminOnly?: boolean };
 
 /** 导航项配置：路径 / 文案 / 图标 key。 */
@@ -53,6 +53,7 @@ const navItems: NavItem[] = [
   { path: '/', labelKey: 'nav.dashboard', icon: "dashboard" },
   { path: '/subscriptions', labelKey: 'nav.subscriptions', icon: "subscriptions" },
   { path: '/sharing', labelKey: 'nav.sharing', icon: "sharing" },
+  { path: '/members', labelKey: 'admin.title', icon: "members" },
   { path: '/online-2fa', labelKey: 'nav.online2fa', icon: "online2fa" },
   { path: '/shared-inboxes', labelKey: 'nav.sharedInbox', icon: "sharedInbox", adminOnly: true },
   { path: '/calendar', labelKey: 'nav.calendar', icon: "calendar" },
@@ -60,7 +61,7 @@ const navItems: NavItem[] = [
   { path: '/settings', labelKey: 'nav.settings', icon: "settings" },
 ];
 const illustratedNavIcons: Record<NavIconKey, string> = {
-  expenses: "home", dashboard: "home", subscriptions: "subscription", sharing: "users", sharedInbox: "subscribe-files",
+  expenses: "home", dashboard: "home", subscriptions: "subscription", sharing: "nodes", members: "users", sharedInbox: "subscribe-files",
   online2fa: "certificates", calendar: "templates", statistics: "logs", settings: "settings",
 };
 
@@ -79,6 +80,7 @@ function renderNavIcon(icon: NavIconKey, className: string) {
       return <LayoutDashboard className={className} />;
     case "subscriptions":
       return <List className={className} />;
+    case "members":
     case "sharing":
       return <UsersRound className={className} />;
     case "sharedInbox":
@@ -163,13 +165,17 @@ export function Header({ onAddSubscription, availableTags, platformSuggestions, 
     <header className={headerLayout.shell} data-testid="app-header" data-sidebar={sidebar ? (collapsed ? "collapsed" : "expanded") : undefined}>
       <RouteProgress />
       <div className={headerLayout.inner} data-testid="app-header-inner">
-        <div className={`${headerLayout.primaryCluster} flex-1`}>
-          <button ref={mobileMenuTrigger} type="button" className="reference-nav-button flex h-11 w-11 shrink-0 items-center justify-center border-2 border-border bg-background/75 hover:bg-secondary focus-visible:ring-2 focus-visible:ring-ring md:hidden" aria-label={t("nav.more")} aria-expanded={mobileMenuOpen} aria-controls="mobile-primary-navigation" onClick={() => setMobileMenuOpen((value) => !value)} data-testid="app-header-mobile-menu">
+        <div className={`${headerLayout.primaryCluster} flex-1 max-md:gap-1`}>
+          <button ref={mobileMenuTrigger} type="button" className="order-3 reference-nav-button flex h-11 w-11 shrink-0 items-center justify-center border-2 border-border bg-background/75 hover:bg-secondary focus-visible:ring-2 focus-visible:ring-ring md:hidden" aria-label={t("nav.more")} aria-expanded={mobileMenuOpen} aria-controls="mobile-primary-navigation" onClick={() => setMobileMenuOpen((value) => !value)} data-testid="app-header-mobile-menu">
             <Menu className="h-5 w-5" />
           </button>
+          <NavLink href="/expenses" aria-label={t("expenseLive.text5")} onClick={() => setMobileMenuOpen(false)}
+            className={({ isActive }) => `order-2 flex size-11 shrink-0 items-center justify-center md:hidden ${getHeaderDesktopNavLinkClass(isActive)}`}>
+            <HeaderNavIcon icon="expenses" className="size-5" />
+          </NavLink>
           <div className={headerLayout.brandCluster} data-header-brand>
             <RenewletBrandMark size="sm" href="/" data-testid="app-header-brand-mark" />
-            <div className={`${headerLayout.brandTextGroup} hidden lg:block`} data-header-brand-text>
+            <div className={`${headerLayout.brandTextGroup} md:hidden lg:block`} data-header-brand-text>
               <Link
                 href="/"
                 className={headerLayout.brandTitleLink}

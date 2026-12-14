@@ -99,7 +99,7 @@ export const messages = [
   msg({ id: "system.waitingForService", message: "正在等待新版本启动…" }),
   msg({ id: "system.restartTimeout", message: "暂未确认新版本启动，请稍后刷新页面或检查服务状态。" }),
   msg({ id: "system.viewChangelog", message: "查看更新日志" }),
-  msg({ id: "system.recheck", message: "重新检查" }),
+  msg({ id: "system.recheck", message: "检查更新" }),
   msg({ id: "system.updateNow", message: "立即更新" }),
   msg({ id: "system.updating", message: "更新中..." }),
   msg({ id: "system.updateComplete", message: "更新完成" }),
