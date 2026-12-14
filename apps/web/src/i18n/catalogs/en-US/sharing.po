@@ -1204,6 +1204,30 @@ msgstr "Seat moved"
 
 #. js-lingui-explicit-id
 #: src/i18n/descriptors/sharing.ts:75
+msgid "sharing.rememberRate"
+msgstr "Remember this rate for this account in this browser"
+
+#. js-lingui-explicit-id
+msgid "sharing.increase"
+msgstr "Add seats"
+
+#. js-lingui-explicit-id
+msgid "sharing.balanceDue"
+msgstr "Balance due"
+
+#. js-lingui-explicit-id
+msgid "sharing.fillPaid"
+msgstr "Paid in full"
+
+#. js-lingui-explicit-id
+msgid "sharing.clearPaid"
+msgstr "Unpaid"
+
+#. js-lingui-explicit-id
+msgid "sharing.addCapacity"
+msgstr "New seat total"
+
+#. js-lingui-explicit-id
 msgid "sharing.capacity"
 msgstr "Seat capacity"
 

@@ -230,7 +230,7 @@ function isCreateFormPristine(formData: SubscriptionFormState): boolean {
   );
 }
 
-function subscriptionToFormState(subscription: Subscription): SubscriptionFormState {
+export function subscriptionToFormState(subscription: Subscription): SubscriptionFormState {
   const isDisabledReminder = subscription.reminderDays === DISABLED_REMINDER_DAYS;
   const isInheritReminder = subscription.reminderDays === INHERIT_REMINDER_DAYS;
   const isPresetReminder = REMINDER_DAYS_OPTIONS.some((opt) => opt.value === subscription.reminderDays);

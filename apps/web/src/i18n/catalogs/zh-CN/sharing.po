@@ -1204,6 +1204,30 @@ msgstr "车位已更换"
 
 #. js-lingui-explicit-id
 #: src/i18n/descriptors/sharing.ts:75
+msgid "sharing.rememberRate"
+msgstr "在此浏览器记住本车收费标准"
+
+#. js-lingui-explicit-id
+msgid "sharing.increase"
+msgstr "增加车位"
+
+#. js-lingui-explicit-id
+msgid "sharing.balanceDue"
+msgstr "剩余待收"
+
+#. js-lingui-explicit-id
+msgid "sharing.fillPaid"
+msgstr "全部到账"
+
+#. js-lingui-explicit-id
+msgid "sharing.clearPaid"
+msgstr "未收款"
+
+#. js-lingui-explicit-id
+msgid "sharing.addCapacity"
+msgstr "新增后车位数"
+
+#. js-lingui-explicit-id
 msgid "sharing.capacity"
 msgstr "车位数"
 
