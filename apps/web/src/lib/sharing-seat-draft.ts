@@ -40,9 +40,10 @@ export function initialSeat(seat: SharingSeat | null, mode: "edit" | "renew", to
     initial.startDate = today;
     initial.currency = currency;
     try {
-      const rate = JSON.parse(localStorage.getItem(rateKey) ?? "null");
-      if (typeof rate?.amount === "string" && moneyStringSchema.safeParse(rate.amount).success &&
-          Number.isInteger(rate.months) && rate.months >= 1 && rate.months <= 120 &&
+      const rate: unknown = JSON.parse(localStorage.getItem(rateKey) ?? "null");
+      if (rate && typeof rate === "object" && "amount" in rate && "months" in rate && "currency" in rate &&
+          typeof rate.amount === "string" && moneyStringSchema.safeParse(rate.amount).success &&
+          typeof rate.months === "number" && Number.isInteger(rate.months) && rate.months >= 1 && rate.months <= 120 &&
           typeof rate.currency === "string" && /^[A-Z]{3}$/.test(rate.currency)) {
         initial.billingAmount = rate.amount;
         initial.billingMonths = rate.months;
