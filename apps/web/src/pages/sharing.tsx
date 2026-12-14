@@ -7,6 +7,9 @@ import { SharingAccountCard } from "@/components/sharing-account-card";
 import { Header } from "@/components/header";
 import { WorkspacePageHeading } from "@/components/workspace-page-heading";
 import { sharingSeatExpiryTone, type SharingSeatTone } from "@/components/sharing-seat-occupancy";
+import { subscriptionToFormState } from "@/hooks/use-subscription-dialog-session";
+import { toSubscriptionFormSubmission } from "@/lib/subscription-form";
+import { toast } from "@/components/ui/sonner";
 import { EditSubscriptionDialog } from "@/components/edit-subscription-dialog";
 import { SubscriptionLogo } from "@/components/subscription-logo";
 import Link from "@/components/router-link";
@@ -65,6 +68,7 @@ export default function Sharing() {
   const { convert } = useExchangeRates(settingsQuery.data?.settings.exchangeRateProvider);
   const [selectedAccount, setSelectedAccount] = useState<SharingAccount | null>(null);
   const [editingSubscriptionId, setEditingSubscriptionId] = useState<string | null>(null);
+  const [capacityTarget, setCapacityTarget] = useState<number | null>(null);
   const [selectedPlatform, setSelectedPlatform] = useState<string | null>(() => {
     const platform = searchParams.get("platform");
     return platform === UNBOUND_PLATFORM_VALUE ? "" : platform;
@@ -78,6 +82,7 @@ export default function Sharing() {
   const isMobile = useMediaQuery("(max-width: 767px)");
   const [renewalsOpen, setRenewalsOpen] = useState(false);
   const editingSubscriptionQuery = useSubscriptionDetail(editingSubscriptionId, Boolean(editingSubscriptionId));
+  const family = editingSubscriptionQuery.data?.familySharing;
   const updateSubscription = useUpdateSubscription();
   const queryClient = useQueryClient();
   useRouteReady();
@@ -169,6 +174,7 @@ export default function Sharing() {
         onSuccess: async () => {
           await queryClient.invalidateQueries({ queryKey: sharingQueryKeys.all, refetchType: "active" });
           setEditingSubscriptionId(null);
+          setCapacityTarget(null);
         },
       },
     );
@@ -303,14 +309,40 @@ export default function Sharing() {
         )}
         {selectedAccount ? (
           <Suspense fallback={null}>
-            <SharingAccountDetailDialog account={selectedAccount} mode="seats" open={!editingSubscriptionId} onOpenChange={(open) => !open && setSelectedAccount(null)} onEditAccount={() => { setEditingSubscriptionId(selectedAccount.subscription.id); }} />
+            <SharingAccountDetailDialog account={selectedAccount} mode="seats" open={!editingSubscriptionId} onOpenChange={(open) => !open && setSelectedAccount(null)} onIncrease={capacity => { setCapacityTarget(capacity + 1); setEditingSubscriptionId(selectedAccount.subscription.id); }} onEditAccount={() => { setEditingSubscriptionId(selectedAccount.subscription.id); }} />
           </Suspense>
         ) : null}
+        <Dialog open={capacityTarget !== null} onOpenChange={open => {
+          if (!open && !updateSubscription.isPending) { setCapacityTarget(null); setEditingSubscriptionId(null); }
+        }}>
+          <DialogContent className="bg-card" closeLabel={t("common.close")}>
+            <DialogHeader>
+              <DialogTitle>{t("sharing.increase")}</DialogTitle>
+              <DialogDescription>{selectedAccount?.name} · {t("sharing.capacity")} {family?.capacity}</DialogDescription>
+            </DialogHeader>
+            {editingSubscriptionQuery.isFetching ? <p>{t("common.loading")}</p> : !editingSubscriptionQuery.isError && family?.enabled ? (
+              <form className="grid gap-4" onSubmit={event => {
+                event.preventDefault();
+                if (!capacityTarget || !Number.isInteger(capacityTarget) || capacityTarget <= family.capacity || capacityTarget > 100 || updateSubscription.isPending) return;
+                if (!editingSubscriptionQuery.data || editingSubscriptionQuery.isError) return;
+                const form = subscriptionToFormState(editingSubscriptionQuery.data);
+                const submission = toSubscriptionFormSubmission({ ...form, familySharing: { ...form.familySharing, capacity: String(capacityTarget) } });
+                if (!submission) { toast.error(t("sharing.seatSaveFailed")); return; }
+                saveFamilySharing(submission);
+              }}>
+                <label className="grid gap-2 text-sm">{t("sharing.addCapacity")}
+                  <input className="min-h-11 rounded-md border bg-secondary px-3" type="number" inputMode="numeric" min={family.capacity + 1} max={100} required value={capacityTarget || ""} onChange={event => setCapacityTarget(Number(event.target.value))} />
+                </label>
+                <Button className="min-h-11" type="submit" disabled={updateSubscription.isPending}>{t("sharing.increase")}</Button>
+              </form>
+            ) : <p role="alert">{t("sharing.loadFailed")}</p>}
+          </DialogContent>
+        </Dialog>
         <EditSubscriptionDialog
           scope="family-sharing"
           subscription={editingSubscriptionQuery.data ?? null}
           loadingPreview={null}
-          open={Boolean(editingSubscriptionId)}
+          open={Boolean(editingSubscriptionId) && capacityTarget === null}
           onOpenChange={(open) => !open && setEditingSubscriptionId(null)}
           onSave={saveFamilySharing}
           platformSuggestions={platformOptions}
