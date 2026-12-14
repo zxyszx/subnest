@@ -551,6 +551,7 @@ function SharingSeatDialog({ account, seat, mode, open, ledgerRevision, onOpenCh
   });
 
   useEffect(() => {
+    if (seat) toast.dismiss("sharing-seat-save");
     setDraft(seat ? emptySeatDraft(seat, mode) : null);
     setCustomBillingOpen(Boolean(seat && !SHARING_BILLING_MONTH_PRESETS.includes((seat.billingMonths ?? 1) as (typeof SHARING_BILLING_MONTH_PRESETS)[number])));
     setShowErrors(false);
@@ -631,7 +632,7 @@ function SharingSeatDialog({ account, seat, mode, open, ledgerRevision, onOpenCh
       const fieldId = errors.member ? "sharing-seat-member" : errors.amount ? "sharing-seat-price"
         : !draft.startDate ? "sharing-seat-start" : "sharing-seat-expiry";
       event.currentTarget.querySelector<HTMLElement>(`#${fieldId}`)?.focus();
-      toast.error(t("sharing.seatSaveFailed"), { description: Object.values(errors)[0] });
+      toast.error(t("sharing.seatSaveFailed"), { id: "sharing-seat-save", description: Object.values(errors)[0] });
       return;
     }
     setShowErrors(false);
@@ -652,7 +653,7 @@ function SharingSeatDialog({ account, seat, mode, open, ledgerRevision, onOpenCh
           ...(enteringReceipt && enteredAmount ? { receivedAmount: enteredAmount } : {}),
         },
       });
-      toast.success(t("sharing.seatSaved"));
+      toast.success(t("sharing.seatSaved"), { id: "sharing-seat-save" });
       onOpenChange(false);
     } catch (error) {
       if (mode === "renew" && error instanceof ApiError && error.code === "SHARING_SEAT_BILL_CONFLICT") {
@@ -663,7 +664,7 @@ function SharingSeatDialog({ account, seat, mode, open, ledgerRevision, onOpenCh
         else setPreviewAttempt((value) => value + 1);
         return;
       }
-      toast.error(t("sharing.seatSaveFailed"), { description: getDisplayErrorMessage(error) });
+      toast.error(t("sharing.seatSaveFailed"), { id: "sharing-seat-save", description: getDisplayErrorMessage(error) });
     }
   };
 

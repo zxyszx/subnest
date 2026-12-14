@@ -228,15 +228,15 @@ export const SubscriptionFormFields = memo(function SubscriptionFormFields({
               aria-controls={id(`editor-panel-${panel}`)}
               onClick={() => setActivePanel(panel)}
               className={cn(
-                "relative flex min-h-12 min-w-0 items-center justify-center gap-2 rounded-md border px-2 text-sm font-medium transition-colors",
+                "relative flex min-h-12 min-w-0 items-center justify-center gap-2 rounded-md border px-1 text-xs font-medium transition-colors sm:px-2 sm:text-sm",
                 selected
                   ? "border-primary bg-primary/10 text-primary"
                   : "border-border bg-background text-muted-foreground hover:bg-muted/50 hover:text-foreground",
                 invalid && "border-destructive text-destructive",
               )}
             >
-              <Icon className="h-4 w-4 shrink-0" />
-              <span className="min-w-0 truncate">{t(labelKey)}</span>
+              <Icon className="hidden h-4 w-4 shrink-0 sm:block" />
+              <span className="min-w-0 whitespace-normal [overflow-wrap:anywhere]">{t(labelKey)}</span>
               {invalid ? <span className="absolute right-1.5 top-1.5 h-1.5 w-1.5 rounded-full bg-destructive" aria-hidden="true" /> : null}
             </button>
           );
@@ -244,10 +244,10 @@ export const SubscriptionFormFields = memo(function SubscriptionFormFields({
       </div>
 
       {activePanel === "basic" ? (
-        <div id={id("editor-panel-basic")} role="tabpanel" className="grid gap-5">
+        <div id={id("editor-panel-basic")} role="tabpanel" className="grid min-w-0 grid-cols-1 gap-5">
       <FormFieldRow
         alignAt="sm"
-        rowClassName="sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_9rem]"
+        rowClassName="grid-cols-1 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_9rem]"
         errors={[
           { id: id("name-error"), message: errors.name },
           { id: id("platformName-error"), message: errors.platformName },
@@ -275,7 +275,7 @@ export const SubscriptionFormFields = memo(function SubscriptionFormFields({
               searchPlaceholder={t("subscription.platformSearchPlaceholder")}
               aria-invalid={field.invalid}
               aria-describedby={field.describedBy}
-              className="border-border bg-secondary"
+              className="min-w-0 border-border bg-secondary"
             />
           )}
         </FormField>

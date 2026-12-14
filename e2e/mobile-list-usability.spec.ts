@@ -1,5 +1,6 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import { expect, test } from "./support/test";
+import { checkEditorLayout } from "./support/editor-layout";
 import { createProductSubscriptionSeed, deleteProductSubscriptionsByName, productApiFetch } from "./support/product-api";
 import { expectNoHorizontalOverflow } from "./support/layout";
 import { subscriptionCard, SUBSCRIPTION_SEARCH_PLACEHOLDER } from "./support/subscriptions";
@@ -147,6 +148,7 @@ test("mobile subscription and sharing everyday operation audit", async ({ page }
     await vacantRow.getByRole("button", { name: "添加成员", exact: true }).click();
     const vacantEditor = page.getByRole("dialog").filter({ has: page.getByRole("heading", { name: /添加成员.*#2/ }) });
     await expect(vacantEditor).toBeVisible();
+    await checkEditorLayout(vacantEditor, "new-seat");
     await vacantEditor.locator("#sharing-seat-member").fill("Mobile Member");
     await vacantEditor.locator("#sharing-seat-contact").fill("mobile-contact");
     await vacantEditor.locator("#sharing-seat-price").fill("18");
@@ -171,6 +173,7 @@ test("mobile subscription and sharing everyday operation audit", async ({ page }
     const registeredEditor = page.getByRole("dialog").filter({ has: page.getByRole("heading", { name: /编辑成员.*#2/ }) });
     await expect(registeredEditor.locator("#sharing-seat-contact")).toHaveValue("mobile-contact");
     await expect(registeredEditor.locator("#sharing-seat-price")).toHaveValue("18");
+    await checkEditorLayout(registeredEditor, "edit-seat");
     await registeredEditor.locator("form").getByRole("button", { name: "取消", exact: true }).click();
     const mobileActions = seats.getByTestId("sharing-seat-mobile-actions").first();
     await expect(mobileActions.getByRole("button")).toHaveCount(4);

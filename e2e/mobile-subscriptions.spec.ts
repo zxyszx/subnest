@@ -1,6 +1,7 @@
 // 移动端订阅 E2E 同时保护标签抽屉、tag 输入和底部操作区；这些交互依赖真实触控布局与浮层栈。
 import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "./support/test";
+import { checkEditorLayout } from "./support/editor-layout";
 import {
   createSubscription,
   expectTagInputPopoverLayout,
@@ -182,12 +183,14 @@ test("mobile family sharing additional info stays editable without overflow", as
     await page.getByPlaceholder(SUBSCRIPTION_SEARCH_PLACEHOLDER).fill(subscriptionName);
     const dialog = await openSubscriptionEditDialog(page, subscriptionName);
     const familyTab = dialog.getByRole("tab", { name: "家庭共享" });
+    await checkEditorLayout(dialog, "subscription");
     await familyTab.click();
     await expect.poll(async () => (await familyTab.boundingBox())?.height ?? 999).toBeLessThanOrEqual(56);
     const additionalName = dialog.getByLabel("附加信息名称（选填）", { exact: true });
     const additionalValue = dialog.getByLabel("附加信息内容", { exact: true });
     await expect(additionalName).toHaveValue("R21 限制 PIN");
     await expect(additionalValue).toHaveValue("00000", { timeout: 10_000 });
+    await checkEditorLayout(dialog, "family");
     await additionalName.scrollIntoViewIfNeeded();
     await expect(additionalName).toBeInViewport();
     await expectNoHorizontalOverflow(page, "mobile family sharing additional info");
