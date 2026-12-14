@@ -8,17 +8,25 @@ import { useI18n } from "@/i18n/I18nProvider";
 import "./reference-dashboard.css";
 
 type Label = readonly [string, string];
-type Panel = { title: Label; subtitle?: Label; wide?: boolean; plot?: boolean; legend?: Label[] };
+type Panel = { title: Label; subtitle?: Label; empty?: Label; wide?: boolean; plot?: boolean; legend?: Label[] };
+const dashboardMetricNotes = [
+  ["计入流量统计的服务器", "Servers included in traffic totals"],
+  ["上传速率", "Upload speed"],
+  ["连接数 · IP 数", "Connections · IPs"],
+  ["在线服务器", "Servers online"],
+  ["设有流量限额的服务器", "Servers with a traffic limit"],
+  ["超额用户", "Users over quota"],
+] satisfies Label[];
 const tabs = {
   dashboard: {
     title: ["仪表盘", "Dashboard"],
     metrics: [["已用流量", "Traffic used"], ["实时网速", "Live speed"], ["在线", "Online"], ["服务器", "Servers"], ["有限额服务器配额", "Server quota"], ["用户状态", "User status"]],
     panels: [
       { title: ["近 30 天每日流量", "Daily traffic over 30 days"], subtitle: ["每天的总用量，虚线为 7 日均值", "Daily totals and 7-day average"], wide: true, plot: true, legend: [["7 日均值", "7-day average"], ["日消耗", "Daily usage"]] },
-      { title: ["实时网速", "Live speed"], subtitle: ["所有服务器汇总", "All servers"], plot: true },
+      { title: ["实时网速", "Live speed"], subtitle: ["所有服务器汇总 · 打开页面后开始记录", "All servers · recorded after opening this page"], empty: ["暂无网速记录", "No speed measurements"], plot: true, legend: [["上传", "Upload"], ["下载", "Download"]] },
       { title: ["用户用量排行", "User traffic ranking"] },
       { title: ["节点用量排行", "Node traffic ranking"] },
-      { title: ["流量去向", "Traffic distribution"], subtitle: ["按服务器", "By server"] },
+      { title: ["流量去向", "Traffic distribution"], subtitle: ["按服务器", "By server"], empty: ["暂无服务器", "No servers"] },
     ],
   },
   users: {
@@ -76,16 +84,22 @@ export default function ReferenceDashboard() {
 
         {Object.entries(tabs).map(([id, tab]) => <TabsContent key={id} value={id} className="mt-4">
           <div className="traffic-reference-metrics">
-            {tab.metrics.map(metric => <Card key={metric[1]} className="traffic-reference-metric">
-              <div>{label(metric)}</div><strong>—</strong><small>{label(periods[period]!)}</small>
-            </Card>)}
+            {tab.metrics.map((metric, index) => {
+              const name = id === "dashboard" && index === 0
+                ? `${label(periods[period]!)}${label(["已用", " used"])}`
+                : label(metric);
+              const note = id === "dashboard" ? dashboardMetricNotes[index] : periods[period];
+              return <Card key={metric[1]} className="traffic-reference-metric">
+                <div>{name}</div><strong>—</strong>{note && <small>{label(note)}</small>}
+              </Card>;
+            })}
           </div>
 
           <div className="traffic-reference-panels" data-view={id}>
             {tab.panels.map((panel: Panel) => <Card key={panel.title[1]} className="traffic-reference-panel" data-wide={panel.wide || undefined}>
               <h2>{label(panel.title)}</h2>
               <p>{panel.subtitle ? label(panel.subtitle) : label(periods[period]!)}</p>
-              <div className="traffic-reference-empty" data-plot={panel.plot || undefined}>{empty}</div>
+              <div className="traffic-reference-empty" data-plot={panel.plot || undefined}>{panel.empty ? label(panel.empty) : empty}</div>
               {panel.legend && <div className="traffic-reference-legend">
                 {panel.legend.map(item => <span key={item[1]}>{label(item)}</span>)}
               </div>}
@@ -93,8 +107,16 @@ export default function ReferenceDashboard() {
           </div>
 
           {id === "dashboard" ? <div className="traffic-reference-panels" data-view="dashboard-bottom">
-            {([["需要处理", "Needs attention"], ["服务器状态", "Server status"]] as const).map(title =>
-              <Card key={title[1]} className="traffic-reference-panel"><h2>{label(title)}</h2><div className="traffic-reference-empty">{empty}</div></Card>)}
+            <Card className="traffic-reference-panel">
+              <h2>{label(["需要处理", "Needs attention"])}</h2>
+              <p>{label(["按严重程度排序", "Sorted by severity"])}</p>
+              <div className="traffic-reference-empty">{empty}</div>
+            </Card>
+            <Card className="traffic-reference-panel">
+              <h2>{label(["服务器状态", "Server status"])}</h2>
+              <p>{label(["条形表示配额使用量，竖线表示时间进度", "Bars show quota used, markers show time elapsed"])}</p>
+              <div className="traffic-reference-empty">{label(["暂无服务器", "No servers"])}</div>
+            </Card>
           </div> : "columns" in tab && <Card className="traffic-reference-panel traffic-reference-table">
             <h2>{label(tab.title)}</h2>
             <div className="overflow-x-auto">

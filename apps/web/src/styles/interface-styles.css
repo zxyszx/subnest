@@ -174,6 +174,7 @@
   --style-outline: hsl(20 60% 55% / 0.35);
   --style-shadow: none;
   --style-wallpaper: #fbf7f2;
+  --style-nav-active: #fce4ec;
   --style-heading-font: ui-rounded, "SF Pro Rounded", "Hiragino Maru Gothic ProN", system-ui, sans-serif;
 }
 
@@ -218,6 +219,7 @@
   --secondary: 268 15% 17%;
   --border: 270 14% 27%;
   --style-wallpaper: #141118;
+  --style-nav-active: #f3a6bf29;
 }
 
 :root[data-interface-style="naive"].dark {
@@ -313,7 +315,9 @@
 }
 
 :root[data-interface-style]:not([data-interface-style="classic"])
-  :is(.reference-nav-button, #mobile-primary-navigation a):is([aria-current="page"], [aria-pressed="true"]) {
+  .reference-nav-button:is([aria-current="page"], [aria-pressed="true"]),
+:root[data-interface-style]:not([data-interface-style="classic"])
+  #mobile-primary-navigation a:is([aria-current="page"], [aria-pressed="true"]) {
   background: hsl(var(--primary) / 0.16);
   border-color: hsl(var(--primary) / 0.65);
   color: hsl(var(--foreground));
@@ -331,8 +335,8 @@
   border-color: var(--style-outline, hsl(var(--border)));
 }
 
-:root[data-interface-style] [data-testid="app-header"]
-  :is(.reference-nav-button:not([aria-current="page"], [aria-pressed="true"]), #mobile-primary-navigation) {
+:root[data-interface-style] [data-testid="app-header"] .reference-nav-button:not([aria-current="page"], [aria-pressed="true"]),
+:root[data-interface-style] [data-testid="app-header"] #mobile-primary-navigation {
   background-color: var(--style-control);
   color: hsl(var(--foreground));
 }
@@ -573,6 +577,31 @@
   background-color: transparent;
 }
 
+:root[data-interface-style="meow"] [data-testid="app-header"] [data-testid="app-header-desktop-nav"] .reference-nav-button {
+  border-color: transparent;
+  border-radius: 1.375rem;
+  box-shadow: none;
+  color: hsl(var(--muted-foreground));
+  font-weight: 500;
+  letter-spacing: 0;
+}
+
+:root[data-interface-style="meow"] [data-testid="app-header"] [data-testid="app-header-desktop-nav"] .reference-nav-button:not([aria-current="page"], :hover, [data-state="open"]) {
+  background: transparent;
+}
+
+:root[data-interface-style="meow"] [data-testid="app-header"] [data-testid="app-header-desktop-nav"] .reference-nav-button:not([aria-current="page"]):is(:hover, [data-state="open"]) {
+  background: hsl(var(--secondary));
+  color: hsl(var(--foreground));
+}
+
+:root[data-interface-style="meow"] [data-testid="app-header"] [data-testid="app-header-desktop-nav"] .reference-nav-button[aria-current="page"] {
+  background: var(--style-nav-active);
+  border-color: transparent;
+  color: hsl(var(--style-primary));
+  font-weight: 700;
+}
+
 :root[data-interface-style="naive"] [data-testid="app-header-desktop-nav"] .reference-nav-button {
   border-radius: 999px;
   letter-spacing: 0;
@@ -596,11 +625,18 @@
   box-shadow: inset 0 -2px #d7a63d;
 }
 
-:root:is([data-interface-style="anime"], [data-interface-style="meow"], [data-interface-style="naive"])
+:root:is([data-interface-style="anime"], [data-interface-style="naive"])
   [data-testid="app-header"] :is([data-testid="app-header-desktop-nav"], #mobile-primary-navigation) [aria-current="page"] {
   background: hsl(var(--primary));
   border-color: hsl(var(--primary));
   color: hsl(var(--primary-foreground));
+}
+
+:root[data-interface-style="meow"] [data-testid="app-header"] #mobile-primary-navigation [aria-current="page"] {
+  background: var(--style-nav-active);
+  border-color: transparent;
+  color: hsl(var(--style-primary));
+  font-weight: 700;
 }
 
 @media (min-width: 768px) {

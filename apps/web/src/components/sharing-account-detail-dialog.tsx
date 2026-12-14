@@ -543,7 +543,7 @@ function SharingSeatDialog({ account, seat, mode, open, ledgerRevision, onOpenCh
   const [billConflict, setBillConflict] = useState(false);
   const [receipt, setReceipt] = useState<{ billVersion: string; amount: string }>();
   const receiptRequest = useRef<{ key: string; id: string } | undefined>(undefined);
-  const [validationErrors, setValidationErrors] = useState<Partial<Record<"member" | "amount" | "dates", string>>>({});
+  const [showErrors, setShowErrors] = useState(false);
   const currencyOptions = useManagedCurrencyOptions({
     currencies: config.currencies,
     includeDisabledCurrent: draft?.currency ?? "CNY",
@@ -553,7 +553,7 @@ function SharingSeatDialog({ account, seat, mode, open, ledgerRevision, onOpenCh
   useEffect(() => {
     setDraft(seat ? emptySeatDraft(seat, mode) : null);
     setCustomBillingOpen(Boolean(seat && !SHARING_BILLING_MONTH_PRESETS.includes((seat.billingMonths ?? 1) as (typeof SHARING_BILLING_MONTH_PRESETS)[number])));
-    setValidationErrors({});
+    setShowErrors(false);
     setBillConflict(false);
     setReceipt(undefined);
     setPreview(undefined);
@@ -587,7 +587,8 @@ function SharingSeatDialog({ account, seat, mode, open, ledgerRevision, onOpenCh
   const registration = mode === "edit" && (!seat.memberName || seat.status === "vacant");
   const acceptsReceipt = existingBill && Number(existingBill.remainingAmount) > 0;
   const addingReceipt = acceptsReceipt && receipt?.billVersion === existingBill.version;
-  const receivedAmount = addingReceipt ? receipt?.amount ?? "" : draft.receivedAmount ?? "";
+  const enteringReceipt = !existingBill && (registration || mode === "renew") && draft.status !== "vacant";
+  const receivedAmount = addingReceipt ? receipt?.amount ?? "" : enteringReceipt ? draft.receivedAmount ?? "" : "";
   const receiptLimit = existingBill?.remainingAmount ?? draft.billingAmount;
   const invalidReceipt = Boolean(addingReceipt && !receivedAmount) || receivedAmount !== "" && (
     !moneyStringSchema.safeParse(receivedAmount).success ||
@@ -612,24 +613,28 @@ function SharingSeatDialog({ account, seat, mode, open, ledgerRevision, onOpenCh
     startDate,
     expiresAt: sharingExpiryDate(startDate, current.billingMonths),
   } : current);
+  const billingAmount = existingBill?.amount ?? draft.billingAmount;
+  const errors: Partial<Record<"member" | "amount" | "dates", string>> = {};
+  if (draft.status !== "vacant") {
+    if (!draft.memberName.trim()) errors.member = t("sharing.memberRequired");
+    if (!moneyStringSchema.safeParse(billingAmount).success) errors.amount = t("sharing.periodChargeRequired");
+    if (!draft.startDate || !draft.expiresAt) errors.dates = t("sharing.datesRequired");
+    else if (draft.expiresAt < draft.startDate) errors.dates = t("sharing.dateRangeInvalid");
+  }
+  const validationErrors: typeof errors = showErrors ? errors : {};
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (updateSeat.isPending || invalidReceipt || (previewKey && !renewalBills) || (renewalBills?.length ?? 0) > 1) return;
     setBillConflict(false);
-    const billingAmount = existingBill?.amount ?? draft.billingAmount;
-    if (draft.status !== "vacant") {
-      const errors: typeof validationErrors = {};
-      if (!draft.memberName.trim()) errors.member = t("sharing.memberRequired");
-      if (!billingAmount.trim() || !Number.isFinite(Number(billingAmount)) || Number(billingAmount) < 0) errors.amount = t("sharing.periodChargeRequired");
-      if (!draft.startDate || !draft.expiresAt) errors.dates = t("sharing.datesRequired");
-      else if (draft.expiresAt < draft.startDate) errors.dates = t("sharing.dateRangeInvalid");
-      if (Object.keys(errors).length > 0) {
-        setValidationErrors(errors);
-        toast.error(t("sharing.seatSaveFailed"), { description: Object.values(errors)[0] });
-        return;
-      }
+    if (Object.keys(errors).length > 0) {
+      setShowErrors(true);
+      const fieldId = errors.member ? "sharing-seat-member" : errors.amount ? "sharing-seat-price"
+        : !draft.startDate ? "sharing-seat-start" : "sharing-seat-expiry";
+      event.currentTarget.querySelector<HTMLElement>(`#${fieldId}`)?.focus();
+      toast.error(t("sharing.seatSaveFailed"), { description: Object.values(errors)[0] });
+      return;
     }
-    setValidationErrors({});
+    setShowErrors(false);
     try {
       const monthlyPrice = billingAmount ? divideMoney(billingAmount, draft.billingMonths) : "";
       const { receivedAmount: enteredAmount, ...input } = draft;
@@ -644,7 +649,7 @@ function SharingSeatDialog({ account, seat, mode, open, ledgerRevision, onOpenCh
           ...(mode === "renew" ? { renewal: true } : {}),
           ...(existingBill ? { existingBillVersion: existingBill.version } : {}),
           ...(addingReceipt && receiptRequest.current ? { receivedAmount, receiptRequestId: receiptRequest.current.id } : {}),
-          ...(!existingBill && enteredAmount ? { receivedAmount: enteredAmount } : {}),
+          ...(enteringReceipt && enteredAmount ? { receivedAmount: enteredAmount } : {}),
         },
       });
       toast.success(t("sharing.seatSaved"));
@@ -760,7 +765,7 @@ function SharingSeatDialog({ account, seat, mode, open, ledgerRevision, onOpenCh
               <FormField id="sharing-seat-start" label={t("sharing.startDate")}>{(field) => <DateOnlyPickerField id={field.id} value={draft.startDate || undefined} onChange={(value) => updateStartDate(value ?? "")} placeholder={t("sharing.startDate")} describedBy={field.describedBy} buttonClassName="bg-secondary" />}</FormField>
               <FormField id="sharing-seat-expiry" label={t("sharing.expiresAt")} description={t("sharing.expiryAutoHint")}>{(field) => <DateOnlyPickerField id={field.id} value={draft.expiresAt || undefined} onChange={(value) => update("expiresAt", value ?? "")} placeholder={t("sharing.expiresAt")} describedBy={field.describedBy} defaultMonth={draft.startDate || undefined} buttonClassName="bg-secondary" />}</FormField>
             </FormFieldRow>
-            {addingReceipt || !existingBill && (registration || mode === "renew") ? (
+            {addingReceipt || enteringReceipt ? (
               <FormField id="sharing-seat-received" label={t("sharing.receivedAmount")} error={invalidReceipt ? t("sharing.receivedAmountInvalid") : undefined}>
                 {(field) => <Input className="bg-secondary" id={field.id} inputMode="decimal" aria-describedby={field.describedBy} aria-invalid={field.invalid} value={receivedAmount} placeholder="0" onChange={(event) => {
                   const amount = event.target.value;

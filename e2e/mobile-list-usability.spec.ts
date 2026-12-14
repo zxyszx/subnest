@@ -147,8 +147,31 @@ test("mobile subscription and sharing everyday operation audit", async ({ page }
     await vacantRow.getByRole("button", { name: "添加成员", exact: true }).click();
     const vacantEditor = page.getByRole("dialog").filter({ has: page.getByRole("heading", { name: /添加成员.*#2/ }) });
     await expect(vacantEditor).toBeVisible();
-    await vacantEditor.locator("form").getByRole("button", { name: "取消", exact: true }).click();
+    await vacantEditor.locator("#sharing-seat-member").fill("Mobile Member");
+    await vacantEditor.locator("#sharing-seat-contact").fill("mobile-contact");
+    await vacantEditor.locator("#sharing-seat-price").fill("18");
+    await vacantEditor.locator("button[type=submit]").click();
+    await expect(vacantEditor.locator("#sharing-seat-start")).toBeFocused();
+    await expect(vacantEditor.locator("#sharing-seat-dates-error")).toBeVisible();
+    await vacantEditor.locator("#sharing-seat-start").click();
+    await page.locator("[data-today=true] button:visible").click();
+    await expect(vacantEditor.locator("#sharing-seat-dates-error")).toBeHidden();
+    const charge = vacantEditor.locator("#sharing-seat-price");
+    await charge.fill("1e2");
+    await vacantEditor.locator("button[type=submit]").click();
+    await expect(charge).toBeFocused();
+    await expect(charge).toHaveAttribute("aria-invalid", "true");
+    await charge.fill("18");
+    await expect(charge).not.toHaveAttribute("aria-invalid", "true");
+    await vacantEditor.locator("#sharing-seat-received").fill("18");
+    await vacantEditor.locator("button[type=submit]").click();
     await expect(vacantEditor).toBeHidden();
+    const registered = seats.locator("article").filter({ hasText: "Mobile Member" });
+    await registered.getByRole("button", { name: "管理车位", exact: true }).click();
+    const registeredEditor = page.getByRole("dialog").filter({ has: page.getByRole("heading", { name: /编辑成员.*#2/ }) });
+    await expect(registeredEditor.locator("#sharing-seat-contact")).toHaveValue("mobile-contact");
+    await expect(registeredEditor.locator("#sharing-seat-price")).toHaveValue("18");
+    await registeredEditor.locator("form").getByRole("button", { name: "取消", exact: true }).click();
     const mobileActions = seats.getByTestId("sharing-seat-mobile-actions").first();
     await expect(mobileActions.getByRole("button")).toHaveCount(4);
     const actionBounds = await mobileActions.getByRole("button").evaluateAll((buttons) => buttons.map((button) => {
@@ -261,8 +284,11 @@ test("mobile subscription and sharing everyday operation audit", async ({ page }
       const toolbar = page.getByTestId("desktop-sharing-toolbar");
       await expect(toolbar).toBeVisible();
       await expect(summary.locator(":scope > *")).toHaveCount(4);
-      const sectionGap = await page.locator(".sharing-main").evaluate((element) => parseFloat(getComputedStyle(element).rowGap));
-      expect(Math.round((await toolbar.boundingBox())!.y - ((await summary.boundingBox())!.y + (await summary.boundingBox())!.height))).toBe(Math.round(sectionGap));
+      await expect.poll(() => page.locator(".sharing-main").evaluate((element) => {
+        const toolbarTop = element.querySelector('[data-testid="desktop-sharing-toolbar"]')!.getBoundingClientRect().top;
+        const summaryBottom = element.querySelector(".workspace-summary")!.getBoundingClientRect().bottom;
+        return Math.round(toolbarTop - summaryBottom - parseFloat(getComputedStyle(element).rowGap));
+      })).toBe(0);
       await expect(page.getByRole("combobox", { name: "账号状态", exact: true })).toHaveCount(0);
       await expect(mobileAccount.getByRole("button", { name: /^账号资料 ·/ })).toBeVisible();
       const seatRows = await page.getByTestId("sharing-card-seats").evaluateAll((elements) => elements.map((element) => element.getBoundingClientRect().top));
