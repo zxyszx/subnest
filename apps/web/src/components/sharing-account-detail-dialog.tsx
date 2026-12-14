@@ -12,7 +12,8 @@ import { useZonedToday } from "@/hooks/use-zoned-today";
 import { useCustomConfigState } from "@/contexts/CustomConfigContext";
 import { useI18n } from "@/i18n/I18nProvider";
 import type { MessageKey } from "@/i18n/messages";
-import { SHARING_BILLING_MONTH_PRESETS, sharingExpiryDate, sharingRenewalDates } from "@/lib/sharing-billing";
+import { SHARING_BILLING_MONTH_PRESETS, sharingExpiryDate } from "@/lib/sharing-billing";
+import { contactTypes, inferLegacyContactType, initialSeat, storeRate, type SharingSeatDraft } from "@/lib/sharing-seat-draft";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -45,7 +46,6 @@ interface SharingAccountDetailDialogProps {
   onIncrease?: (capacity: number) => void;
 }
 
-const contactTypes = ["wechat", "telegram", "ns", "xianyu"] as const;
 const seatStatuses = ["active", "paused", "vacant"] as const;
 const billingPresetLabelKeys: Record<(typeof SHARING_BILLING_MONTH_PRESETS)[number], MessageKey> = {
   1: "sharing.monthly",
@@ -66,9 +66,6 @@ const contactTypeLabelKeys: Record<(typeof contactTypes)[number], MessageKey> = 
   xianyu: "sharing.xianyu",
 };
 
-function inferLegacyContactType(contact: string | null | undefined) {
-  return contact?.trim() ? "wechat" : null;
-}
 
 function ContactTypeIcon({ type, contact }: { type: string | null | undefined; contact?: string | null }) {
   const { t } = useI18n();
@@ -511,30 +508,6 @@ function AccountCopyRow({
   );
 }
 
-type SharingSeatDraft = SharingSeatUpdate & { billingAmount: string };
-function emptySeatDraft(seat: SharingSeat, mode: "edit" | "renew"): SharingSeatDraft {
-  // 新建/未设置周期默认按月收费；已有周期仍完整保留，避免打开编辑时改变金额。
-  const billingMonths = seat.billingMonths ?? 1;
-  const renewalStartDate = seat.expiresAt ?? seat.startDate ?? "";
-  const renewalDates = sharingRenewalDates(renewalStartDate, billingMonths);
-  return {
-    memberName: seat.memberName ?? "",
-    contact: seat.contact ?? "",
-    contactType: contactTypes.includes(seat.contactType as (typeof contactTypes)[number]) ? seat.contactType ?? "" : inferLegacyContactType(seat.contact) ?? "",
-    monthlyPrice: seat.monthlyPrice ?? "",
-    // 本期收费是用户本次实际收款的总额，留空便于直接录入；历史应收仍然回显。
-    billingAmount: seat.currentReceivable
-      ? seat.currentReceivable.amount
-      : "",
-    currency: seat.currency ?? "CNY",
-    billingMonths,
-    startDate: mode === "renew" ? renewalDates.startDate : seat.startDate ?? "",
-    expiresAt: mode === "renew" ? renewalDates.expiresAt : seat.expiresAt ?? "",
-    status: seat.status === "vacant" ? "active" : seat.status,
-    paymentStatus: mode === "renew" ? "pending" : seat.currentReceivable?.status === "paid" ? "paid" : "pending",
-    notes: seat.notes ?? "",
-  };
-}
 
 function SharingSeatDialog({ today, account, seat, mode, open, ledgerRevision, onOpenChange, onOpenLedger }: { today: DateOnly; account: SharingAccount; seat: SharingSeat | null; mode: "edit" | "renew"; open: boolean; ledgerRevision: number; onOpenChange: (open: boolean) => void; onOpenLedger: (billId?: string) => void }) {
   const { t, formatCurrency, locale } = useI18n();
@@ -559,23 +532,8 @@ function SharingSeatDialog({ today, account, seat, mode, open, ledgerRevision, o
 
   useEffect(() => {
     if (seat) toast.dismiss("sharing-seat-save");
-    const initial = seat ? emptySeatDraft(seat, mode) : null;
+    const initial = initialSeat(seat, mode, today, account.currency, rateKey);
     setRememberRate(false);
-    if (initial && mode === "edit" && seat?.status === "vacant") {
-      initial.startDate = today;
-      initial.currency = account.currency;
-      try {
-        const rate = JSON.parse(localStorage.getItem(rateKey) ?? "null");
-        if (typeof rate?.amount === "string" && moneyStringSchema.safeParse(rate.amount).success &&
-            Number.isInteger(rate.months) && rate.months >= 1 && rate.months <= 120 &&
-            typeof rate.currency === "string" && /^[A-Z]{3}$/.test(rate.currency)) {
-          initial.billingAmount = rate.amount;
-          initial.billingMonths = rate.months;
-          initial.currency = rate.currency;
-        }
-      } catch { /* Storage is optional. */ }
-      initial.expiresAt = sharingExpiryDate(today, initial.billingMonths);
-    }
     setDraft(initial);
     setCustomBillingOpen(Boolean(initial && !SHARING_BILLING_MONTH_PRESETS.includes((initial.billingMonths ?? 1) as (typeof SHARING_BILLING_MONTH_PRESETS)[number])));
     setShowErrors(false);
@@ -677,11 +635,7 @@ function SharingSeatDialog({ today, account, seat, mode, open, ledgerRevision, o
           ...(enteringReceipt && enteredAmount ? { receivedAmount: enteredAmount } : {}),
         },
       });
-      if (registration && rememberRate && draft.status !== "vacant") {
-        try {
-          localStorage.setItem(rateKey, JSON.stringify({ amount: billingAmount, months: draft.billingMonths, currency: draft.currency }));
-        } catch { /* The seat was saved even when storage is unavailable. */ }
-      }
+      if (registration && rememberRate && draft.status !== "vacant") storeRate(rateKey, draft);
       toast.success(t("sharing.seatSaved"), { id: "sharing-seat-save" });
       onOpenChange(false);
     } catch (error) {
