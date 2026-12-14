@@ -102,7 +102,9 @@ test("the account menu keeps its version and logout actions reachable in a short
   const logout = menu.getByRole("menuitem", { name: "退出登录" });
   await logout.scrollIntoViewIfNeeded();
   await expect(logout).toBeInViewport({ ratio: 1 });
-  await menu.getByRole("menuitem", { name: /v\d+\.\d+/ }).click();
+  const check = menu.getByRole("menuitem", { name: "检查更新" });
+  await expect(check).toContainText(/v\d+\.\d+/);
+  await check.click();
   await expect(page.getByText("当前版本", { exact: true })).toBeVisible();
 });
 
@@ -287,7 +289,7 @@ test("dashboard supports horizontal desktop navigation, manual renewal and mobil
     await expectNoHorizontalOverflow(page, "dashboard desktop");
     await expect(page.getByRole("button", { name: "打开系统更新", exact: true })).toHaveCount(0);
     await page.getByTestId("account-menu-trigger").click();
-    await page.getByRole("menuitem", { name: /^v\d/ }).click();
+    await page.getByRole("menuitem", { name: "检查更新" }).click();
     await expect(page.getByText("当前版本", { exact: true }).first()).toBeVisible();
     await page.keyboard.press("Escape");
     await page.getByTestId("account-menu-trigger").click();

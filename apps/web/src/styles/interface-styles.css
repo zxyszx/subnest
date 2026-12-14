@@ -472,6 +472,19 @@
   animation: none;
 }
 
+[data-style-icon="pixel"] { --icon-tone: #de714d; }
+[data-style-icon="flat"] { --icon-tone: #3f82dc; }
+[data-style-icon="anime"] { --icon-tone: #945ce5; }
+[data-style-icon="premium"] { --icon-tone: #bd8b21; }
+[data-style-icon="glass"] { --icon-tone: #199bb5; }
+[data-style-icon="meow"] { --icon-tone: #e96e50; }
+[data-style-icon="naive"] { --icon-tone: #e85491; }
+[data-style-icon="ink"] { --icon-tone: #707989; }
+:root :is([role="menuitemradio"]:not([aria-checked="true"]), button[aria-pressed="false"]) svg[data-style-icon] {
+  color: color-mix(in srgb, var(--icon-tone) 84%, currentColor);
+  fill: color-mix(in srgb, var(--icon-tone) 22%, transparent);
+}
+
 .login-screen {
   position: relative;
   display: grid;

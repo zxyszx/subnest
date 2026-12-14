@@ -758,7 +758,7 @@ msgstr "Configure"
 #. js-lingui-explicit-id
 #: src/i18n/descriptors/common.ts:93
 msgid "system.recheck"
-msgstr "Check again"
+msgstr "Check for updates"
 
 #. js-lingui-explicit-id
 #: src/i18n/descriptors/common.ts:99

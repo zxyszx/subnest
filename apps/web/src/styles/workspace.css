@@ -15,6 +15,15 @@
   background: hsl(var(--background) / 0.94);
 }
 @media (min-width: 768px) {
+  .workspace-shell [data-testid="app-header"] a[href="/expenses"].order-2 {
+    display: none !important;
+  }
+  .workspace-shell [data-testid="app-header-desktop-nav"] {
+    column-gap: 6px;
+  }
+  .workspace-shell [data-testid="app-header-desktop-nav"] .reference-nav-button {
+    padding-inline: 8px;
+  }
   .workspace-shell:has([data-sidebar]) { --workspace-nav-width: 13rem; }
   .workspace-shell:has([data-sidebar="collapsed"]) { --workspace-nav-width: 4rem; }
   .workspace-shell:has([data-sidebar]) .app-main {
@@ -55,6 +64,13 @@
   min-width: 0;
 }
 @media (max-width: 767px) {
+  .workspace-shell [data-testid="app-header-actions"] > button.hidden {
+    display: none !important;
+  }
+  .workspace-shell [data-header-brand-text] {
+    display: block;
+    flex-shrink: 0;
+  }
   .workspace-detail-panel.sharing-seat-panel {
     width: 100%;
     max-width: 100%;
@@ -98,10 +114,8 @@
   }
 }
 @media (max-width: 440px) {
-  /* Keep account and primary actions reachable on compact phones; the mark still preserves brand context. */
-  .workspace-shell [data-header-brand-text] {
-    display: none;
-  }
+  .workspace-shell [data-header-brand] { gap: 4px; }
+  .workspace-shell [data-testid="app-header-inner"] { padding-inline: 8px; gap: 4px; }
 }
 @media (min-width: 768px) {
   .workspace-shell .app-main {
