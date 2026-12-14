@@ -26,7 +26,7 @@ test("interface styles apply to navigation and dialogs and survive reload", asyn
     ["扁平", "flat", "6px"],
     ["幻想", "anime", "14px"],
     ["高级黑金", "premium", "2px"],
-    ["Meow", "meow", "12px"],
+    ["Meow", "meow", "22px"],
     ["天真", "naive", "14px"],
     ["素墨", "ink", "10px"],
     ["液态玻璃", "glass", "10px"],
