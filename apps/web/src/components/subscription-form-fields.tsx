@@ -236,7 +236,7 @@ export const SubscriptionFormFields = memo(function SubscriptionFormFields({
               )}
             >
               <Icon className="hidden h-4 w-4 shrink-0 sm:block" />
-              <span className="min-w-0 whitespace-normal [overflow-wrap:anywhere]">{t(labelKey)}</span>
+              <span className="min-w-0 whitespace-normal wrap-anywhere">{t(labelKey)}</span>
               {invalid ? <span className="absolute right-1.5 top-1.5 h-1.5 w-1.5 rounded-full bg-destructive" aria-hidden="true" /> : null}
             </button>
           );
