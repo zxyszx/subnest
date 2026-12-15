@@ -1,5 +1,5 @@
 import { ApiError } from "@/lib/api-client";
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { BadgeInfo, CalendarClock, Check, Copy, Eye, EyeOff, KeyRound, RefreshCw, ShieldCheck, UserRound } from "lucide-react";
 import { useParams } from "react-router";
 import { SubscriptionLogo } from "@/components/subscription-logo";
@@ -27,30 +27,67 @@ export default function PublicOnlineTotpPage() {
   const [copied, setCopied] = useState<"code" | "account" | "password" | "additional" | null>(null);
   const [passwordVisible, setPasswordVisible] = useState(false);
 
-  const load = useCallback(async (silent = false) => {
-    if (!silent) setLoading(true);
-    try {
-      setAccount(await onlineTotpService.publicAccount(shareKey));
-      setError(false);
-    } catch (cause) {
-      setAccessMessage(cause instanceof ApiError && cause.code === "SHARING_SEAT_PAUSED" ? "已停用" : cause instanceof ApiError && cause.code === "SHARING_SEAT_EXPIRED" ? "续费已到期，请联系管理员续费" : "");
-      setError(true);
-      setAccount(null);
-    } finally {
-      setLoading(false);
-    }
-  }, [shareKey]);
-
-  useEffect(() => { void load(); }, [load]);
+  const [attempt, setAttempt] = useState(0);
+  const [temporary, setTemporary] = useState(false);
   useEffect(() => {
-    setNow(Date.now());
-    const timer = window.setInterval(() => {
-      const nextNow = Date.now();
-      setNow(nextNow);
-      if (account && nextNow >= Date.parse(account.validUntil)) void load(true);
-    }, 1_000);
-    return () => window.clearInterval(timer);
-  }, [account, load]);
+    const controller = new AbortController();
+    let pending = false;
+    let expires = 0;
+    let failures = 0;
+    let transient = false;
+    let retryAt = 0;
+    async function load() {
+      if (pending || controller.signal.aborted) return;
+      pending = true;
+      setLoading(true);
+      setError(false);
+      try {
+        const data = await onlineTotpService.publicAccount(shareKey, controller.signal);
+        if (controller.signal.aborted) return;
+        expires = Date.parse(data.validUntil);
+        if (expires <= Date.now()) throw new Error("Expired response");
+        failures = 0;
+        retryAt = 0;
+        setNow(Date.now());
+        setAccount(data);
+      } catch (cause) {
+        if (controller.signal.aborted) return;
+        const status = cause instanceof ApiError ? cause.status : 0;
+        transient = !status || status === 408 || status >= 500;
+        failures++;
+        retryAt = transient && failures <= 3 ? Date.now() + 2000 * 2 ** (failures - 1) : Infinity;
+        setTemporary(transient);
+        setAccessMessage(status === 429 ? text.rateLimited : cause instanceof ApiError && cause.code === "SHARING_SEAT_PAUSED" ? "已停用" : cause instanceof ApiError && cause.code === "SHARING_SEAT_EXPIRED" ? "续费已到期，请联系管理员续费" : "");
+        setError(true);
+        setAccount(null);
+      } finally {
+        pending = false;
+        if (!controller.signal.aborted) setLoading(false);
+      }
+    }
+    function tick() {
+      if (document.hidden) return;
+      const time = Date.now();
+      setNow(time);
+      if (time >= expires && time >= retryAt) void load();
+    }
+    function reconnect() {
+      if (transient && failures && !document.hidden) void load();
+      else tick();
+    }
+    void load();
+    const timer = window.setInterval(tick, 1000);
+    window.addEventListener("online", reconnect);
+    window.addEventListener("pageshow", tick);
+    document.addEventListener("visibilitychange", tick);
+    return () => {
+      controller.abort();
+      window.clearInterval(timer);
+      window.removeEventListener("online", reconnect);
+      window.removeEventListener("pageshow", tick);
+      document.removeEventListener("visibilitychange", tick);
+    };
+  }, [shareKey, attempt, text.rateLimited]);
 
   const copyValue = async (value: string, target: "code" | "account" | "password" | "additional") => {
     const result = await copyTextToClipboard(value);
@@ -60,18 +97,19 @@ export default function PublicOnlineTotpPage() {
       toast.success(t("sharing.copySuccess"));
     } else toast.error(t("sharing.copyFailed"));
   };
-  const copyCode = async () => { if (account) await copyValue(account.code, "code"); };
+  const copyCode = async () => { if (account && Date.now() < Date.parse(account.validUntil)) await copyValue(account.code, "code"); };
 
   if (error) {
-    return <main className="grid min-h-svh place-items-center bg-background p-6 text-foreground"><section className="max-w-md text-center"><ShieldCheck className="mx-auto h-10 w-10 text-muted-foreground" /><h1 className="mt-4 text-xl font-semibold">{accessMessage || text.publicUnavailable}</h1><p className="mt-2 text-sm text-muted-foreground">{text.publicUnavailableHint}</p></section></main>;
+    return <main className="grid min-h-svh grid-cols-1 place-items-center bg-background p-6 text-foreground"><section className="max-w-md text-center"><ShieldCheck className="mx-auto h-10 w-10 text-muted-foreground" /><h1 className="mt-4 text-xl font-semibold">{temporary ? text.connectionFailed : accessMessage || text.publicUnavailable}</h1>{!temporary && !accessMessage && <p className="mt-2 text-sm text-muted-foreground">{text.publicUnavailableHint}</p>}
+      {temporary && <button type="button" className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-md bg-primary px-4 text-primary-foreground" onClick={() => setAttempt(value => value + 1)}><RefreshCw className="size-4" />{text.retryLoad}</button>}</section></main>;
   }
 
   const seconds = account ? Math.max(0, Math.ceil((Date.parse(account.validUntil) - now) / 1_000)) : 0;
   const showServiceName = account?.serviceName && account.serviceName.trim().toLocaleLowerCase() !== account.platformName.trim().toLocaleLowerCase();
-  return <main className="grid min-h-svh place-items-center overflow-y-auto bg-muted/30 px-4 py-8 text-foreground touch-pan-y sm:p-6">
-    <section className="w-full max-w-lg rounded-xl border bg-card p-4 shadow-sm sm:p-7">
+  return <main className="grid min-h-svh grid-cols-1 place-items-center overflow-y-auto bg-muted/30 px-4 py-8 text-foreground touch-pan-y sm:p-6">
+    <section className="w-full min-w-0 max-w-lg rounded-xl border bg-card p-4 shadow-sm sm:p-7">
       {loading || !account ? <div className="flex min-h-64 items-center justify-center text-sm text-muted-foreground"><RefreshCw className="mr-2 h-4 w-4 animate-spin" />{text.publicLoading}</div> : <>
-        <div className="flex items-center gap-3 border-b pb-4"><div className="relative shrink-0"><SubscriptionLogo name={account.platformName} logo={account.logo} size="md" /><span className="absolute -right-1.5 -top-1.5 grid h-5 min-w-5 place-items-center rounded-full border-2 border-card bg-primary px-1 text-[10px] font-semibold text-primary-foreground">{account.accountNumber}</span></div><div className="min-w-0 flex-1"><p className="text-xs font-medium text-muted-foreground">{text.publicTitle}</p><h1 className="mt-0.5 truncate text-xl font-semibold">{account.platformName}{account.seat ? ` · ${t("sharing.inboxSeat", { number: account.seat.number })}` : ""}</h1>{account.seat ? <p className="truncate text-sm text-muted-foreground">{account.seat.memberName}</p> : showServiceName ? <p className="truncate text-sm text-muted-foreground">{account.serviceName}</p> : null}</div></div>
+        <div className="flex items-center gap-3 border-b pb-4"><div className="relative shrink-0"><SubscriptionLogo name={account.platformName} logo={account.logo} size="md" /><span className="absolute -right-1.5 -top-1.5 grid h-5 min-w-5 place-items-center rounded-full border-2 border-card bg-primary px-1 text-[10px] font-semibold text-primary-foreground">{account.accountNumber}</span></div><div className="min-w-0 flex-1"><p className="text-xs font-medium text-muted-foreground">{text.publicTitle}</p><h1 className="mt-0.5 wrap-anywhere text-xl font-semibold">{account.platformName}{account.seat ? ` · ${t("sharing.inboxSeat", { number: account.seat.number })}` : ""}</h1>{account.seat ? <p className="truncate text-sm text-muted-foreground">{account.seat.memberName}</p> : showServiceName ? <p className="truncate text-sm text-muted-foreground">{account.serviceName}</p> : null}</div></div>
         <button type="button" aria-label={text.copyCode} className="mt-4 block w-full rounded-lg border bg-muted/25 px-4 py-5 text-center transition-colors hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:px-6 sm:py-6" onClick={() => void copyCode()}>
           <p className="font-mono text-4xl font-bold tabular-nums tracking-normal sm:text-5xl">{account.code.slice(0, 3)} {account.code.slice(3)}</p>
           <div className="mx-auto mt-5 h-2 max-w-72 overflow-hidden rounded-full bg-muted"><div className="h-full bg-primary transition-[width] duration-1000" style={{ width: `${Math.max(0, Math.min(100, seconds / 30 * 100))}%` }} /></div>

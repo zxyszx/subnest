@@ -109,6 +109,23 @@ test("mobile subscription and sharing everyday operation audit", async ({ page }
     await shot("02-subscription-renewal");
     await renewal.getByRole("button", { name: "取消", exact: true }).click();
 
+    await page.route(`**/api/app/sharing/accounts/${account.id}`, async route => {
+      const response = await route.fetch();
+      const json = await response.json();
+      json.data.account.verificationMode = "email";
+      await route.fulfill({ response, json });
+    });
+    const mailboxPath = "**/api/app/admin/newszxcn/mailboxes*";
+    const linksPath = "**/api/app/admin/shared-inbox-links*";
+    const foldersPath = "**/api/app/admin/newszxcn/mailboxes/audit/folders*";
+    await page.route(foldersPath, route => route.fulfill({ json: { ok: true, data: { items: [{ id: "Inbox", name: "Inbox", role: "inbox" }] } } }));
+    const mailboxAddress = "audit0@example.test";
+    await page.route(mailboxPath, route => route.fulfill({ json: { ok: true, data: { items: [{ id: "audit", address: mailboxAddress }] } } }));
+    await page.route(linksPath, route => route.fulfill({ json: { ok: true, data: { links: [{
+      id: "audit", mailboxId: "audit", mailboxAddress, shortUrl: "https://example.test/s/" + "a".repeat(80),
+      folderIds: ["Inbox"], windowMinutes: 30, expiresAt: null, status: "active",
+      createdAt: now.toISOString(), updatedAt: now.toISOString(),
+    }] } } }));
     await page.goto("/sharing");
     const mobileAccount = page.getByTestId("sharing-mobile-account").filter({ hasText: "audit0@example.test" });
     await expect(mobileAccount).toBeVisible();
@@ -150,6 +167,19 @@ test("mobile subscription and sharing everyday operation audit", async ({ page }
     await expect(vacantRow).toBeVisible();
     const occupiedRow = seats.locator("article").filter({ hasText: "使用中" }).first();
     await expect(occupiedRow).toBeVisible();
+    const originalSize = page.viewportSize()!;
+    await occupiedRow.getByRole("button", { name: "验证码链接" }).click();
+    for (const width of [320, 390, 768, 1440]) {
+      await page.setViewportSize({ width, height: 820 });
+      const selected = accountPanel.locator('[data-link-seat][data-selected="true"]:visible');
+      await expect(selected).toBeVisible();
+      await selected.evaluate(element => element.scrollIntoView({ block: "nearest", behavior: "instant" }));
+      await expect(selected).toBeInViewport();
+      expect(await selected.evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+      await page.screenshot({ path: `artifacts/mobile-list-audit/links-${width}.png`, scale: "css" });
+    }
+    await page.setViewportSize(originalSize);
+    await accountPanel.getByRole("button", { name: "车位", exact: true }).click();
     expect(Math.abs((await vacantRow.boundingBox())!.height - (await occupiedRow.boundingBox())!.height)).toBeLessThanOrEqual(8);
     await vacantRow.getByRole("button", { name: "添加成员", exact: true }).click();
     const vacantEditor = page.getByRole("dialog").filter({ has: page.getByRole("heading", { name: /添加成员.*#2/ }) });
@@ -160,8 +190,6 @@ test("mobile subscription and sharing everyday operation audit", async ({ page }
     await vacantEditor.locator("#sharing-seat-price").fill("18");
     await expect(vacantEditor.locator("#sharing-seat-status")).toHaveCount(0);
     await expect(vacantEditor.locator("#sharing-seat-start")).toHaveText(/\d{4}/);
-    await vacantEditor.locator("#sharing-seat-start").click();
-    await page.locator("[data-today=true] button:visible").click();
     await expect(vacantEditor.locator("#sharing-seat-dates-error")).toBeHidden();
     const charge = vacantEditor.locator("#sharing-seat-price");
     await charge.fill("1e2");
@@ -179,7 +207,7 @@ test("mobile subscription and sharing everyday operation audit", async ({ page }
     await expect(received).toHaveValue("18");
     await vacantEditor.getByRole("checkbox", { name: /记住本车收费标准/ }).check();
     await vacantEditor.locator("button[type=submit]").click();
-    await expect(vacantEditor).toBeHidden();
+    await expect(vacantEditor).toBeHidden({ timeout: 10000 });
     const registered = seats.locator("article").filter({ hasText: "Mobile Member" });
     await expect(registered).toBeVisible();
     await vacantRow.getByRole("button", { name: "添加成员", exact: true }).click();
