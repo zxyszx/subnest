@@ -60,6 +60,24 @@ describe("PublicOnlineTotpPage", () => {
     expect(screen.queryByRole("button", { name: "复制密码" })).not.toBeInTheDocument();
   });
 
+  it("recovers when connectivity returns without duplicate reads", async () => {
+    mocks.publicAccount.mockRejectedValueOnce(new ApiError("offline", 0));
+    render(<PublicOnlineTotpPage />);
+    await screen.findByRole("button", { name: "重新加载" });
+    window.dispatchEvent(new Event("online"));
+    window.dispatchEvent(new Event("online"));
+    expect(await screen.findByRole("button", { name: "复制验证码" })).toBeVisible();
+    expect(mocks.publicAccount).toHaveBeenCalledTimes(2);
+  });
+
+  it("does not retry a rate limited link when going online", async () => {
+    mocks.publicAccount.mockRejectedValue(new ApiError("limit", 429));
+    render(<PublicOnlineTotpPage />);
+    await screen.findByText("请求过于频繁，请稍后刷新");
+    window.dispatchEvent(new Event("online"));
+    expect(mocks.publicAccount).toHaveBeenCalledTimes(1);
+  });
+
   it("hides a duplicate service name and shows inline copy confirmation", async () => {
     const user = userEvent.setup();
     render(<PublicOnlineTotpPage />);

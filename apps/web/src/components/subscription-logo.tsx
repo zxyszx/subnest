@@ -67,7 +67,7 @@ export function SubscriptionLogo({
           onError={() => setLogoLoadFailed(true)}
         />
       ) : (
-        <span className="subscription-logo-fallback">{name.slice(0, 2).toUpperCase()}</span>
+        <span className="subscription-logo-fallback">{Array.from(name.trim()).slice(0, 2).join("").toUpperCase() || "?"}</span>
       )}
     </span>
   );
