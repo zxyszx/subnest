@@ -157,21 +157,17 @@ test("mobile subscription and sharing everyday operation audit", async ({ page }
     expect(panelBounds!.height).toBeLessThanOrEqual(812);
     const seats = page.getByTestId("sharing-seat-mobile-list");
     await expect(seats).toBeVisible();
-    const previousCount = await seats.locator("article").count();
-    await accountPanel.getByRole("button", { name: "增加车位" }).click();
-    const expansion = page.getByRole("dialog", { name: "增加车位" });
-    await expect(expansion.getByRole("spinbutton")).toHaveValue(String(previousCount + 1));
-    await expansion.getByRole("button", { name: "增加车位" }).click();
-    await expect(seats.locator("article")).toHaveCount(previousCount + 1);
+    await expect(accountPanel.getByRole("button", { name: "增加车位" })).toHaveCount(0);
+    await expect(accountPanel.getByRole("button", { name: "验证码链接" })).toHaveCount(1);
     const vacantRow = seats.locator("article").filter({ hasText: "空闲" }).first();
     await expect(vacantRow).toBeVisible();
     const occupiedRow = seats.locator("article").filter({ hasText: "使用中" }).first();
     await expect(occupiedRow).toBeVisible();
     const originalSize = page.viewportSize()!;
-    await occupiedRow.getByRole("button", { name: "验证码链接" }).click();
+    await accountPanel.getByRole("button", { name: "验证码链接" }).click();
     for (const width of [320, 390, 768, 1440]) {
       await page.setViewportSize({ width, height: 820 });
-      const selected = accountPanel.locator('[data-link-seat][data-selected="true"]:visible');
+      const selected = accountPanel.locator('[data-link-seat]:visible').first();
       await expect(selected).toBeVisible();
       await selected.evaluate(element => element.scrollIntoView({ block: "nearest", behavior: "instant" }));
       await expect(selected).toBeInViewport();
@@ -205,6 +201,7 @@ test("mobile subscription and sharing everyday operation audit", async ({ page }
     await expect(received).toHaveValue("");
     await vacantEditor.getByRole("button", { name: "全部到账", exact: true }).click();
     await expect(received).toHaveValue("18");
+    await vacantEditor.getByRole("button", { name: "未收款", exact: true }).click();
     await vacantEditor.getByRole("checkbox", { name: /记住本车收费标准/ }).check();
     await vacantEditor.locator("button[type=submit]").click();
     await expect(vacantEditor).toBeHidden({ timeout: 10000 });
@@ -220,9 +217,12 @@ test("mobile subscription and sharing everyday operation audit", async ({ page }
     await expect(registeredEditor.locator("#sharing-seat-contact")).toHaveValue("mobile-contact");
     await expect(registeredEditor.locator("#sharing-seat-price")).toHaveValue("18");
     await checkEditorLayout(registeredEditor, "edit-seat");
+    await registeredEditor.getByRole("button", { name: "全部到账", exact: true }).click();
+    await registeredEditor.getByRole("button", { name: "登记收款", exact: true }).click();
+    await expect(registered.getByText("已收", { exact: true })).toHaveCount(1);
     await registeredEditor.locator("form").getByRole("button", { name: "取消", exact: true }).click();
     const mobileActions = seats.getByTestId("sharing-seat-mobile-actions").first();
-    await expect(mobileActions.getByRole("button")).toHaveCount(4);
+    await expect(mobileActions.getByRole("button")).toHaveCount(3);
     const actionBounds = await mobileActions.getByRole("button").evaluateAll((buttons) => buttons.map((button) => {
       const rect = button.getBoundingClientRect();
       return { top: rect.top, height: rect.height, width: rect.width };
