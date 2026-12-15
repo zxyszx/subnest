@@ -1536,7 +1536,7 @@ msgstr "Contract and collected totals cover all bills. Collected totals exclude 
 
 #. js-lingui-explicit-id
 msgid "sharing.ledgerEditHint"
-msgstr "Existing bill amounts and dates are separate from member details. Use bill history for payments, refunds or voiding, and Renew for a new period."
+msgstr "Existing bill amounts and dates are separate from member details. Use bill history for refunds or voiding, and Renew for a new period."
 
 #. js-lingui-explicit-id
 msgid "sharing.ledgerBillId"

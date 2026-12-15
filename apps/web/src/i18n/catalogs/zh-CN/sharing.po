@@ -1536,7 +1536,7 @@ msgstr "合同与实收为累计账单口径；实收扣除退款，已作废账
 
 #. js-lingui-explicit-id
 msgid "sharing.ledgerEditHint"
-msgstr "已有账单的金额和账期不随成员资料改写。收款、退款和作废请到历史账单处理；新增账期请使用续费。"
+msgstr "已有账单的金额和账期不随成员资料改写。退款和作废请到历史账单处理，新增账期请使用续费。"
 
 #. js-lingui-explicit-id
 msgid "sharing.ledgerBillId"

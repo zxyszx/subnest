@@ -13,7 +13,7 @@ export const messages = [
   msg({ id: "sharing.ledgerRestored", message: "从备份恢复" }),
   msg({ id: "sharing.ledgerOverdue", message: "逾期待收" }),
   msg({ id: "sharing.ledgerBillId", message: "\u8d26\u5355 ID" }),
-  msg({ id: "sharing.ledgerEditHint", message: "已有账单的金额和账期不随成员资料改写。收款、退款和作废请到历史账单处理；新增账期请使用续费。" }),
+  msg({ id: "sharing.ledgerEditHint", message: "已有账单的金额和账期不随成员资料改写。退款和作废请到历史账单处理，新增账期请使用续费。" }),
 
   msg({ id: "sharing.ledgerTitle", message: "历史账单与收款" }),
   msg({ id: "sharing.ledgerAllBills", message: "查看全部账单" }),

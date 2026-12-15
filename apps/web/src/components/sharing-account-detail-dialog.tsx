@@ -1,9 +1,9 @@
 import { ApiError } from "@/lib/api-client";
 import { SharingLedgerDialog } from "@/components/sharing-ledger-dialog";
-import { EmbeddedSharingLinksContext, SharingLinkTargetContext } from "@/components/sharing-links-surface";
+import { EmbeddedSharingLinksContext } from "@/components/sharing-links-surface";
 import { SharingInboxLinksDialog } from "@/components/sharing-inbox-links-dialog";
 import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
-import { ArrowLeft, ArrowRightLeft, Copy, Eye, EyeOff, KeyRound, Link2, Loader2, MessageCircle, MessageSquare, Pencil, Plus, ReceiptText, RotateCw, Send, ShoppingBag, TriangleAlert, UserRound } from "lucide-react";
+import { ArrowLeft, ArrowRightLeft, Copy, Eye, EyeOff, KeyRound, Link2, Loader2, MessageCircle, MessageSquare, Pencil, ReceiptText, RotateCw, Send, ShoppingBag, TriangleAlert, UserRound } from "lucide-react";
 
 import { useMoveSharingSeat, useSharingAccountDetail, useSharingAccountDetails, useSharingAccounts, useUpdateSharingSeat } from "@/hooks/use-sharing";
 import { useSettingsEnvelope } from "@/hooks/use-settings";
@@ -30,6 +30,60 @@ import type { SharingAccount, SharingSeat, SharingSeatUpdate } from "@renewlet/s
 import { sharingRenewalBillSchema, type SharingRenewalBill } from "@renewlet/shared/schemas/sharing";
 import { copyTextToClipboard } from "@/shared/browser/clipboard";
 import { sharingService } from "@/services/sharing-service";
+import { useQueryClient } from "@tanstack/react-query";
+import { sharingQueryKeys } from "@/hooks/use-sharing";
+import type { SharingLedgerBill } from "@renewlet/shared/schemas/sharing";
+
+function CurrentReceipt({ accountId, seatId, bill }: {
+  accountId: string; seatId: string; bill: NonNullable<SharingSeat["currentReceivable"]>;
+}) {
+  const { t, formatCurrency } = useI18n();
+  const client = useQueryClient();
+  const [preview, setPreview] = useState<{ bill: SharingLedgerBill; requestId: string }>();
+  const [pending, setPending] = useState(false);
+  const [paid, setPaid] = useState(false);
+  const busy = useRef(false);
+  async function receive() {
+    if (busy.current || paid) return;
+    busy.current = true;
+    setPending(true);
+    try {
+      if (!preview) {
+        const result = await sharingService.ledger(accountId, 1, undefined, { billId: bill.id });
+        const current = result.bills.find(item => item.id === bill.id && item.seatId === seatId);
+        if (!current || !["pending", "partial", "overdue"].includes(current.status) || !(Number(current.remainingAmount) > 0)) {
+          toast.error(t("sharing.ledgerFailed"));
+          return;
+        }
+        setPreview({ bill: current, requestId: crypto.randomUUID() });
+        return;
+      }
+      await sharingService.ledgerCommand(bill.id, {
+        action: "receive", amount: preview.bill.remainingAmount, requestId: preview.requestId,
+        expectedVersion: preview.bill.version, reason: t("sharing.fillPaid"), replacementId: "",
+      });
+      setPaid(true);
+      toast.success(t("sharing.ledgerSaved"));
+      await Promise.all([client.invalidateQueries({ queryKey: sharingQueryKeys.all }),
+        client.invalidateQueries({ queryKey: ["sharing-ledger"] })]);
+    } catch (error) {
+      toast.error(getDisplayErrorMessage(error, t("sharing.ledgerFailed")));
+    } finally {
+      busy.current = false;
+      setPending(false);
+    }
+  }
+  return <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+    <span>{t("sharing.paymentStatus")} · {t(paid ? "sharing.paid" : receivableLabels[bill.status])}</span>
+    {preview && !paid && <p className="w-full tabular-nums">{preview.bill.periodStart} → {preview.bill.periodEnd}
+      <strong className="block">{t("sharing.outstandingAmount")} {formatCurrency(Number(preview.bill.remainingAmount), preview.bill.currency)}</strong>
+    </p>}
+    {preview && !paid && <Button type="button" variant="outline" disabled={pending} onClick={() => setPreview(undefined)}>{t("common.cancel")}</Button>}
+    {!paid && <Button type="button" className="min-h-11" disabled={pending} onClick={() => void receive()}>
+      {pending ? <Loader2 className="animate-spin" /> : <ReceiptText />}{t(preview ? "sharing.ledgerReceive" : "sharing.fillPaid")}
+    </Button>}
+  </div>;
+}
 import { divideMoney, moneyStringSchema } from "@renewlet/shared/money";
 import { getDisplayErrorMessage } from "@/lib/display-error";
 import { daysBetweenDateOnly, type DateOnly } from "@/lib/time/date-only";
@@ -43,7 +97,6 @@ interface SharingAccountDetailDialogProps {
   onOpenChange: (open: boolean) => void;
   mode?: SharingAccountDetailMode;
   onEditAccount?: () => void;
-  onIncrease?: (capacity: number) => void;
 }
 
 const seatStatuses = ["active", "paused", "vacant"] as const;
@@ -130,18 +183,16 @@ function SeatExpiry({ expiresAt, today }: { expiresAt: SharingSeat["expiresAt"];
   );
 }
 
-export function SharingAccountDetailDialog({ account, open, onOpenChange, mode = "account", onEditAccount, onIncrease }: SharingAccountDetailDialogProps) {
+export function SharingAccountDetailDialog({ account, open, onOpenChange, mode = "account", onEditAccount }: SharingAccountDetailDialogProps) {
   const { t, formatCurrency } = useI18n();
   const detailQuery = useSharingAccountDetail(open ? account?.id ?? null : null);
   const settingsQuery = useSettingsEnvelope();
   const today = useZonedToday(settingsQuery.data?.settings.timezone ?? "UTC");
   const [section, setSection] = useState("family");
   const [linksVisited, setLinksVisited] = useState(false);
-  const [linkTarget, setLinkTarget] = useState<string | null>(null);
   const returnTrigger = useRef<HTMLButtonElement | null>(null);
-  function openMemberLinks(seat: SharingSeat, trigger: HTMLButtonElement) {
+  function openMemberLinks(trigger: HTMLButtonElement) {
     returnTrigger.current = trigger;
-    setLinkTarget(seat.id);
     setLinksVisited(true);
     setSection("links");
   }
@@ -152,7 +203,7 @@ export function SharingAccountDetailDialog({ account, open, onOpenChange, mode =
   const [ledgerOpen, setLedgerOpen] = useState(false);
   const [ledgerBillId, setLedgerBillId] = useState<string>();
   const [ledgerRevision, setLedgerRevision] = useState(0);
-  useEffect(() => { setSection("family"); setLinksVisited(false); setLinkTarget(null); returnTrigger.current = null; }, [account?.id, open]);
+  useEffect(() => { setSection("family"); setLinksVisited(false); returnTrigger.current = null; }, [account?.id, open]);
   const [selectedSeat, setSelectedSeat] = useState<SharingSeat | null>(null);
   const [movingSeat, setMovingSeat] = useState<SharingSeat | null>(null);
   const [targetAccountId, setTargetAccountId] = useState("");
@@ -264,13 +315,11 @@ export function SharingAccountDetailDialog({ account, open, onOpenChange, mode =
             {section === "family" ? <h2 className="text-base font-semibold">{t("subscription.familySharing.title")}</h2> : null}
             {section === "links" ? <Button variant="outline" className="mt-3 min-h-11 w-fit shrink-0" onClick={returnToMembers}><ArrowLeft />{t("sharing.seats")}</Button> : null}
             <div hidden={section !== "links"} data-seat-links-scroll className="sharing-section-content sharing-section-links m-0 min-h-0 flex-1 overflow-y-auto overscroll-contain pt-3 ">
-              <SharingLinkTargetContext.Provider value={section === "links" ? linkTarget : null}>
               <EmbeddedSharingLinksContext.Provider value={true}>
                 {linksVisited && account ? <>
                   <SharingInboxLinksDialog account={detail?.account ?? account} onClose={returnToMembers} />
                 </> : null}
               </EmbeddedSharingLinksContext.Provider>
-              </SharingLinkTargetContext.Provider>
             </div>
             <div hidden={section !== "family"} className="sharing-section-content sharing-section-family m-0 flex min-h-0 flex-1 flex-col gap-3 overflow-hidden ">
               {onEditAccount ? <Button type="button" variant="outline" className="w-fit" onClick={onEditAccount}>{t("sharing.editAccount")}</Button> : null}
@@ -307,11 +356,12 @@ export function SharingAccountDetailDialog({ account, open, onOpenChange, mode =
               <section className="m-0 shrink-0">
                 <div className="mb-2 flex shrink-0 items-center gap-2">
                   <h3 className="text-sm font-semibold text-foreground">{t("sharing.seats")}</h3>
-                  <span className="text-xs tabular-nums text-muted-foreground">{detail.account.occupiedSeats} / {detail.account.capacity}</span><Button variant="ghost" className="ml-auto min-h-11" onClick={() => setLedgerOpen(true)}>{t("sharing.ledgerTitle")}</Button>
+                  <span className="text-xs tabular-nums text-muted-foreground">{detail.account.occupiedSeats} / {detail.account.capacity}</span>
+                  <span className="text-xs text-muted-foreground">{t("sharing.vacantSeatsCount", { count: detail.seats.filter(s => s.status === "vacant").length })}</span>
                 </div>
-                <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-sm text-muted-foreground">{t("sharing.vacantSeatsCount", { count: detail.seats.filter(s => s.status === "vacant").length })}</span>
-                  {onIncrease && detail.account.capacity < 100 ? <Button type="button" className="min-h-11" variant="outline" onClick={() => onIncrease(detail.account.capacity)}><Plus />{t("sharing.increase")}</Button> : null}
+                <div className="mb-2 flex flex-wrap items-center justify-end gap-2">
+                  <Button type="button" variant="outline" className="min-h-11 grow sm:grow-0" onClick={event => openMemberLinks(event.currentTarget)}><Link2 />{t("sharing.verificationLinks")}</Button>
+                  <Button type="button" variant="outline" className="min-h-11 grow sm:grow-0" onClick={() => setLedgerOpen(true)}><ReceiptText />{t("sharing.ledgerTitle")}</Button>
                 </div>
                 {pausedSeatCount > 0 ? (
                   <div className="mb-2 flex items-start gap-2 rounded-md border border-amber-300/70 bg-amber-50 px-3 py-2.5 text-amber-950 dark:border-amber-700/60 dark:bg-amber-950/30 dark:text-amber-100" role="status">
@@ -349,10 +399,10 @@ export function SharingAccountDetailDialog({ account, open, onOpenChange, mode =
                           <td className="px-3 py-2 whitespace-nowrap">
                             {seat.currentReceivable ? <Badge variant={statusVariant(seat.currentReceivable.status)}>{t(receivableLabels[seat.currentReceivable.status])}</Badge> : "-"}
                           </td>
-                          <td className="px-3 py-2 text-right"><div className="ml-auto grid w-max auto-rows-11 grid-cols-2 gap-2 [&>button]:h-full [&>button]:justify-center">{seat.memberName && seat.status !== "vacant" && seat.status !== "archived" ? <Button type="button" size="sm" variant="outline" onClick={(event) => openMemberLinks(seat, event.currentTarget)}><Link2 />{t("sharing.verificationLinks")}</Button> : null}
+                          <td className="px-3 py-2 text-right"><div className="ml-auto grid w-max auto-rows-11 grid-flow-col gap-2 [&>button]:h-full [&>button]:justify-center">
                             {(seat.status === "active" || seat.status === "paused") && seat.memberName ? <Button type="button" size="sm" variant="outline" onClick={() => { setSeatDialogMode("renew"); setSelectedSeat(seat); }}><RotateCw />{t("sharing.renewSeat")}</Button> : null}
                             {seat.memberName && seat.status !== "vacant" && seat.status !== "archived" ? <Button type="button" size="sm" variant="outline" onClick={() => setMovingSeat(seat)}><ArrowRightLeft />{t("sharing.moveSeat")}</Button> : null}
-                            <Button type="button" size="sm" variant="outline" className="col-start-2 row-start-2" onClick={() => { setSeatDialogMode("edit"); setSelectedSeat(seat); }}><Pencil />{t(!seat.memberName || seat.status === "vacant" ? "sharing.addMember" : "sharing.editSeat")}</Button>
+                            <Button type="button" size="sm" variant="outline" className="justify-self-end" onClick={() => { setSeatDialogMode("edit"); setSelectedSeat(seat); }}><Pencil />{t(!seat.memberName || seat.status === "vacant" ? "sharing.addMember" : "sharing.editSeat")}</Button>
                           </div></td>
                         </tr>
                       ))}
@@ -374,9 +424,9 @@ export function SharingAccountDetailDialog({ account, open, onOpenChange, mode =
                         <div><dt className="text-muted-foreground">{t("sharing.monthlyPrice")}</dt><dd className="mt-0.5 flex flex-wrap items-center gap-2 font-medium tabular-nums text-foreground">{seat.monthlyPrice && seat.currency ? formatCurrency(Number(seat.monthlyPrice), seat.currency) : "-"}{seat.currentReceivable ? <Badge variant={statusVariant(seat.currentReceivable.status)}>{t(receivableLabels[seat.currentReceivable.status])}</Badge> : null}</dd></div>
                         <div><dt className="text-muted-foreground">{t("sharing.expiresAt")}</dt><dd className="mt-0.5"><SeatExpiry expiresAt={seat.expiresAt} today={today} /></dd></div>
                       </dl>
-                      <div className="grid min-h-24 auto-rows-11 grid-cols-2 gap-2 [&>button]:w-full [&>button]:min-w-0 [&>button]:justify-center [&>button]:whitespace-normal" data-testid="sharing-seat-mobile-actions">{seat.memberName && seat.status !== "vacant" && seat.status !== "archived" ? <Button type="button" size="sm" variant="outline" className="min-h-11" onClick={(event) => openMemberLinks(seat, event.currentTarget)}><Link2 />{t("sharing.verificationLinks")}</Button> : null}
+                      <div className="grid min-h-24 auto-rows-11 grid-flow-col gap-2 [&>button]:w-full [&>button]:min-w-0 [&>button]:justify-center [&>button]:whitespace-normal" data-testid="sharing-seat-mobile-actions">
                         {(seat.status === "active" || seat.status === "paused") && seat.memberName ? <Button type="button" className="min-h-11 min-w-0 flex-1 px-2" onClick={() => { setSeatDialogMode("renew"); setSelectedSeat(seat); }}><RotateCw />{t("sharing.renewSeat")}</Button> : null}
-                        <Button type="button" className="col-start-1 row-start-2 min-h-11 px-2" variant="outline" onClick={() => { setSeatDialogMode("edit"); setSelectedSeat(seat); }}><Pencil />{t(!seat.memberName || seat.status === "vacant" ? "sharing.addMember" : "sharing.editSeat")}</Button>
+                        <Button type="button" className="only:col-span-full min-h-11 px-2" variant="outline" onClick={() => { setSeatDialogMode("edit"); setSelectedSeat(seat); }}><Pencil />{t(!seat.memberName || seat.status === "vacant" ? "sharing.addMember" : "sharing.editSeat")}</Button>
                         {seat.memberName && seat.status !== "vacant" && seat.status !== "archived" ? <Button type="button" className="h-11 w-11 shrink-0" size="icon" variant="outline" aria-label={t("sharing.moveSeat")} title={t("sharing.moveSeat")} onClick={() => setMovingSeat(seat)}><ArrowRightLeft /></Button> : null}
                       </div>
                     </article>
@@ -695,6 +745,8 @@ function SharingSeatDialog({ today, account, seat, mode, open, ledgerRevision, o
             </FormFieldRow>
           </section> : null}
 
+          {mode === "edit" && seat.currentReceivable && ["pending", "partial", "overdue"].includes(seat.currentReceivable.status) &&
+            <CurrentReceipt key={seat.currentReceivable.id} accountId={account.id} seatId={seat.id} bill={seat.currentReceivable} />}
           {mode === "edit" && seat.currentReceivable ? (
             <Button type="button" variant="outline" className="min-h-11 w-full" onClick={() => onOpenLedger(seat.currentReceivable?.id)}>
               <ReceiptText />{t("sharing.ledgerTitle")}
@@ -770,7 +822,7 @@ function SharingSeatDialog({ today, account, seat, mode, open, ledgerRevision, o
                   else update("receivedAmount", amount);
                 }} />}
               </FormField>
-            ) : !existingBill ? (
+            ) : !existingBill && !(mode === "edit" && seat.currentReceivable && ["pending", "partial", "overdue"].includes(seat.currentReceivable.status)) ? (
               <FormField id="sharing-seat-payment" label={t("sharing.paymentStatus")}>{(field) => <Select value={draft.paymentStatus} onValueChange={(value) => update("paymentStatus", value as SharingSeatUpdate["paymentStatus"])}><SelectTrigger className="bg-secondary" id={field.id} aria-describedby={field.describedBy}><SelectValue /></SelectTrigger><SelectContent><SelectItem value="pending">{t(mode === "edit" && seat.currentReceivable ? receivableLabels[seat.currentReceivable.status] : "sharing.pending")}</SelectItem><SelectItem value="paid">{t("sharing.paid")}</SelectItem></SelectContent></Select>}</FormField>
             ) : null}
             {!existingBill ? <div className="flex flex-wrap items-center justify-between gap-2 rounded-md bg-muted/50 px-4 py-3 text-sm">
