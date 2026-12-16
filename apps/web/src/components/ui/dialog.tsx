@@ -105,9 +105,9 @@ const DialogContent = React.forwardRef<
           {children}
           <DialogPrimitive.Close
             data-dialog-close=""
-            className="dialog-close-touch-target touch-target absolute right-4 top-4 rounded-sm opacity-70 ring-offset-background transition-opacity data-[state=open]:bg-accent data-[state=open]:text-muted-foreground hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:pointer-events-none"
+            className="absolute right-1.5 top-1.5 z-20 grid size-11 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none sm:right-3 sm:top-3 sm:size-9"
           >
-            <X className="h-4 w-4" />
+            <X className="size-5" aria-hidden="true" />
             <span className="sr-only">{closeLabel}</span>
           </DialogPrimitive.Close>
         </FloatingPortalContainerProvider>

@@ -2,13 +2,19 @@ import { cn } from "@/lib/utils";
 import { useI18n } from "@/i18n/I18nProvider";
 import type { SharingSeatDisplayState } from "@/lib/sharing-seat-state";
 
+import type { SharingSeat } from "@renewlet/shared/schemas/sharing";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+
 interface SharingSeatOccupancyProps {
+  seats?: readonly SharingSeat[];
   occupied: number;
   capacity: number;
   seatTones?: readonly SharingSeatTone[];
   seatStates?: readonly SharingSeatDisplayState[];
   showStateSummary?: boolean;
   showCount?: boolean;
+  onSeat?: (number: number) => void;
+  onMore?: () => void;
 }
 
 export type SharingSeatTone = "vacant" | "normal" | "warning" | "danger";
@@ -33,8 +39,8 @@ const stateClasses: Record<SharingSeatDisplayState, string> = {
   vacant: "bg-muted-foreground/20",
 };
 
-export function SharingSeatOccupancy({ occupied, capacity, seatTones, seatStates, showStateSummary = true, showCount = true }: SharingSeatOccupancyProps) {
-  const { t } = useI18n();
+export function SharingSeatOccupancy({ seats, occupied, capacity, seatTones, seatStates, showStateSummary = true, showCount = true, onSeat, onMore }: SharingSeatOccupancyProps) {
+  const { t, formatCurrency, formatDateOnly } = useI18n();
   const safeCapacity = Math.max(0, capacity);
   const safeOccupied = Math.min(Math.max(0, occupied), safeCapacity);
   const segmented = safeCapacity > 0 && safeCapacity <= 8;
@@ -61,6 +67,37 @@ export function SharingSeatOccupancy({ occupied, capacity, seatTones, seatStates
       ? "warning"
       : "normal";
 
+  if (onSeat) {
+    const visible = 7;
+    return (
+      <div className="flex items-center gap-1" data-testid="sharing-seat-segments">
+        {normalizedStates.slice(0, visible).map((state, index) => {
+          const label = `${t("sharing.seatNumber")} ${index + 1} · ${labels[state]}`;
+          const seat = state === "vacant" ? undefined : seats?.find(s => s.seatNumber === index + 1 && s.status !== "archived");
+          const bill = seat?.currentReceivable;
+          const pending = bill && ["pending", "partial", "overdue"].includes(bill.status) && Number(bill.amount) > Number(bill.paidAmount);
+          return (
+            <Tooltip key={index} delayDuration={180}><TooltipTrigger asChild>
+            <button type="button" key={index} data-state={state} data-occupied={state === "active"} data-tone={state}
+              aria-label={label} onClick={() => onSeat(index + 1)}
+              className="group relative grid h-10 min-w-0 flex-1 place-items-center rounded-sm hover:bg-muted">
+              <span className={cn("h-2 w-full rounded-full group-hover:h-3", state === "paused" ? "bg-slate-500" : state === "active" ? toneClasses[normalizedTones[index]!] : stateClasses[state])} />
+              {pending && <span className="absolute right-0 top-2 size-2 rounded-full bg-violet-500 ring-1 ring-background" aria-label={t("sharing.pending")} />}
+            </button>
+            </TooltipTrigger>
+            <TooltipContent className="max-w-60 wrap-break-word">
+              <strong>{label} {seat?.memberName}</strong>
+              {seat?.expiresAt && <p>{t("sharing.nearestExpiry")} {formatDateOnly(seat.expiresAt)}</p>}
+              {seat?.monthlyPrice && seat.currency && <p>{t("sharing.monthlyPrice")} {formatCurrency(Number(seat.monthlyPrice), seat.currency)}</p>}
+              {bill && (pending || bill.status === "paid") && <p>{pending ? t("sharing.outstandingAmount") + " " + formatCurrency(Number(bill.amount) - Number(bill.paidAmount), bill.currency) : t("sharing.paid")}</p>}
+            </TooltipContent></Tooltip>
+          );
+        })}
+        {safeCapacity > visible && <button type="button" className="h-10 min-w-8 text-xs font-semibold text-primary hover:underline"
+          title={t("sharing.seatListTitle", { count: safeCapacity })} onClick={onMore}>+{safeCapacity - visible}</button>}
+      </div>
+    );
+  }
   return (
     <div className="grid min-w-32 gap-1.5" aria-label={`${safeOccupied} / ${safeCapacity}`}>
       {showCount ? <span className="text-xs font-semibold tabular-nums text-foreground">{safeOccupied} / {safeCapacity}</span> : null}

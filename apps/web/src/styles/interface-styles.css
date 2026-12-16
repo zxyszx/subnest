@@ -89,6 +89,10 @@
   --style-wallpaper: repeating-conic-gradient(#1c1636 0% 25%, #120e22 0% 50%) 0 0 / 72px 72px;
 }
 
+:root[data-interface-style="premium"] .sharing-main {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='480' height='310' fill='none' stroke='%23bd8b21' stroke-opacity='.12' stroke-linejoin='round'%3E%3Cpath d='M45 75l-2-9 5 4 3-6 3 6 5-4-2 9zM45 78h12M315 188l4-5h8l4 5-8 10zM315 188h16m-11-5 3 15 3-15M219 24l2 6 5 1-5 1-2 6-2-6-5-1 5-1zM138 252l2 6 5 1-5 1-2 6-2-6-5-1 5-1z'/%3E%3C/svg%3E");
+}
+
 :root[data-interface-style="premium"] {
   --style-radius: 2px;
   --style-primary: 43 71% 68%;
@@ -406,6 +410,74 @@
 
 :root[data-interface-style="meow"] .dashboard-task {
   border-radius: 999px;
+}
+
+:root[data-interface-style="glass"] .sharing-list {
+  background: var(--style-sheen) rgb(255 255 255 / 50%);
+  backdrop-filter: var(--style-filter);
+  border-color: var(--style-outline);
+  border-radius: var(--style-radius);
+  box-shadow: inset 0 1px 0 #ffffff60, 0 4px 14px #16202b0d;
+}
+:root[data-interface-style="glass"].dark .sharing-list {
+  background-color: rgb(255 255 255 / 8.5%);
+}
+:root[data-interface-style="glass"] .sharing-list > div:first-child {
+  background: var(--style-panel-heading);
+  border-radius: var(--style-radius) var(--style-radius) 0 0;
+}
+:root[data-interface-style] .sharing-main .sharing-list > article[data-testid="sharing-mobile-account"] {
+  background: transparent;
+  border-radius: 0;
+  border-width: 0;
+  border-top: 1px solid var(--style-outline, hsl(var(--border)));
+  box-shadow: none;
+  backdrop-filter: none;
+}
+:root[data-interface-style] .sharing-main .sharing-list > article[data-testid="sharing-mobile-account"]:hover {
+  background: hsl(var(--primary) / 0.05);
+}
+@media (max-width: 767px) {
+  :root[data-interface-style] .sharing-main .sharing-list > article[data-testid="sharing-mobile-account"]:first-of-type {
+    border-top: 0;
+  }
+}
+@media (min-width: 768px) {
+  .sharing-list > article {
+    padding-block: 3px;
+  }
+  .sharing-list > article div:has(> h2) {
+    min-height: 1.5rem;
+  }
+}
+:root[data-interface-style="glass"] .h5-dialog-panel[data-modal-content] {
+  background-color: hsl(var(--card) / 0.67);
+  backdrop-filter: blur(32px) saturate(0.65);
+  --border: 212 10% 72%;
+}
+:root[data-interface-style="glass"].dark .h5-dialog-panel[data-modal-content] {
+  background-color: hsl(var(--card) / 0.88);
+  --border: 214 14% 32%;
+}
+:root[data-interface-style="glass"] .h5-dialog-panel [data-dialog-close] > svg {
+  width: 24px;
+  height: 24px;
+  padding: 2px;
+  border-radius: 5px;
+  background: hsl(var(--card) / 0.32);
+  box-shadow: inset 0 1px 0 #ffffff38, 0 3px 6px #10182024;
+}
+:root[data-interface-style="glass"] .h5-dialog-panel h2 + p {
+  font-weight: 500;
+}
+:root[data-interface-style="glass"] .sharing-section-family :is(section, tr, article).bg-card {
+  background-color: var(--style-control);
+}
+:root[data-interface-style="glass"] .sharing-section-family tr.bg-card:hover {
+  background-color: hsl(var(--primary) / 0.09);
+}
+:root[data-interface-style="glass"] .h5-dialog-panel [data-subscription-dialog-footer] {
+  background-color: transparent;
 }
 
 :root[data-interface-style="glass"] .h5-floating-content:not(.h5-mobile-menu-content) {

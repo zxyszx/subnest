@@ -68,13 +68,13 @@ export function SubscriptionDialog(props: SubscriptionDialogProps) {
       <DialogContent
         closeLabel={t("common.close")}
         dismissMode="explicit"
-        layout="frame"
+        layout={props.mode === "edit" && props.scope === "family-sharing" ? "content" : "frame"}
         overlayClassName="bg-black/40"
         className="workspace-detail-panel workspace-detail-panel-compact h5-subscription-dialog-panel border-border bg-card p-0"
         onOpenAutoFocus={(event) => { event.preventDefault(); titleRef.current?.focus(); }}
         aria-busy={modulePending || props.loading ? true : undefined}
       >
-        <DialogHeader data-subscription-dialog-header="" className="shrink-0 px-5 py-4 pb-0">
+        <DialogHeader data-subscription-dialog-header="" className="shrink-0 px-5 py-4 pb-0 pr-14">
           <DialogTitle ref={titleRef} tabIndex={-1} className="text-xl font-semibold outline-none">
             {props.mode === "create"
               ? isCloneCreateMode
