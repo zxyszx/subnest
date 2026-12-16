@@ -61,8 +61,8 @@ test("general inbox links require folders and provide seat-scoped member links",
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/sharing");
   await page.getByRole("button", { name: /^账号资料 ·/ }).click();
-  await page.getByRole("dialog", { name: "管理车友", exact: true }).getByRole("button", { name: "验证码链接", exact: true }).first().click();
-  const view = page.getByRole("dialog", { name: "管理车友", exact: true });
+  await page.getByRole("dialog", { name: "管理车友", exact: true }).getByRole("button", { name: "辅助验证", exact: true }).click();
+  const view = page.getByRole("dialog", { name: "辅助验证", exact: true });
   await expect(view.locator("input[readonly]").first()).toHaveValue(links[0]!.shortUrl);
   await expect(view.getByRole("button", { name: "生成链接", exact: true })).toHaveCount(2);
   await view.getByRole("button", { name: "生成链接", exact: true }).first().click();
@@ -73,8 +73,11 @@ test("general inbox links require folders and provide seat-scoped member links",
   const seatScrollArea = view.locator("[data-seat-links-scroll]").first();
   expect(await seatScrollArea.evaluate((element) => element.scrollWidth <= element.clientWidth + 1)).toBe(true);
   await expect(seatScrollArea).toHaveCSS("overflow-y", "auto");
-  await seatScrollArea.evaluate((element) => { element.scrollTop = element.scrollHeight; });
-  expect(await seatScrollArea.evaluate((element) => element.scrollHeight <= element.clientHeight || element.scrollTop > 0)).toBe(true);
+  await expect(seatScrollArea.locator("[data-seat-links-cards]")).toBeVisible();
+  await expect.poll(() => seatScrollArea.evaluate(element => {
+    element.scrollTop = element.scrollHeight;
+    return element.clientHeight > 0 && (element.scrollHeight <= element.clientHeight || element.scrollTop > 0);
+  })).toBe(true);
   await view.screenshot({ path: testInfo.outputPath("seat-inbox-links-mobile.png") });
   await view.locator("[data-dialog-close]").click();
   enabled = false;
@@ -82,10 +85,10 @@ test("general inbox links require folders and provide seat-scoped member links",
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.reload();
   await page.getByRole("button", { name: /^账号资料 ·/ }).click();
-  await page.getByRole("dialog", { name: "管理车友", exact: true }).getByRole("button", { name: "验证码链接", exact: true }).first().click();
-  const unavailable = page.getByRole("dialog", { name: "管理车友", exact: true });
-  await expect(unavailable).toContainText("请先在共享收件箱选择可查看的文件夹并开启通用分享");
-  await unavailable.locator("[data-dialog-close]").click();
+  await page.getByRole("dialog", { name: "管理车友", exact: true }).getByRole("button", { name: "辅助验证", exact: true }).click();
+  await expect(view.getByRole("heading", { name: "未设置验证码链接" })).toBeVisible();
+  await expect(view.locator("input[readonly]")).toHaveCount(0);
+  await view.locator("[data-dialog-close]").click();
 });
 
 test.describe("release smoke", () => {
