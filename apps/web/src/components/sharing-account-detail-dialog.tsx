@@ -3,7 +3,7 @@ import { SharingLedgerDialog } from "@/components/sharing-ledger-dialog";
 import { cn } from "@/lib/utils";
 import { EmbeddedSharingLinksContext } from "@/components/sharing-links-surface";
 import { SharingInboxLinksDialog } from "@/components/sharing-inbox-links-dialog";
-import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { ArrowLeft, ArrowRightLeft, Copy, Eye, EyeOff, KeyRound, Loader2, MessageCircle, MessageSquare, Pencil, ReceiptText, RotateCw, Send, ShoppingBag, TriangleAlert, UserRound } from "lucide-react";
 
 import { useMoveSharingSeat, useSharingAccountDetail, useSharingAccountDetails, useSharingAccounts, useUpdateSharingSeat } from "@/hooks/use-sharing";
@@ -18,7 +18,7 @@ import { contactTypes, inferLegacyContactType, initialSeat, storeRate, type Shar
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { CopyButton } from "@/components/copy-button";
+import { AccountCopyRow } from "./sharing-account-copy-row";
 import { FormField, FormFieldRow } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -494,39 +494,6 @@ export function SharingAccountDetailDialog({ account, open, onOpenChange, mode =
     </>
   );
 }
-
-function AccountCopyRow({
-  icon,
-  label,
-  value,
-  copyLabel,
-  copyValue,
-  getCopyValue,
-  trailing,
-}: {
-  icon: ReactNode;
-  label: string;
-  value: string;
-  copyLabel: string;
-  copyValue?: string | undefined;
-  getCopyValue?: (() => Promise<string | null>) | undefined;
-  trailing?: ReactNode;
-}) {
-  return (
-    <div className="grid min-h-14 grid-cols-[2rem_minmax(0,1fr)_auto] items-center gap-2.5 border-b px-3 py-2 last:border-b-0 lg:border-b-0">
-      <div className="flex h-8 w-8 items-center justify-center rounded-md bg-muted text-muted-foreground [&_svg]:h-4 [&_svg]:w-4">{icon}</div>
-      <div className="min-w-0">
-        <div className="text-xs text-muted-foreground">{label}</div>
-        <div className="mt-0.5 truncate text-sm font-medium text-foreground" title={value}>{value}</div>
-      </div>
-      <div className="flex items-center gap-1">
-        {trailing}
-        {copyValue || getCopyValue ? <CopyButton value={copyValue} getValue={getCopyValue} label={copyLabel} /> : null}
-      </div>
-    </div>
-  );
-}
-
 
 export function SharingSeatDialog({ today, account, seat, mode, open, ledgerRevision, onOpenChange, onOpenLedger }: { today: DateOnly; account: SharingAccount; seat: SharingSeat | null; mode: "edit" | "renew"; open: boolean; ledgerRevision: number; onOpenChange: (open: boolean) => void; onOpenLedger: (billId?: string) => void }) {
   const { t, formatCurrency, locale } = useI18n();
