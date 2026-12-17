@@ -169,6 +169,12 @@ function checkInvalidExistingPBKeyIsRejected() {
 }
 
 function checkComposeConfig() {
+  if (!process.env.CI && !process.env.GITHUB_ACTIONS) {
+    const skip = spawnSync("git", ["config", "--local", "--bool", "--get", "subnest.skipCompose"], {
+      cwd: repoRoot, encoding: "utf8",
+    });
+    if (skip.status === 0 && skip.stdout.trim() === "true") return;
+  }
   if (!commandWorks("docker", ["compose", "version"])) {
     console.warn("Skipping docker compose config checks because Docker Compose v2 is unavailable.");
     return;

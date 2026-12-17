@@ -476,8 +476,13 @@
 :root[data-interface-style="glass"] .sharing-section-family tr.bg-card:hover {
   background-color: hsl(var(--primary) / 0.09);
 }
-:root[data-interface-style="glass"] .h5-dialog-panel [data-subscription-dialog-footer] {
+:root[data-interface-style="glass"] .h5-dialog-panel :is([data-subscription-dialog-footer], [data-dialog-region="renewal-actions"]) {
   background-color: transparent;
+}
+
+:root[data-interface-style="glass"] .h5-dialog-panel:is(.sharing-reminders, :has([data-dialog-region="renewal-actions"])) {
+  --style-fill: hsl(var(--card) / 0.9);
+  --style-filter: blur(24px) saturate(0.9);
 }
 
 :root[data-interface-style="glass"] .h5-floating-content:not(.h5-mobile-menu-content) {
@@ -557,6 +562,10 @@
   fill: color-mix(in srgb, var(--icon-tone) 22%, transparent);
 }
 
+.app-page.login-screen {
+  background: #302832 url("/images/login-manga.webp") center 40% / cover no-repeat;
+}
+
 .login-screen {
   position: relative;
   display: grid;
@@ -569,15 +578,39 @@
 .login-card,
 .login-language {
   border: 1px solid var(--style-outline, hsl(var(--border)));
-  background: hsl(var(--card) / 0.88);
-  backdrop-filter: blur(14px);
+  background: hsl(var(--card) / 0.77);
+  backdrop-filter: blur(12px);
   border-radius: var(--style-radius, 0.75rem);
 }
 
 .login-card {
   width: min(100%, 24rem);
-  padding: 1.5rem;
+  min-width: 0;
+  padding: 1rem 1.5rem;
   box-shadow: var(--style-shadow, 0 14px 30px #15101c20);
+}
+
+.login-card button.w-full {
+  padding-inline: 0.375rem;
+}
+
+.login-language button {
+  padding: 0.125rem 0.5rem;
+  font-size: 0.75rem;
+  min-height: 1.5rem;
+  height: auto;
+}
+
+@media (max-width: 1023px) {
+  .app-page.login-screen {
+    align-items: end;
+    padding-top: max(5rem, 35svh);
+    background-position: center 22%;
+  }
+  .login-card {
+    padding-inline: 1rem;
+    background: hsl(var(--card) / 0.9);
+  }
 }
 
 .login-language {

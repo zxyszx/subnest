@@ -335,7 +335,7 @@ export default function Sharing() {
           loading={customConfigPending || editingSubscriptionQuery.isPending || editingSubscriptionQuery.isFetching}
         />
         <Dialog open={renewalsOpen && !selectedAccount} onOpenChange={setRenewalsOpen}>
-          <DialogContent className="max-w-2xl bg-card" closeLabel={t("common.close")}>
+          <DialogContent className="sharing-reminders max-w-2xl bg-card" closeLabel={t("common.close")}>
             <DialogHeader>
               <DialogTitle>{t("sharing.upcomingDialogTitle")}</DialogTitle>
               <DialogDescription>{t("sharing.upcomingDialogDescription")}</DialogDescription>
@@ -357,7 +357,7 @@ export default function Sharing() {
                       <p className="truncate text-sm font-medium text-foreground">{seat.memberName}</p>
                       <p className="mt-0.5 truncate text-xs text-muted-foreground">{platformName} · #{seat.seatNumber} · {formatDateOnly(seat.expiresAt!)}</p>
                     </div>
-                    <span className={cn("shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold tabular-nums", daysUntilExpiry <= 1 ? "bg-destructive/10 text-destructive" : "bg-warning/10 text-warning")}>
+                    <span className={cn("shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold tabular-nums", daysUntilExpiry <= 1 ? "bg-red-100 text-red-900 dark:bg-red-950 dark:text-red-200" : "bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-200")}>
                       {daysUntilExpiry === 0 ? t("common.today") : t("upcoming.daysShort", { days: daysUntilExpiry })}
                     </span>
                     <Button type="button" size="sm" variant="outline" onClick={() => { setSelectedAccount(account); }}>{t("sharing.manageAccount")}</Button>
