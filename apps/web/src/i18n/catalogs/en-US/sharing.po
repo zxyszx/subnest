@@ -1431,7 +1431,19 @@ msgstr "List view"
 
 #. js-lingui-explicit-id
 msgid "sharing.pickSeat"
-msgstr "Choose an account and vacant seat"
+msgstr "Select a platform and click Next to view seats."
+
+#. js-lingui-explicit-id
+msgid "sharing.nextStep"
+msgstr "Next"
+
+#. js-lingui-explicit-id
+msgid "sharing.inactiveCount"
+msgstr "{count} inactive"
+
+#. js-lingui-explicit-id
+msgid "sharing.selectVacancy"
+msgstr "Select a vacant seat to add a member. Manage and clear red seats before reassigning them."
 
 #. js-lingui-explicit-id
 msgid "sharing.noVacancies"

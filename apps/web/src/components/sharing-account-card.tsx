@@ -3,9 +3,7 @@ import { toast } from "@/components/ui/sonner";
 import { copyTextToClipboard } from "@/shared/browser/clipboard";
 import { CYCLE_LABELS, type BillingCycle } from "@/types/subscription";
 import { localizedLabel } from "@/i18n/locales";
-import netflix from "@/assets/netflix.svg";
-import spotify from "@/assets/spotify.svg";
-import youtube from "@/assets/youtube.svg";
+import { sharingPlatformLogo } from "@/lib/sharing-platform-logo";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { CalendarClock, Copy, Mail, ShieldCheck, Settings, Pencil, ArrowRightLeft, History, UsersRound } from "lucide-react";
 import { CopyButton } from "@/components/copy-button";
@@ -39,8 +37,7 @@ export function SharingAccountCard({ compact, account, nearest, seats, seatState
   const outstanding = dues.length > 0 || Number(account.outstandingAmount) > 0;
   const dueText = dues.length ? dues.map(([currency, amount]) => formatCurrency(Number(amount), currency)).join(" · ") : formatCurrency(Number(account.outstandingAmount), account.currency);
   const cycle = account.subscription.billingCycle;
-  const logos = new Map([["netflix", netflix], ["spotify", spotify], ["youtube", youtube]]);
-  const logo = account.subscription.logo || logos.get(platform.toLowerCase());
+  const logo = sharingPlatformLogo(platform, account.subscription.logo);
   const method = account.verificationMode;
   const expiryText = nearest ? [
     nearest.daysUntilExpiry < 0 ? t("subscription.card.expiredDays", { days: Math.abs(nearest.daysUntilExpiry) })

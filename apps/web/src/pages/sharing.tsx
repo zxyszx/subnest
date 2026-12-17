@@ -3,6 +3,7 @@ import { useSearchParams } from "@/lib/router";
 import { useQueryClient } from "@tanstack/react-query";
 import { ArrowUpDown, CalendarClock, ListFilter, LayoutGrid, List, Search, Plus, UsersRound } from "lucide-react";
 
+import { SharingSeatPicker } from "@/components/sharing-seat-picker";
 import { SharingAccountCard } from "@/components/sharing-account-card";
 import { Header } from "@/components/header";
 import { WorkspacePageHeading } from "@/components/workspace-page-heading";
@@ -14,7 +15,7 @@ import Link from "@/components/router-link";
 import { useRouteReady } from "@/components/route-progress";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Select, SelectContent, SelectItem, SelectSeparator, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { sharingQueryKeys, useSharingAccountDetails, useSharingAccounts } from "@/hooks/use-sharing";
 import { useSubscriptionDetail, useUpdateSubscription } from "@/hooks/use-subscriptions";
 import { useExchangeRates } from "@/hooks/use-exchange-rates";
@@ -35,7 +36,7 @@ const SharingAccountDetailDialog = lazy(() => import("@/components/sharing-accou
 })));
 
 
-type SharingFilter = "all" | "active" | "expired" | "paused" | "available" | "full" | "expiring" | "overdue" | "outstanding";
+type SharingFilter = "all" | "active" | "expired" | "paused" | "expiring" | "overdue" | "outstanding";
 type SharingSortField = "expiry" | "latest" | "platform" | "account" | "vacancies" | "revenue" | "profit";
 
 export default function Sharing() {
@@ -60,7 +61,11 @@ export default function Sharing() {
   const [searchQuery, setSearchQuery] = useState("");
   const [accountFilter, setAccountFilter] = useState<SharingFilter>(() => {
     const status = searchParams.get("status");
-    return status && ["active", "expired", "paused", "available", "full", "expiring", "overdue", "outstanding"].includes(status) ? status as SharingFilter : "all";
+    return status && ["active", "expired", "paused", "expiring", "overdue", "outstanding"].includes(status) ? status as SharingFilter : "all";
+  });
+  const [occupancy, setOccupancy] = useState<"available" | "full" | null>(() => {
+    const status = searchParams.get("status");
+    return status === "available" || status === "full" ? status : null;
   });
   const [sortField, setSortField] = useState<SharingSortField>("expiry");
   const [renewalsOpen, setRenewalsOpen] = useState(false);
@@ -109,8 +114,7 @@ export default function Sharing() {
     const detail = accountDetails.get(account.id);
     return detail ? sharingAccountHasVacancy(detail.seats, today) : account.occupiedSeats < account.capacity;
   }
-  const availableCount = searchedAccounts.filter(hasVacancy).length;
-  const filteredAccounts = searchedAccounts.filter((account) => {
+  const matchingAccounts = searchedAccounts.filter((account) => {
     if (accountFilter === "all") return true;
     const detail = accountDetails.get(account.id);
     if (accountFilter === "paused") return detail?.seats.some(seat => seat.status === "paused");
@@ -118,11 +122,12 @@ export default function Sharing() {
       const expired = account.subscription.status === "expired" || (sharingSubscriptionExpiryDays(account, today) ?? 0) < 0;
       return accountFilter === "expired" ? expired : !expired;
     }
-    if (accountFilter === "available") return hasVacancy(account);
-    if (accountFilter === "full") return !hasVacancy(account);
     if (accountFilter === "outstanding") return Number(account.outstandingAmount) > 0;
     return sharingAccountMatchesExpiry(account, detail, today, accountFilter === "overdue" ? "overdue" : "expiring");
   });
+  const availableCount = matchingAccounts.filter(hasVacancy).length;
+  const filteredAccounts = occupancy === null ? matchingAccounts
+    : matchingAccounts.filter(account => hasVacancy(account) === (occupancy === "available"));
   const visibleAccounts = sortField === "expiry" || sortField === "latest"
     ? sortSharingAccountsByNearestSeatExpiry(filteredAccounts, accountDetails, today, sortField === "expiry" ? "asc" : "desc")
     : [...filteredAccounts].sort((left, right) => {
@@ -143,11 +148,6 @@ export default function Sharing() {
   const renewalDetailsPending = accountDetailQueries.some((query) => query.isPending);
   const occupiedSeats = visibleAccounts.reduce((total, account) => total + account.occupiedSeats, 0);
   const capacity = visibleAccounts.reduce((total, account) => total + account.capacity, 0);
-  const vacancies = picking ? visibleAccounts.flatMap(account =>
-    accountDetails.get(account.id)?.seats.filter(seat => seat.status === "vacant" && !seat.memberName).map(seat => ({ account, seat })) ?? []
-  ) : [];
-
-
   const saveFamilySharing = (changes: Parameters<typeof updateSubscription.mutate>[0]["changes"]) => {
     if (!editingSubscriptionId) return;
     updateSubscription.mutate(
@@ -179,7 +179,7 @@ export default function Sharing() {
   };
 
   const sharingFilterControls = (
-    <div className="grid w-full min-w-0 grid-cols-[minmax(0,1fr)_auto_auto] gap-2 sm:w-56">
+    <div className="grid w-full min-w-0 grid-cols-3 gap-2 sm:w-52 sm:grid-cols-[minmax(0,1fr)_auto_auto] @min-[72rem]:w-84 @min-[72rem]:grid-cols-3">
       <Select value={selectedPlatform === null ? "all" : "p:" + selectedPlatform}
         onValueChange={value => setSelectedPlatform(value === "all" ? null : value.slice(2))}>
         <SelectTrigger className="h-11 min-w-0 gap-0 px-1 text-xs sm:px-2 sm:text-sm md:h-10 [&>span]:truncate" aria-label={t("sharing.platformFilter")}><SelectValue /></SelectTrigger>
@@ -190,15 +190,15 @@ export default function Sharing() {
       </Select>
       <Select value={accountFilter} onValueChange={(value) => setAccountFilter(value as SharingFilter)}>
         <SelectTrigger aria-label={t("sharing.accountStatusFilter")} title={t("sharing.accountStatusFilter")}
-          className={cn("size-11 justify-center p-0 md:size-10 [&>svg:last-child]:hidden", accountFilter !== "all" && "border-primary bg-primary/10 text-primary")}>
-          <ListFilter className="size-4" /><span className="sr-only"><SelectValue /></span>
+          className={cn("h-11 min-w-0 justify-center gap-1 px-1 text-xs sm:w-11 md:size-10 @min-[72rem]:w-full @min-[72rem]:justify-start @min-[72rem]:gap-1 @min-[72rem]:px-1.5 @min-[72rem]:text-sm [&>span]:truncate [&>svg:last-child]:hidden", accountFilter !== "all" && "border-primary bg-primary/10 text-primary")}>
+          <ListFilter className="hidden size-4 shrink-0 sm:block" /><span className="sm:sr-only @min-[72rem]:not-sr-only"><SelectValue /></span>
         </SelectTrigger>
         <SelectContent mobileTitle={t("sharing.accountStatusFilter")}>
           <SelectItem value="all">{t("sharing.allStatus")}</SelectItem>
-          <SelectItem value="available">{t("sharing.hasVacancies")}</SelectItem>
-          <SelectItem value="full">{t("sharing.accountFull")}</SelectItem>
+          <SelectSeparator />
           <SelectItem value="active">{t("status.active")}</SelectItem>
           <SelectItem value="expired">{t("expenseService.expired")}</SelectItem>
+          <SelectSeparator />
           <SelectItem value="paused">{t("status.paused")}</SelectItem>
           <SelectItem value="expiring">{t("sharing.expiringWithinSevenDays")}</SelectItem>
           <SelectItem value="overdue">{t("sharing.hasOverdue")}</SelectItem>
@@ -207,17 +207,19 @@ export default function Sharing() {
       </Select>
       <Select value={sortField} onValueChange={(value) => setSortField(value as SharingSortField)}>
         <SelectTrigger aria-label={t("subscriptions.sort.label")} title={t("subscriptions.sort.label")}
-          className={cn("size-11 justify-center p-0 md:size-10 [&>svg:last-child]:hidden", sortField !== "expiry" && "border-primary bg-primary/10 text-primary")}>
-          <ArrowUpDown className="size-4" /><span className="sr-only"><SelectValue /></span>
+          className={cn("h-11 min-w-0 justify-center gap-1 px-1 text-xs sm:w-11 md:size-10 @min-[72rem]:w-full @min-[72rem]:justify-start @min-[72rem]:gap-1 @min-[72rem]:px-1.5 @min-[72rem]:text-sm [&>span]:truncate [&>svg:last-child]:hidden", sortField !== "expiry" && "border-primary bg-primary/10 text-primary")}>
+          <ArrowUpDown className="hidden size-4 shrink-0 sm:block" /><span className="sm:sr-only @min-[72rem]:not-sr-only"><SelectValue /></span>
         </SelectTrigger>
         <SelectContent mobileTitle={t("subscriptions.sort.label")}>
           <SelectItem value="expiry">{t("sharing.nearestExpiry")}</SelectItem>
           <SelectItem value="latest">{t("subscriptions.sort.renewalDesc")}</SelectItem>
+          <SelectSeparator />
           <SelectItem value="platform">{t("subscription.field.platformName")}</SelectItem>
-          <SelectItem value="account">{t("sharing.accountNumberSort")}</SelectItem>
-          <SelectItem value="vacancies">{t("sharing.vacantSeatsSort")}</SelectItem>
-          <SelectItem value="revenue">{t("sharing.monthlyRevenue")}</SelectItem>
-          <SelectItem value="profit">{t("sharing.monthlyProfit")}</SelectItem>
+          <SelectItem value="account">{t("sharing.accountNumberSort")} ↑</SelectItem>
+          <SelectItem value="vacancies">{t("sharing.vacantSeatsSort")} ↓</SelectItem>
+          <SelectSeparator />
+          <SelectItem value="revenue">{t("sharing.monthlyRevenue")} ↑</SelectItem>
+          <SelectItem value="profit">{t("sharing.monthlyProfit")} ↑</SelectItem>
         </SelectContent>
       </Select>
     </div>
@@ -232,13 +234,13 @@ export default function Sharing() {
             {t("sharing.accounts")} <strong>{visibleAccounts.length}</strong> · {t("sharing.occupiedSeats")} <strong>{occupiedSeats}/{capacity}</strong> · {t("sharing.availableSeats")} <strong>{capacity - occupiedSeats}</strong>
           </span>
         } />
-        <div className="flex min-w-0 flex-wrap items-center gap-2 xl:gap-3" data-testid="sharing-actions">
+        <div className="@container flex min-w-0 flex-wrap items-center gap-2 xl:gap-3" data-testid="sharing-actions">
           <div className="flex gap-1">
             {([["grid", LayoutGrid, "sharing.gridView"], ["list", List, "sharing.listView"]] as const).map(([mode, Icon, key]) =>
               <Button key={mode} type="button" size="icon" className="size-11 md:size-10" variant={view === mode ? "default" : "outline"}
                 aria-label={t(key)} title={t(key)} aria-pressed={view === mode} onClick={() => setView(mode)}><Icon /></Button>)}
           </div>
-          <label className="relative min-w-0 flex-[1_0_calc(100%-6.25rem)] sm:flex-1 sm:max-w-52 sm:min-w-36">
+          <label className="relative min-w-0 flex-[1_0_calc(100%-6.25rem)] sm:flex-1 sm:max-w-52 sm:min-w-28 @min-[64rem]:min-w-40">
             <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
             <input type="search" aria-label={t("sharing.memberSearch")} value={searchQuery}
               placeholder={t("sharing.memberSearch")} onChange={e => setSearchQuery(e.target.value)}
@@ -246,42 +248,29 @@ export default function Sharing() {
               className="h-11 w-full min-w-0 rounded-md border border-input bg-background pl-9 pr-2 text-base focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:h-10 md:text-sm" />
           </label>
           <Button type="button" className="h-11 grow sm:grow-0 md:h-10" onClick={() => setPicking(true)}><Plus />{t("sharing.addTenant")}</Button>
-          <Button type="button" variant="outline" className="relative h-11 grow sm:grow-0 md:h-10" aria-label={t("sharing.openUpcomingRenewals")} title={t("sharing.upcomingRenewals")} onClick={() => setRenewalsOpen(true)}>
-            <CalendarClock />{t("subscription.field.reminder")}
+          <Button type="button" variant="outline" className="relative h-11 grow sm:grow-0 sm:px-3 md:h-10 @min-[64rem]:px-4" aria-label={t("sharing.openUpcomingRenewals")} title={t("sharing.upcomingRenewals")} onClick={() => setRenewalsOpen(true)}>
+            <CalendarClock /><span className="sm:hidden @min-[64rem]:inline">{t("subscription.field.reminder")}</span>
             {upcomingSeatRenewals.length > 0 && <span className="absolute -right-1.5 -top-1.5 min-w-5 rounded-full bg-red-600 px-1 text-xs leading-5 text-white">{upcomingSeatRenewals.length}</span>}
           </Button>
-          <div className="flex w-full min-w-0 flex-wrap items-center gap-2 sm:ml-auto sm:w-auto lg:gap-3" data-testid="desktop-sharing-toolbar">
+          <div className="flex w-full min-w-0 flex-wrap items-center gap-2 sm:ml-auto sm:w-auto" data-testid="desktop-sharing-toolbar">
             {sharingFilterControls}
-            <div className="hidden gap-2 lg:flex">
+            <div className="flex w-full gap-2 sm:w-auto">
               {(["available", "full"] as const).map(status => {
                 const available = status === "available";
                 const label = t(available ? "sharing.hasVacancies" : "sharing.accountFull");
-                return <Button key={status} type="button" aria-pressed={accountFilter === status} aria-label={label}
-                  className="h-10 gap-2 px-2 xl:px-3" variant={accountFilter === status ? "default" : "outline"}
-                  onClick={() => setAccountFilter(accountFilter === status ? "all" : status)}>
+                return <Button key={status} type="button" aria-pressed={occupancy === status} aria-label={label}
+                  className="h-11 flex-1 gap-1.5 px-2 text-xs sm:flex-none sm:text-sm md:h-10 @min-[80rem]:gap-2 @min-[80rem]:px-3" variant={occupancy === status ? "default" : "outline"}
+                  onClick={() => setOccupancy(occupancy === status ? null : status)}>
                   <span className={cn("size-2 rounded-full", available ? "bg-emerald-500" : "bg-red-500")} />{label}
-                  <span className="bg-current/10 px-1.5 tabular-nums">{available ? availableCount : searchedAccounts.length - availableCount}</span>
+                  <span className={cn("rounded-full px-1.5 text-xs leading-5 tabular-nums", occupancy === status ? "bg-primary-foreground/85 text-primary" : "bg-foreground/5")}>{available ? availableCount : matchingAccounts.length - availableCount}</span>
                 </Button>;
               })}
             </div>
           </div>
         </div>
-        <Dialog open={picking && !tenant} onOpenChange={setPicking}>
-          <DialogContent className="max-w-lg bg-card" closeLabel={t("common.close")}>
-            <DialogHeader><DialogTitle>{t("sharing.addTenant")}</DialogTitle><DialogDescription>{t("sharing.pickSeat")}</DialogDescription></DialogHeader>
-            <div className="grid max-h-[60dvh] min-w-0 gap-2 overflow-y-auto">
-              {vacancies.map(({ account, seat }) =>
-                <Button key={seat.id} variant="outline" className="h-auto min-h-14 min-w-0 justify-between py-2 text-left" onClick={() => { setTenant({ account, seat }); }}>
-                  <span className="min-w-0"><span className="block truncate">{subscriptionPlatformName(account.subscription)} #{account.accountNumber}</span>
-                    <span className="block truncate text-xs text-muted-foreground">{account.loginAccount}</span></span>
-                  <span className="shrink-0">{t("sharing.seatNumber")} #{seat.seatNumber}</span>
-                </Button>)}
-              {renewalDetailsPending && <p role="status">{t("common.loading")}</p>}
-              {accountDetailQueries.some(q => q.isError) ? <p role="alert">{t("sharing.loadFailed")}</p> :
-                !renewalDetailsPending && !vacancies.length && <p className="py-5 text-center text-muted-foreground">{t("sharing.noVacancies")}</p>}
-            </div>
-          </DialogContent>
-        </Dialog>
+        {picking && <SharingSeatPicker open={!tenant} onOpenChange={setPicking} onPick={setTenant}
+          today={today} accounts={matchingAccounts} details={accountDetails} pending={renewalDetailsPending}
+          failed={accountDetailQueries.some(query => query.isError)} />}
         {tenant && <Suspense fallback={null}><TenantEditor open={!selectedAccount} mode="edit" today={today} account={tenant.account} seat={tenant.seat}
           ledgerRevision={0} onOpenChange={open => { if (!open) setTenant(null); }} onOpenLedger={() => { setInitialAction("ledger"); setSelectedAccount(tenant.account); }} /></Suspense>}
 
