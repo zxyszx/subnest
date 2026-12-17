@@ -611,7 +611,7 @@ msgstr "按车位号"
 #. js-lingui-explicit-id
 #: src/i18n/descriptors/sharing.ts:177
 msgid "sharing.moveSeat"
-msgstr "换位"
+msgstr "切换车位"
 
 #. js-lingui-explicit-id
 #: src/i18n/descriptors/sharing.ts:191
@@ -625,6 +625,11 @@ msgstr "授权文件夹"
 
 #. js-lingui-explicit-id
 #: src/i18n/descriptors/sharing.ts:170
+msgid "sharing.memberSearch"
+msgstr "搜索账号、车友"
+
+#. js-lingui-explicit-id
+#: src/i18n/descriptors/sharing.ts:238
 msgid "sharing.searchPlaceholder"
 msgstr "搜索序列号或平台名称"
 
@@ -1014,7 +1019,7 @@ msgstr "管理车友"
 
 #. js-lingui-explicit-id
 msgid "sharing.verificationLinks"
-msgstr "验证码链接"
+msgstr "辅助验证"
 
 #. js-lingui-explicit-id
 msgid "sharing.vacantSeatsCount"
@@ -1411,6 +1416,26 @@ msgstr "验证码链接"
 msgid "sharing.totpDefault"
 msgstr "默认链接"
 
+
+#. js-lingui-explicit-id
+msgid "sharing.addTenant"
+msgstr "添加车友"
+
+#. js-lingui-explicit-id
+msgid "sharing.gridView"
+msgstr "网格视图"
+
+#. js-lingui-explicit-id
+msgid "sharing.listView"
+msgstr "列表视图"
+
+#. js-lingui-explicit-id
+msgid "sharing.pickSeat"
+msgstr "选择账号和空闲车位"
+
+#. js-lingui-explicit-id
+msgid "sharing.noVacancies"
+msgstr "当前筛选范围内没有空闲车位"
 
 #. js-lingui-explicit-id
 msgid "sharing.addMember"

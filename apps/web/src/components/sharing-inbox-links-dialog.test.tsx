@@ -44,7 +44,8 @@ describe("SharingInboxLinksDialog", () => {
   it("explains unavailable sharing without loading links when family sharing is disabled", () => {
     render(<SharingInboxLinksDialog account={{ ...account, familySharingEnabled: false }} onClose={vi.fn()} />);
     expect(screen.getByRole("dialog")).toBeInTheDocument();
-    expect(screen.getByText(/请先在共享收件箱/)).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "未设置验证码链接" })).toBeInTheDocument();
+    expect(mocks.links).not.toHaveBeenCalled();
     expect(mocks.links).not.toHaveBeenCalled();
   });
   it("opens the seat link manager only when a configured generic link exists", async () => {

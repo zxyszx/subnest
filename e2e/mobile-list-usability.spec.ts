@@ -32,7 +32,7 @@ test("mobile subscription and sharing everyday operation audit", async ({ page }
     for (const [index, name] of names.entries()) {
       const id = await createProductSubscriptionSeed(page, {
         name, price: "8500", currency: "NGN", startDate: dateAtOffset(-30), nextBillingDate: today, autoRenew: false,
-        familySharing: { enabled: true, loginAccount: `audit${index}@example.test`, capacity: 5 },
+        familySharing: { enabled: true, loginAccount: `audit${index}@example.test`, capacity: index === 0 ? 5 : 12 },
         familyVerification: { mode: "none" },
       });
       const patched = await productApiFetch(page, `/api/app/subscriptions/${id}`, {
@@ -137,17 +137,29 @@ test("mobile subscription and sharing everyday operation audit", async ({ page }
     await expect(mobileAccount.getByRole("button", { name: "验证码链接", exact: true })).toHaveCount(0);
     await expectNoHorizontalOverflow(page, "sharing first screen");
     await shot("03-sharing-first-screen");
+    await expect(page.getByRole("searchbox")).toHaveCount(1);
+    await expect(page.getByRole("button", { name: "添加车友" })).toHaveCount(1);
+    await page.getByRole("searchbox").click();
     const sharingSearch = page.getByRole("searchbox");
     await sharingSearch.fill("10");
     await expect(page.getByTestId("sharing-mobile-account")).toHaveCount(1);
     await page.getByRole("combobox", { name: /平台筛选/ }).click();
     await page.getByRole("option", { name: "服务器", exact: true }).click();
-    await page.getByRole("button", { name: "有空位", exact: true }).click();
+    await page.getByRole("combobox", { name: "账号状态" }).click();
+    await page.getByRole("option", { name: "有空位", exact: true }).click();
     await expect(mobileAccount).toBeVisible();
     await shot("04-sharing-filters");
     await shot("05-sharing-filter-collapsed");
     await expect(mobileAccount.getByRole("button", { name: "展开全部信息", exact: true })).toHaveCount(0);
     await shot("06-sharing-account-actions");
+    await page.getByRole("button", { name: "添加车友" }).click();
+    const picker = page.getByRole("dialog", { name: "添加车友" });
+    await picker.getByRole("button", { name: /车位 #2/ }).first().click();
+    const tenantEditor = page.getByRole("dialog", { name: /添加成员.*#2/ });
+    await expect(tenantEditor).toBeVisible();
+    await tenantEditor.locator("form").getByRole("button", { name: "取消", exact: true }).click();
+    await expect(picker).toBeVisible();
+    await picker.locator("[data-dialog-close]").click();
     await mobileAccount.getByRole("button", { name: /^账号资料 ·/ }).click();
     const accountPanel = page.getByRole("dialog", { name: "管理车友", exact: true });
     const panelBounds = await accountPanel.boundingBox();
@@ -158,16 +170,18 @@ test("mobile subscription and sharing everyday operation audit", async ({ page }
     const seats = page.getByTestId("sharing-seat-mobile-list");
     await expect(seats).toBeVisible();
     await expect(accountPanel.getByRole("button", { name: "增加车位" })).toHaveCount(0);
-    await expect(accountPanel.getByRole("button", { name: "验证码链接" })).toHaveCount(1);
+    await expect(accountPanel.getByRole("button", { name: "验证码链接" })).toHaveCount(0);
     const vacantRow = seats.locator("article").filter({ hasText: "空闲" }).first();
     await expect(vacantRow).toBeVisible();
     const occupiedRow = seats.locator("article").filter({ hasText: "使用中" }).first();
     await expect(occupiedRow).toBeVisible();
     const originalSize = page.viewportSize()!;
-    await accountPanel.getByRole("button", { name: "验证码链接" }).click();
+    await accountPanel.getByRole("button", { name: "取消", exact: true }).click();
+    await mobileAccount.getByRole("button", { name: "快捷操作" }).click();
+    await page.getByRole("menuitem", { name: "辅助验证" }).click();
     for (const width of [320, 390, 768, 1440]) {
       await page.setViewportSize({ width, height: 820 });
-      const selected = accountPanel.locator('[data-link-seat]:visible').first();
+      const selected = page.getByRole("dialog", { name: "辅助验证" }).locator('[data-link-seat]:visible').first();
       await expect(selected).toBeVisible();
       await selected.evaluate(element => element.scrollIntoView({ block: "nearest", behavior: "instant" }));
       await expect(selected).toBeInViewport();
@@ -175,7 +189,7 @@ test("mobile subscription and sharing everyday operation audit", async ({ page }
       await page.screenshot({ path: `artifacts/mobile-list-audit/links-${width}.png`, scale: "css" });
     }
     await page.setViewportSize(originalSize);
-    await accountPanel.getByRole("button", { name: "车位", exact: true }).click();
+    await page.getByRole("dialog", { name: "辅助验证" }).getByRole("button", { name: "车位", exact: true }).click();
     expect(Math.abs((await vacantRow.boundingBox())!.height - (await occupiedRow.boundingBox())!.height)).toBeLessThanOrEqual(8);
     await vacantRow.getByRole("button", { name: "添加成员", exact: true }).click();
     const vacantEditor = page.getByRole("dialog").filter({ has: page.getByRole("heading", { name: /添加成员.*#2/ }) });
@@ -280,7 +294,7 @@ test("mobile subscription and sharing everyday operation audit", async ({ page }
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.evaluate(() => { document.documentElement.style.fontSize = "20px"; });
     await expectNoHorizontalOverflow(page, "large text small phone seat cards");
-    await seats.getByRole("button", { name: "换位", exact: true }).first().click();
+    await seats.getByRole("button", { name: "切换车位", exact: true }).first().click();
     const moveDialog = page.getByRole("dialog").filter({ has: page.getByRole("heading", { name: "同平台换车位", exact: true }) });
     await expect(moveDialog).toBeVisible();
     await page.setViewportSize({ width: 320, height: 440 });
@@ -306,6 +320,46 @@ test("mobile subscription and sharing everyday operation audit", async ({ page }
     await expect(page.getByRole("searchbox")).toBeVisible();
     await expectNoHorizontalOverflow(page, "small phone sharing");
     await shot("09-sharing-small-phone");
+    await page.getByRole("button", { name: "列表视图" }).click();
+    const listSeatCells = page.getByTestId("sharing-seat-segments").first().locator("[data-state]");
+    await expect(listSeatCells).toHaveCount(5);
+    const largeAccount = page.getByTestId("sharing-mobile-account").filter({ hasText: "audit1@example.test" });
+    await expect(largeAccount.locator("[data-state][data-occupied]")).toHaveCount(7);
+    await expect(largeAccount.getByRole("button", { name: "+5" })).toBeVisible();
+    const positions = await listSeatCells.evaluateAll(nodes => nodes.map(node => node.getBoundingClientRect()));
+    expect(positions.every(rect => rect.top === positions[0]!.top)).toBe(true);
+    expect(positions[4]!.left).toBeGreaterThan(positions[0]!.left);
+    await expectNoHorizontalOverflow(page, "small phone sharing list");
+    await shot("sharing-list-320");
+    await page.getByRole("button", { name: "网格视图" }).click();
+    await expect(listSeatCells.first()).toHaveAccessibleName(/车位 1/);
+    await mobileAccount.getByRole("button", { name: "快捷操作" }).click();
+    await expect(page.getByRole("menuitem", { name: "切换车位" })).toBeVisible();
+    await shot("sharing-gear-320");
+    await page.keyboard.press("Escape");
+    await mobileAccount.getByRole("button", { name: "编辑家庭共享" }).click();
+    await expect(page.getByRole("heading", { name: "编辑家庭共享" })).toBeVisible();
+    await page.goto("/sharing");
+    await largeAccount.getByRole("button", { name: "+5" }).click();
+    await expect(accountPanel).toBeVisible();
+    await page.goto("/sharing");
+    for (const item of ["管理车位", "历史账单与收款", "切换车位"]) {
+      await mobileAccount.getByRole("button", { name: "快捷操作" }).click();
+      await page.getByRole("menuitem", { name: item }).click();
+      await expect(page.getByRole("heading", { name: item === "管理车位" ? "管理车友" : item, exact: true })).toBeVisible();
+      if (item === "切换车位") {
+        await page.getByRole("dialog", { name: "切换车位", exact: true }).getByRole("button", { name: /车位/ }).first().click();
+        await expect(moveDialog).toBeVisible();
+        await moveDialog.locator("[data-dialog-close]").click();
+        await expect(page.getByRole("dialog", { name: "切换车位", exact: true })).toBeVisible();
+      }
+      await page.getByRole("dialog").locator("[data-dialog-close]").click();
+      await expect(page.getByRole("dialog")).toHaveCount(0);
+    }
+    await listSeatCells.nth(2).click();
+    await expect(page.getByRole("heading", { name: /#3/ }).last()).toBeVisible();
+      await page.getByRole("dialog").locator("[data-dialog-close]").click();
+      await expect(page.getByRole("dialog")).toHaveCount(0);
     await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
     await page.evaluate(() => { document.documentElement.classList.add("dark"); });
     await expectNoHorizontalOverflow(page, "small phone sharing dark");
@@ -326,19 +380,26 @@ test("mobile subscription and sharing everyday operation audit", async ({ page }
       await shot(`12-${path.slice(1)}-landscape`);
     }
     await page.goto("/sharing");
-    for (const width of [1280, 1536, 1920]) {
+    for (const width of [1280, 1470, 1536, 1920]) {
       await page.setViewportSize({ width, height: 1000 });
-      const summary = page.locator(".workspace-summary");
-      await expect(summary).toBeVisible();
-      const toolbar = page.getByTestId("desktop-sharing-toolbar");
-      await expect(toolbar).toBeVisible();
-      await expect(summary.locator(":scope > *")).toHaveCount(4);
-      await expect.poll(() => page.locator(".sharing-main").evaluate((element) => {
-        const toolbarTop = element.querySelector('[data-testid="desktop-sharing-toolbar"]')!.getBoundingClientRect().top;
-        const summaryBottom = element.querySelector(".workspace-summary")!.getBoundingClientRect().bottom;
-        return Math.round(toolbarTop - summaryBottom - parseFloat(getComputedStyle(element).rowGap));
-      })).toBe(0);
-      await expect(page.getByRole("combobox", { name: "账号状态", exact: true })).toHaveCount(0);
+      await expect(page.locator(".workspace-summary")).toHaveCount(0);
+      await expect(page.getByTestId("desktop-sharing-toolbar")).toBeVisible();
+      await expect.poll(() => page.evaluate(() => {
+        const main = document.querySelector(".sharing-main")!;
+        const actions = document.querySelector('[data-testid="sharing-actions"]')!;
+        const limit = matchMedia("(min-width: 96rem)").matches ? 1504 : 1216;
+        return actions.getBoundingClientRect().width - Math.min(main.getBoundingClientRect().width - 64, limit);
+      })).toBeCloseTo(0, 0);
+      const actions = await page.getByTestId("sharing-actions").boundingBox();
+      const main = await page.locator(".sharing-main").boundingBox();
+      expect(Math.abs(actions!.x - main!.x - (main!.width - actions!.width) / 2)).toBeLessThan(1);
+      await page.getByRole("button", { name: "列表视图" }).click();
+      await expect(page.getByRole("button", { name: "列表视图" })).toHaveAttribute("aria-pressed", "true");
+      expect(await page.locator(".sharing-list").boundingBox()).toMatchObject({ x: actions!.x, width: actions!.width });
+      await expectNoHorizontalOverflow(page, `sharing list ${width}`);
+      await shot(`sharing-list-${width}`);
+      await page.getByRole("button", { name: "网格视图" }).click();
+      await expect(page.getByRole("combobox", { name: "账号状态", exact: true })).toBeVisible();
       await expect(mobileAccount.getByRole("button", { name: /^账号资料 ·/ })).toBeVisible();
       const seatRows = await page.getByTestId("sharing-card-seats").evaluateAll((elements) => elements.map((element) => element.getBoundingClientRect().top));
       expect(Math.abs(seatRows[0]! - seatRows[1]!)).toBeLessThanOrEqual(1);
@@ -359,9 +420,13 @@ test("mobile subscription and sharing everyday operation audit", async ({ page }
         expect(await page.evaluate(() => document.getElementById("root")!.scrollTop)).toBe(scrollTop);
       }
     }
+    await expect(page.getByRole("searchbox")).toHaveCount(1);
+    await expect(page.getByRole("button", { name: "添加车友" })).toHaveCount(1);
+    await page.getByRole("searchbox").click();
     await page.getByRole("searchbox").fill("audit0@example.test");
     await expect(mobileAccount).toBeVisible();
-    await page.getByRole("button", { name: "存在待收款", exact: true }).click();
+    await page.getByRole("combobox", { name: "账号状态" }).click();
+    await page.getByRole("option", { name: "存在待收款", exact: true }).click();
     await expect(page.getByText("没有找到匹配的共享账号", { exact: true })).toBeVisible();
     await shot("14-paid-account-excluded-from-outstanding-filter");
     await writeFile(`${output}/observations.json`, JSON.stringify(observations, null, 2));

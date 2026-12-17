@@ -47,7 +47,7 @@ test("family 2FA matches accounts, wraps long emails and shows general and seat 
     }
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/sharing");
-    await expect(page.getByTestId("sharing-mobile-account").filter({ hasText: account }).getByText(/订阅已过期/)).toBeVisible();
+    await expect(page.getByTestId("sharing-mobile-account").filter({ hasText: account }).getByText("已到期", { exact: true })).toBeVisible();
     const accountsResult = await productApiFetch(page, "/api/app/sharing/accounts");
     const family = (accountsResult.json as { data: { accounts: { id: string; subscription: { id: string } }[] } }).data.accounts.find((item) => item.subscription.id === subscriptionId)!;
     const detailResult = await productApiFetch(page, `/api/app/sharing/accounts/${family.id}`);
@@ -72,7 +72,7 @@ test("family 2FA matches accounts, wraps long emails and shows general and seat 
     await expect(sharingRow.getByText("空闲 1 位", { exact: true })).toHaveCount(0);
     await page.getByRole("button", { name: "有空位", exact: true }).click();
     await expect(sharingRow).toBeHidden();
-    await page.getByRole("button", { name: "全部状态", exact: true }).click();
+    await page.getByRole("button", { name: "有空位", exact: true }).click();
     await expect(sharingRow).toBeVisible();
     const publicLink = generatedLinks.find((link) => !link.seatId)!;
     await page.goto(publicLink.path);
@@ -82,14 +82,14 @@ test("family 2FA matches accounts, wraps long emails and shows general and seat 
     await page.goto("/sharing");
     await sharingRow.getByRole("button", { name: /^账号资料 ·/ }).click({ position: { x: 8, y: 8 } });
     const memberDialog = page.getByRole("dialog", { name: "管理车友", exact: true });
-    const memberLinkButton = memberDialog.getByRole("button", { name: "验证码链接", exact: true });
+    const memberLinkButton = memberDialog.getByRole("button", { name: "辅助验证", exact: true });
     await memberLinkButton.click();
-    const targetLink = memberDialog.locator(`[data-seat-links-table] [data-link-seat="${seats[0]!.id}"]`);
+    const dialog = page.getByRole("dialog", { name: "辅助验证", exact: true });
+    const targetLink = dialog.locator(`[data-seat-links-table] [data-link-seat="${seats[0]!.id}"]`);
     await expect(targetLink).toBeVisible();
-    await memberDialog.getByRole("button", { name: "车位", exact: true }).click();
+    await dialog.getByRole("button", { name: "车位", exact: true }).click();
     await expect(memberLinkButton).toBeFocused();
     await memberLinkButton.click();
-    const dialog = page.getByRole("dialog", { name: "管理车友", exact: true });
     await expect(dialog.getByRole("heading", { name: /公共验证链接/ })).toBeVisible();
     await expect(dialog.locator("[data-link-seat][data-selected=true]")).toHaveCount(0);
     await expect(dialog.getByRole("textbox", { name: "公共验证链接", exact: true })).not.toBeFocused();
@@ -126,7 +126,7 @@ test("family 2FA matches accounts, wraps long emails and shows general and seat 
     expect(await seatScrollArea.evaluate((element) => element.scrollHeight <= element.clientHeight || element.scrollTop > 0)).toBe(true);
     await dialog.screenshot({ path: testInfo.outputPath("totp-links-mobile.png") });
     await dialog.getByRole("button", { name: "车位", exact: true }).click();
-    const mobileMemberLink = dialog.getByRole("button", { name: "验证码链接", exact: true });
+    const mobileMemberLink = memberLinkButton;
     await mobileMemberLink.click();
     await expect(dialog.locator(`[data-seat-links-cards] [data-link-seat="${seats[0]!.id}"]`)).toBeVisible();
     await dialog.getByRole("button", { name: "车位", exact: true }).click();

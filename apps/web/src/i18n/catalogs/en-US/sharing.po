@@ -611,7 +611,7 @@ msgstr "Sort by seat"
 #. js-lingui-explicit-id
 #: src/i18n/descriptors/sharing.ts:177
 msgid "sharing.moveSeat"
-msgstr "Move seat"
+msgstr "Switch seats"
 
 #. js-lingui-explicit-id
 #: src/i18n/descriptors/sharing.ts:191
@@ -625,6 +625,11 @@ msgstr "Authorized folders"
 
 #. js-lingui-explicit-id
 #: src/i18n/descriptors/sharing.ts:170
+msgid "sharing.memberSearch"
+msgstr "Search accounts, members"
+
+#. js-lingui-explicit-id
+#: src/i18n/descriptors/sharing.ts:238
 msgid "sharing.searchPlaceholder"
 msgstr "Search account number or platform"
 
@@ -1014,7 +1019,7 @@ msgstr "Manage members"
 
 #. js-lingui-explicit-id
 msgid "sharing.verificationLinks"
-msgstr "Verification links"
+msgstr "Assisted verification"
 
 #. js-lingui-explicit-id
 msgid "sharing.vacantSeatsCount"
@@ -1411,6 +1416,26 @@ msgstr "Verification link"
 msgid "sharing.totpDefault"
 msgstr "Default link"
 
+
+#. js-lingui-explicit-id
+msgid "sharing.addTenant"
+msgstr "Add member"
+
+#. js-lingui-explicit-id
+msgid "sharing.gridView"
+msgstr "Grid view"
+
+#. js-lingui-explicit-id
+msgid "sharing.listView"
+msgstr "List view"
+
+#. js-lingui-explicit-id
+msgid "sharing.pickSeat"
+msgstr "Choose an account and vacant seat"
+
+#. js-lingui-explicit-id
+msgid "sharing.noVacancies"
+msgstr "No vacant seats match the current filters"
 
 #. js-lingui-explicit-id
 msgid "sharing.addMember"

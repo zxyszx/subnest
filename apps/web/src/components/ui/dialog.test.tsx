@@ -123,8 +123,7 @@ describe("DialogContent dismissMode", () => {
     await user.click(trigger);
     const close = screen.getByRole("button", { name: "关闭" });
     expect(close).toHaveAttribute("data-dialog-close");
-    expect(close).toHaveClass("dialog-close-touch-target", "touch-target", "right-4", "top-4");
-    expect(close).not.toHaveClass("h-11", "w-11");
+    expect(close).toHaveClass("size-11", "sm:size-9", "right-1.5", "top-1.5");
     await user.click(close);
 
     await waitFor(() => expect(trigger).toHaveFocus());

@@ -1,9 +1,10 @@
 import { ApiError } from "@/lib/api-client";
 import { SharingLedgerDialog } from "@/components/sharing-ledger-dialog";
+import { cn } from "@/lib/utils";
 import { EmbeddedSharingLinksContext } from "@/components/sharing-links-surface";
 import { SharingInboxLinksDialog } from "@/components/sharing-inbox-links-dialog";
-import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
-import { ArrowLeft, ArrowRightLeft, Copy, Eye, EyeOff, KeyRound, Link2, Loader2, MessageCircle, MessageSquare, Pencil, ReceiptText, RotateCw, Send, ShoppingBag, TriangleAlert, UserRound } from "lucide-react";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { ArrowLeft, ArrowRightLeft, Copy, Eye, EyeOff, KeyRound, Loader2, MessageCircle, MessageSquare, Pencil, ReceiptText, RotateCw, Send, ShoppingBag, TriangleAlert, UserRound } from "lucide-react";
 
 import { useMoveSharingSeat, useSharingAccountDetail, useSharingAccountDetails, useSharingAccounts, useUpdateSharingSeat } from "@/hooks/use-sharing";
 import { useSettingsEnvelope } from "@/hooks/use-settings";
@@ -17,7 +18,7 @@ import { contactTypes, inferLegacyContactType, initialSeat, storeRate, type Shar
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { CopyButton } from "@/components/copy-button";
+import { AccountCopyRow } from "./sharing-account-copy-row";
 import { FormField, FormFieldRow } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -43,6 +44,7 @@ interface SharingAccountDetailDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   mode?: SharingAccountDetailMode;
+  initialAction?: "ledger" | "move" | "links" | SharingSeat | null;
   onEditAccount?: () => void;
 }
 
@@ -130,28 +132,33 @@ function SeatExpiry({ expiresAt, today }: { expiresAt: SharingSeat["expiresAt"];
   );
 }
 
-export function SharingAccountDetailDialog({ account, open, onOpenChange, mode = "account", onEditAccount }: SharingAccountDetailDialogProps) {
+export function SharingAccountDetailDialog({ account, open, onOpenChange, mode = "account", initialAction, onEditAccount }: SharingAccountDetailDialogProps) {
   const { t, formatCurrency } = useI18n();
   const detailQuery = useSharingAccountDetail(open ? account?.id ?? null : null);
   const settingsQuery = useSettingsEnvelope();
   const today = useZonedToday(settingsQuery.data?.settings.timezone ?? "UTC");
-  const [section, setSection] = useState("family");
-  const [linksVisited, setLinksVisited] = useState(false);
-  const returnTrigger = useRef<HTMLButtonElement | null>(null);
-  function openMemberLinks(trigger: HTMLButtonElement) {
-    returnTrigger.current = trigger;
-    setLinksVisited(true);
-    setSection("links");
-  }
+  const [section, setSection] = useState(initialAction === "links" ? "links" : "family");
+  const [linksVisited, setLinksVisited] = useState(initialAction === "links");
+  const linksButton = useRef<HTMLButtonElement>(null);
   function returnToMembers() {
     setSection("family");
-    requestAnimationFrame(() => returnTrigger.current?.focus({ preventScroll: true }));
+    requestAnimationFrame(() => linksButton.current?.focus());
   }
   const [ledgerOpen, setLedgerOpen] = useState(false);
   const [ledgerBillId, setLedgerBillId] = useState<string>();
   const [ledgerRevision, setLedgerRevision] = useState(0);
-  useEffect(() => { setSection("family"); setLinksVisited(false); returnTrigger.current = null; }, [account?.id, open]);
+  useEffect(() => {
+    const links = initialAction === "links";
+    setSection(links ? "links" : "family");
+    setLinksVisited(links);
+  }, [account?.id, open, initialAction]);
   const [selectedSeat, setSelectedSeat] = useState<SharingSeat | null>(null);
+  const [pickSource, setPickSource] = useState(false);
+  useEffect(() => {
+    if (initialAction === "ledger") setLedgerOpen(true);
+    else if (initialAction === "move") setPickSource(true);
+    else if (initialAction && initialAction !== "links") setSelectedSeat(initialAction);
+  }, [initialAction]);
   const [movingSeat, setMovingSeat] = useState<SharingSeat | null>(null);
   const [targetAccountId, setTargetAccountId] = useState("");
   const [targetSeatId, setTargetSeatId] = useState("");
@@ -244,32 +251,38 @@ export function SharingAccountDetailDialog({ account, open, onOpenChange, mode =
 
   return (
     <>
-      <Dialog open={open} onOpenChange={onOpenChange}>
+      <Dialog open={open && (!initialAction || initialAction === "links")} onOpenChange={onOpenChange}>
         <DialogContent
           layout="frame"
-          className="workspace-detail-panel sharing-account-panel max-w-5xl gap-3 overflow-hidden p-4 sm:p-5"
+          className={cn("workspace-detail-panel sharing-account-panel max-w-5xl gap-3 overflow-hidden p-4 sm:p-5", section === "links" && account?.verificationMode === "none" && "workspace-detail-panel-compact")}
           overlayClassName="bg-black/40"
           dismissMode="explicit"
           closeLabel={t("sharing.cancel")}
         >
-          <DialogHeader className="shrink-0 pr-10">
-            <DialogTitle>{t(mode === "seats" ? "sharing.manageMembers" : "sharing.accountDetails")}</DialogTitle>
-            <DialogDescription className="break-all">{account ? `${account.subscription.name} #${account.accountNumber} · ${account.loginAccount}` : t("sharing.accountSummary")}</DialogDescription>
+          <DialogHeader className="shrink-0 border-b pb-3 pr-10 text-left">
+            <DialogTitle>{t(section === "links" ? "sharing.verificationLinks" : mode === "seats" ? "sharing.manageMembers" : "sharing.accountDetails")}</DialogTitle>
+            <DialogDescription className="break-all">{account ? <>{account.subscription.name} #{account.accountNumber}<span className="block sm:inline"><span className="hidden sm:inline"> · </span>{account.loginAccount}</span></> : t("sharing.accountSummary")}</DialogDescription>
 
           </DialogHeader>
 
           <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
-            {section === "family" ? <h2 className="text-base font-semibold">{t("subscription.familySharing.title")}</h2> : null}
-            {section === "links" ? <Button variant="outline" className="mt-3 min-h-11 w-fit shrink-0" onClick={returnToMembers}><ArrowLeft />{t("sharing.seats")}</Button> : null}
+            {section === "links" ? <Button variant="ghost" className="min-h-10 w-fit shrink-0 px-2" onClick={returnToMembers}><ArrowLeft />{t("sharing.seats")}</Button> : null}
             <div hidden={section !== "links"} data-seat-links-scroll className="sharing-section-content sharing-section-links m-0 min-h-0 flex-1 overflow-y-auto overscroll-contain pt-3 ">
               <EmbeddedSharingLinksContext.Provider value={true}>
                 {linksVisited && account ? <>
-                  <SharingInboxLinksDialog account={detail?.account ?? account} onClose={returnToMembers} />
+                  <SharingInboxLinksDialog account={detail?.account ?? account} onClose={() => onOpenChange(false)} onEdit={onEditAccount} />
                 </> : null}
               </EmbeddedSharingLinksContext.Provider>
             </div>
             <div hidden={section !== "family"} className="sharing-section-content sharing-section-family m-0 flex min-h-0 flex-1 flex-col gap-3 overflow-hidden ">
-              {onEditAccount ? <Button type="button" variant="outline" className="w-fit" onClick={onEditAccount}>{t("sharing.editAccount")}</Button> : null}
+              <div className="flex shrink-0 flex-wrap items-center justify-between gap-2">
+                <h2 className="hidden text-base font-semibold sm:block">{t("subscription.familySharing.title")}</h2>
+                <Button ref={linksButton} type="button" variant="outline" className="sm:ml-auto" onClick={() => {
+                  setLinksVisited(true);
+                  setSection("links");
+                }}>{t("sharing.verificationLinks")}</Button>
+                {onEditAccount ? <Button type="button" variant="outline" onClick={onEditAccount}><Pencil />{t("sharing.editAccount")}</Button> : null}
+              </div>
           {detailQuery.isPending ? (
             <div className="grid min-h-64 place-items-center text-sm text-muted-foreground">{t("common.loading")}</div>
           ) : detailQuery.isError || !detail ? (
@@ -301,14 +314,11 @@ export function SharingAccountDetailDialog({ account, open, onOpenChange, mode =
                 <div className="border-t p-3"><Button type="button" variant="outline" className="min-h-11 w-full" disabled={passwordLoading} onClick={() => void copyAll()}><Copy />{t("sharing.copyAll")}</Button></div>
               </section>
               <section className="m-0 shrink-0">
-                <div className="mb-2 flex shrink-0 items-center gap-2">
+                <div className="mb-2 flex flex-wrap items-center gap-2">
                   <h3 className="text-sm font-semibold text-foreground">{t("sharing.seats")}</h3>
                   <span className="text-xs tabular-nums text-muted-foreground">{detail.account.occupiedSeats} / {detail.account.capacity}</span>
                   <span className="text-xs text-muted-foreground">{t("sharing.vacantSeatsCount", { count: detail.seats.filter(s => s.status === "vacant").length })}</span>
-                </div>
-                <div className="mb-2 flex flex-wrap items-center justify-end gap-2">
-                  <Button type="button" variant="outline" className="min-h-11 grow sm:grow-0" onClick={event => openMemberLinks(event.currentTarget)}><Link2 />{t("sharing.verificationLinks")}</Button>
-                  <Button type="button" variant="outline" className="min-h-11 grow sm:grow-0" onClick={() => setLedgerOpen(true)}><ReceiptText />{t("sharing.ledgerTitle")}</Button>
+                  <Button type="button" variant="outline" className="ml-auto min-h-11 w-full sm:w-auto" onClick={() => setLedgerOpen(true)}><ReceiptText />{t("sharing.ledgerTitle")}</Button>
                 </div>
                 {pausedSeatCount > 0 ? (
                   <div className="mb-2 flex items-start gap-2 rounded-md border border-amber-300/70 bg-amber-50 px-3 py-2.5 text-amber-950 dark:border-amber-700/60 dark:bg-amber-950/30 dark:text-amber-100" role="status">
@@ -388,9 +398,19 @@ export function SharingAccountDetailDialog({ account, open, onOpenChange, mode =
         </DialogContent>
       </Dialog>
 
-      {account && ledgerOpen ? <SharingLedgerDialog account={account} seats={detail?.seats} initialBillId={ledgerBillId} onClose={() => { setLedgerOpen(false); setLedgerBillId(undefined); setLedgerRevision((value) => value + 1); }} /> : null}
-      {account ? <SharingSeatDialog today={today} account={account} seat={selectedSeat} mode={seatDialogMode} open={Boolean(selectedSeat) && !ledgerOpen} ledgerRevision={ledgerRevision} onOpenChange={(nextOpen) => !nextOpen && setSelectedSeat(null)} onOpenLedger={(billId) => { setLedgerBillId(billId); setLedgerOpen(true); }} /> : null}
-      <Dialog open={Boolean(movingSeat)} onOpenChange={(nextOpen) => !nextOpen && !movingInFlight.current && setMovingSeat(null)}>
+      {account && ledgerOpen ? <SharingLedgerDialog account={account} seats={detail?.seats} initialBillId={ledgerBillId} onClose={() => { if (initialAction === "ledger") onOpenChange(false); setLedgerOpen(false); setLedgerBillId(undefined); setLedgerRevision((value) => value + 1); }} /> : null}
+      {account ? <SharingSeatDialog today={today} account={account} seat={selectedSeat} mode={seatDialogMode} open={Boolean(selectedSeat) && !ledgerOpen} ledgerRevision={ledgerRevision} onOpenChange={(nextOpen) => { if (!nextOpen) { setSelectedSeat(null); if (initialAction && typeof initialAction === "object") onOpenChange(false); } }} onOpenLedger={(billId) => { setLedgerBillId(billId); setLedgerOpen(true); }} /> : null}
+      <Dialog open={pickSource} onOpenChange={next => { setPickSource(next); if (!next) onOpenChange(false); }}>
+        <DialogContent className="max-h-[85dvh] overflow-y-auto">
+          <DialogHeader><DialogTitle>{t("sharing.moveSeat")}</DialogTitle></DialogHeader>
+          {detail?.seats.filter(s => s.memberName && s.status !== "vacant" && s.status !== "archived").map(s => (
+            <Button key={s.id} variant="outline" className="min-w-0 justify-start" onClick={() => { setPickSource(false); setMovingSeat(s); }}>
+              <ArrowRightLeft />{t("sharing.seatNumber")} {s.seatNumber}<span className="truncate">{s.memberName}</span>
+            </Button>
+          ))}
+        </DialogContent>
+      </Dialog>
+      <Dialog open={Boolean(movingSeat)} onOpenChange={(nextOpen) => { if (!nextOpen && !movingInFlight.current) { setMovingSeat(null); if (initialAction === "move") setPickSource(true); } }}>
         <DialogContent layout="frame" className="workspace-detail-panel sharing-move-panel gap-0 p-0" closeLabel={t("sharing.cancel")} dismissMode="explicit">
           <DialogHeader className="shrink-0 border-b px-4 py-4 pr-12 text-left sm:px-6">
             <DialogTitle>{t("sharing.samePlatformMoveSeat")}</DialogTitle>
@@ -439,6 +459,7 @@ export function SharingAccountDetailDialog({ account, open, onOpenChange, mode =
                   const results = await Promise.all([detailQuery.refetch(), ...candidateDetailQueries.map((query) => query.refetch())]);
                   if (results.some((result) => result.isError)) throw new Error(t("sharing.loadFailed"));
                   setMovingSeat(null);
+                  if (initialAction === "move") onOpenChange(false);
                 } catch (error) { toast.error(getDisplayErrorMessage(error, t("sharing.loadFailed"))); }
                 finally { setMoveRefreshing(false); }
               }}>{t("sharing.moveRefresh")}</Button>
@@ -457,6 +478,7 @@ export function SharingAccountDetailDialog({ account, open, onOpenChange, mode =
                   await moveSeat.mutateAsync({ seatId: movingSeat.id, input: { targetSeatId, expectedSourceVersion: movingSeat.version, expectedTargetVersion: targetSeatVersion } });
                   toast.success(t("sharing.moveSeatSuccess"));
                   setMovingSeat(null);
+                  if (initialAction === "move") onOpenChange(false);
                 } catch (error) {
                   if (error instanceof ApiError && error.status === 409) setMoveConflict(true);
                   toast.error(getDisplayErrorMessage(error, t("sharing.moveSeatFailed")));
@@ -473,40 +495,7 @@ export function SharingAccountDetailDialog({ account, open, onOpenChange, mode =
   );
 }
 
-function AccountCopyRow({
-  icon,
-  label,
-  value,
-  copyLabel,
-  copyValue,
-  getCopyValue,
-  trailing,
-}: {
-  icon: ReactNode;
-  label: string;
-  value: string;
-  copyLabel: string;
-  copyValue?: string | undefined;
-  getCopyValue?: (() => Promise<string | null>) | undefined;
-  trailing?: ReactNode;
-}) {
-  return (
-    <div className="grid min-h-14 grid-cols-[2rem_minmax(0,1fr)_auto] items-center gap-2.5 border-b px-3 py-2 last:border-b-0 lg:border-b-0">
-      <div className="flex h-8 w-8 items-center justify-center rounded-md bg-muted text-muted-foreground [&_svg]:h-4 [&_svg]:w-4">{icon}</div>
-      <div className="min-w-0">
-        <div className="text-xs text-muted-foreground">{label}</div>
-        <div className="mt-0.5 truncate text-sm font-medium text-foreground" title={value}>{value}</div>
-      </div>
-      <div className="flex items-center gap-1">
-        {trailing}
-        {copyValue || getCopyValue ? <CopyButton value={copyValue} getValue={getCopyValue} label={copyLabel} /> : null}
-      </div>
-    </div>
-  );
-}
-
-
-function SharingSeatDialog({ today, account, seat, mode, open, ledgerRevision, onOpenChange, onOpenLedger }: { today: DateOnly; account: SharingAccount; seat: SharingSeat | null; mode: "edit" | "renew"; open: boolean; ledgerRevision: number; onOpenChange: (open: boolean) => void; onOpenLedger: (billId?: string) => void }) {
+export function SharingSeatDialog({ today, account, seat, mode, open, ledgerRevision, onOpenChange, onOpenLedger }: { today: DateOnly; account: SharingAccount; seat: SharingSeat | null; mode: "edit" | "renew"; open: boolean; ledgerRevision: number; onOpenChange: (open: boolean) => void; onOpenLedger: (billId?: string) => void }) {
   const { t, formatCurrency, locale } = useI18n();
   const { config } = useCustomConfigState();
   const updateSeat = useUpdateSharingSeat(account.id);
