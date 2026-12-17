@@ -37,6 +37,7 @@ function RenewSubscriptionDialog(props: RenewSubscriptionDialogProps) {
 
 const mocks = vi.hoisted(() => ({
   config: {
+    paymentMethods: [{ value: "google_pay", labels: { "zh-CN": "Google Pay" } }],
     currencies: [
       { id: "USD", value: "USD", labels: { "zh-CN": "$ 美元 (USD)", "en-US": "$ US Dollar (USD)" }, enabled: true },
       { id: "EUR", value: "EUR", labels: { "zh-CN": "€ 欧元 (EUR)", "en-US": "€ Euro (EUR)" }, enabled: true },
@@ -51,6 +52,7 @@ vi.mock("@/contexts/CustomConfigContext", () => ({
 vi.mock("@/i18n/I18nProvider", () => ({
   useI18n: () => ({
     locale: "zh-CN",
+    label: (labels: Record<string, string>) => labels["zh-CN"],
     t: (key: string, values?: Record<string, unknown>) => {
       const messages: Record<string, string> = {
         "common.cancel": "取消",
@@ -216,6 +218,12 @@ describe("RenewSubscriptionDialog", () => {
     expect(dialog.querySelector("form")).toBe(form);
     expect(screen.queryByTestId("renew-subscription-data-loading")).not.toBeInTheDocument();
     expect(screen.getByRole("radio", { name: /重新开始订阅/ })).toBeChecked();
+  });
+
+  it("shows subscription notes and the configured payment label", () => {
+    renderDialog({ subscription: makeSubscription({ notes: "家庭套餐", paymentMethod: "google_pay" }) });
+    expect(screen.getByText("家庭套餐")).toBeVisible();
+    expect(screen.getByText("Google Pay")).toBeVisible();
   });
 
   it("opens expired subscriptions in restart mode by default", async () => {

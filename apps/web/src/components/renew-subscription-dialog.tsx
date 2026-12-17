@@ -106,7 +106,10 @@ export function RenewSubscriptionDialogContent({
 }: RenewSubscriptionDialogProps) {
   const formRef = useRef<HTMLFormElement>(null);
   const { config } = useCustomConfigState();
-  const { t, locale, formatDateOnly } = useI18n();
+  const { t, locale, formatDateOnly, label } = useI18n();
+  const payment = subscription?.paymentMethod
+    ? config.paymentMethods.find(method => method.value === subscription.paymentMethod)
+    : undefined;
   const [form, setForm] = useState<RenewFormState | null>(() => (
     open && subscription ? createInitialState(subscription, today) : null
   ));
@@ -280,7 +283,7 @@ export function RenewSubscriptionDialogContent({
                   <label
                     key={mode}
                     htmlFor={optionId}
-                    className="flex min-w-0 cursor-pointer items-start gap-3 rounded-md border border-border bg-secondary p-3 text-sm transition-colors hover:bg-accent"
+                    className="flex min-w-0 cursor-pointer items-start gap-3 rounded-md border border-border bg-secondary/40 p-3 text-sm transition-colors hover:bg-accent has-aria-checked:border-primary has-aria-checked:bg-primary/10"
                   >
                     <RadioGroupItem id={optionId} value={mode} className="mt-0.5 shrink-0" />
                     <span className="grid min-w-0 gap-1">
@@ -342,9 +345,15 @@ export function RenewSubscriptionDialogContent({
       ) : null)}
       schedule={loadingSlots?.schedule ?? (currentForm ? (
         <>
+          {subscription?.notes?.trim() && (
+            <div className="min-w-0 rounded-md border border-border bg-secondary/40 p-3 text-sm">
+              <p className="text-xs text-muted-foreground">{t("subscription.field.notes")}</p>
+              <p className="mt-1 whitespace-pre-wrap wrap-anywhere text-foreground">{subscription.notes}</p>
+            </div>
+          )}
           {subscription?.paymentMethod || subscription?.cardLast4 ? (
             <div className="grid gap-2 rounded-md border border-border bg-secondary/40 p-3 text-sm sm:grid-cols-2">
-              <div className="min-w-0"><p className="text-xs text-muted-foreground">{t("subscription.field.paymentMethod")}</p><p className="truncate font-medium text-foreground">{subscription.paymentMethod ?? "-"}</p></div>
+              <div className="min-w-0"><p className="text-xs text-muted-foreground">{t("subscription.field.paymentMethod")}</p><p className="truncate font-medium text-foreground">{payment ? label(payment.labels) : subscription.paymentMethod ?? "-"}</p></div>
               <div className="min-w-0"><p className="text-xs text-muted-foreground">{t("subscription.field.cardLast4")}</p><p className="font-medium tabular-nums text-foreground">{subscription.cardLast4 ? `•••• ${subscription.cardLast4}` : "-"}</p></div>
             </div>
           ) : null}

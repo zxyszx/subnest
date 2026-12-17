@@ -403,7 +403,7 @@ const Login = () => {
   }, []);
 
   return (
-    <div className="app-page login-screen theme-gradient">
+    <div className="app-page login-screen">
       <div role="group" aria-label={t("settings.language")} className="login-language">
         <Languages className="size-4" aria-hidden="true" />
         {(["zh-CN", "en-US"] as const).map((language) => <Button key={language} type="button" size="sm" variant={locale === language ? "default" : "ghost"} aria-pressed={locale === language} onClick={() => commitLocalePreference(language)}>{t(loginLanguages[language])}</Button>)}
@@ -525,7 +525,7 @@ const Login = () => {
                 </div>
               ) : null}
 
-              <div className="grid grid-cols-2 gap-2 pt-2 [&_button]:min-h-11 [&_button]:whitespace-normal">
+              <div className="grid grid-cols-1 gap-2 pt-2 min-[360px]:grid-cols-[1fr_1.6fr] sm:grid-cols-2 [&_button]:min-h-11 [&_button]:whitespace-normal">
                 <Button
                   type="submit"
                   className="w-full bg-primary text-primary-foreground hover:bg-primary-glow"

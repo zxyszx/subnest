@@ -54,7 +54,7 @@ export function SharingAccountCard({ compact, account, nearest, seats, seatState
   return (
     <article data-testid="sharing-mobile-account" className={cn("relative min-w-0 transition-colors", compact
       ? "grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 px-3 py-2 hover:bg-muted/40 md:grid-cols-[minmax(0,1.2fr)_5rem_minmax(0,1.2fr)_minmax(0,0.8fr)_4rem] md:gap-4 md:px-4"
-      : "flex md:aspect-395/359 w-full flex-col justify-between gap-2 rounded-sm border border-border bg-card px-4 py-3 shadow-sm sm:px-6 hover:border-primary/30")}>
+      : "flex md:min-h-88 w-full flex-col justify-between gap-2 rounded-sm border border-border bg-card px-4 py-3 shadow-sm sm:px-6 hover:border-primary/30")}>
       <button type="button" className="absolute inset-0 rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" aria-label={`${t("sharing.accountDetails")} · ${name} #${account.accountNumber}`} onClick={() => onDetails()} />
       <div className={cn("pointer-events-none min-w-0", !compact && "pr-20 md:pr-16")}>
         <div className="flex min-h-8 items-center gap-2">
