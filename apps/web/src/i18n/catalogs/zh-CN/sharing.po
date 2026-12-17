@@ -1431,7 +1431,19 @@ msgstr "列表视图"
 
 #. js-lingui-explicit-id
 msgid "sharing.pickSeat"
-msgstr "选择账号和空闲车位"
+msgstr "选择平台后，点击下一步查看车位"
+
+#. js-lingui-explicit-id
+msgid "sharing.nextStep"
+msgstr "下一步"
+
+#. js-lingui-explicit-id
+msgid "sharing.inactiveCount"
+msgstr "到期或停用 {count}"
+
+#. js-lingui-explicit-id
+msgid "sharing.selectVacancy"
+msgstr "点击空位添加车友。红色车位可管理原车友，腾空后再添加。"
 
 #. js-lingui-explicit-id
 msgid "sharing.noVacancies"
