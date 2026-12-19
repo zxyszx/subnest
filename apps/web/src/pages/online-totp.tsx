@@ -56,8 +56,9 @@ export default function OnlineTotpPage() {
     return map;
   }, new Map<string, { name: string; logo: string | null }>()).values()), [accounts]);
   const filtered = accounts.filter((account) => {
-    if (selectedPlatform && account.platformName !== selectedPlatform) return false;
+    if (selectedPlatform !== null && account.platformName !== selectedPlatform) return false;
     const needle = search.trim().toLocaleLowerCase();
+    if (/^#?\d+$/.test(needle) && String(account.accountNumber) === needle.replace(/^#/, "")) return true;
     return !needle || [account.platformName, account.serviceName, account.account].some((value) => value.toLocaleLowerCase().includes(needle));
   });
   const copy = async (value: string) => {
@@ -67,7 +68,7 @@ export default function OnlineTotpPage() {
   };
   const openCreate = () => { setEditing(null); setDialogOpen(true); };
   const openEdit = (account: OnlineTotpAccount) => { setEditing(account); setDialogOpen(true); };
-  const headerAction = (
+  const addAction = (
     <Button className="h-11 w-11 shrink-0 gap-2 px-0 md:h-10 md:w-auto md:px-3" onClick={openCreate}>
       <Plus className="h-4 w-4" />
       <span className="sr-only md:not-sr-only">{text.createTitle}</span>
@@ -76,25 +77,25 @@ export default function OnlineTotpPage() {
 
   return (
     <div className="app-page bg-background">
-      <Header pageActions={headerAction} />
-      <main className="app-main mx-auto max-w-[120rem]">
-        <WorkspacePageHeading className="md:mb-0" title={t("nav.online2fa")} />
+      <Header />
+      <main className="app-main workspace-list-layout">
+        <WorkspacePageHeading title={t("nav.online2fa")} description={t("dashboard.accounts", { count: filtered.length })} />
+        <PlatformSearchToolbar
+          platforms={platforms}
+          selectedPlatform={selectedPlatform}
+          onPlatformChange={setSelectedPlatform}
+          allLabel={t("sharing.allPlatforms")}
+          actions={addAction}
+          platformAriaLabel={t("sharing.platformFilter")}
+          searchValue={search}
+          onSearchChange={(event) => setSearch(event.target.value)}
+          searchPlaceholder={t("sharing.searchPlaceholder")}
+          className="mb-4"
+          testId="online-totp-toolbar"
+        />
         {query.error ? <QueryErrorState error={query.error} onRetry={query.refetch} /> : (
           <div className="overflow-hidden rounded-lg border bg-card">
-            <PlatformSearchToolbar
-              platforms={platforms}
-              selectedPlatform={selectedPlatform}
-              onPlatformChange={setSelectedPlatform}
-              allLabel={t("sharing.allPlatforms")}
-              moreLabel={t("sharing.morePlatforms")}
-              platformAriaLabel={t("sharing.platformFilter")}
-              searchValue={search}
-              onSearchChange={(event) => setSearch(event.target.value)}
-              searchPlaceholder={t("sharing.searchPlaceholder")}
-              className="rounded-none border-x-0 border-t-0"
-              testId="online-totp-toolbar"
-            />
-            <div className="hidden grid-cols-[minmax(210px,1.1fr)_minmax(230px,1.4fr)_200px_180px] gap-4 border-b bg-muted/35 px-5 py-3 text-sm font-medium text-muted-foreground md:grid">
+            <div className="hidden grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)_12rem_10rem] gap-2 border-b bg-muted/35 px-3 py-3 lg:gap-4 lg:px-5 text-sm font-medium text-muted-foreground md:grid">
               <span>{t("subscription.field.platformName")}</span><span>{text.account}</span><span>{text.code}</span><span className="text-right">{t("sharing.actions")}</span>
             </div>
             {query.isPending ? <div className="py-20 text-center text-sm text-muted-foreground">{t("common.loading")}</div> : filtered.length === 0 ? <div className="py-20 text-center"><ShieldCheck className="mx-auto mb-3 h-9 w-9 text-muted-foreground" /><p className="text-sm text-muted-foreground">{accounts.length ? t("sharing.noSearchResults") : text.empty}</p></div> : filtered.map((account) => <OnlineTotpAccountRow key={account.id} account={account} onCopy={copy} onEdit={openEdit} />)}
@@ -122,9 +123,9 @@ export function OnlineTotpAccountRow({ account, onCopy, onEdit }: { account: Onl
       <Button type="button" variant="ghost" size="icon" className="h-10 w-10 shrink-0" aria-label={expanded ? t("subscription.card.collapseDetails") : t("subscription.card.expandDetails")} aria-expanded={expanded} onClick={() => setExpanded((value) => !value)}><ChevronDown className={`h-4 w-4 transition-transform ${expanded ? "rotate-180" : ""}`} /></Button>
     </div>
     {expanded ? <div className="flex items-center justify-end gap-2 border-t bg-secondary/20 px-3 py-2 md:hidden"><Button variant="outline" className="h-10 gap-2 px-3" title={t("sharing.copyLink")} disabled={!account.sharingEnabled} onClick={() => void onCopy(shareUrl)}><Link2 className="h-4 w-4" />{text.shareLink}</Button><Button variant="outline" className="h-10 gap-2 px-3" onClick={() => onEdit(account)}><Pencil className="h-4 w-4" />{t("common.edit")}</Button></div> : null}
-    <div className="hidden grid-cols-[minmax(210px,1.1fr)_minmax(230px,1.4fr)_200px_180px] items-center gap-4 px-5 py-4 md:grid">
+    <div className="hidden grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)_12rem_10rem] items-center gap-2 px-3 py-3 md:grid lg:gap-4 lg:px-5">
       <div className="flex min-w-0 items-center gap-3"><div className="relative shrink-0"><SubscriptionLogo name={account.serviceName || account.platformName} logo={account.logo} size="sm" /><span className="absolute -right-1.5 -top-1.5 flex h-5 min-w-5 items-center justify-center rounded-full border-2 border-card bg-primary px-1 text-[10px] font-bold leading-none text-primary-foreground tabular-nums">{account.accountNumber}</span></div><div className="min-w-0"><p className="truncate font-semibold">{account.platformName}</p>{account.serviceName && account.serviceName.trim().toLocaleLowerCase() !== account.platformName.trim().toLocaleLowerCase() ? <p className="truncate text-sm text-muted-foreground">{account.serviceName}</p> : null}</div></div>
-      <button type="button" className="flex min-h-12 min-w-0 items-center gap-3 rounded-md border bg-secondary/30 px-3 text-left transition-colors hover:bg-secondary/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" onClick={() => void onCopy(account.account)}><UserRound className="h-4 w-4 shrink-0 text-muted-foreground" /><span className="min-w-0 truncate text-sm">{account.account}</span></button>
+      <button type="button" className="flex min-h-10 min-w-0 items-center gap-3 rounded-md border bg-secondary/30 px-3 text-left transition-colors hover:bg-secondary/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" onClick={() => void onCopy(account.account)}><UserRound className="h-4 w-4 shrink-0 text-muted-foreground" /><span className="min-w-0 truncate text-sm">{account.account}</span></button>
       <TotpCode account={account} onCopy={onCopy} />
       <div className="flex justify-end gap-2"><Button variant="outline" className="h-10 gap-2 px-3" title={t("sharing.copyLink")} disabled={!account.sharingEnabled} onClick={() => void onCopy(shareUrl)}><Link2 className="h-4 w-4" />{text.shareLink}</Button><Button variant="outline" size="icon" className="h-10 w-10" title={t("common.edit")} onClick={() => onEdit(account)}><Pencil className="h-4 w-4" /></Button></div>
     </div>
@@ -138,7 +139,7 @@ function TotpCode({ account, onCopy, compact = false }: { account: OnlineTotpAcc
   useEffect(() => { setNow(Date.now()); const timer = window.setInterval(() => setNow(Date.now()), 1_000); return () => window.clearInterval(timer); }, []);
   const seconds = Math.max(0, Math.ceil((Date.parse(account.validUntil) - now) / 1_000));
   if (!account.enabled) return <span className={compact ? "inline-flex h-10 shrink-0 items-center rounded-md bg-muted px-2 text-xs text-muted-foreground" : "inline-flex min-h-11 items-center rounded-md bg-muted px-3 text-sm text-muted-foreground"}>{text.paused}</span>;
-  return <button type="button" onClick={() => void onCopy(account.code)} className={compact ? "flex h-10 shrink-0 items-center rounded-md bg-primary/5 px-2 font-mono text-sm font-bold tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" : "flex min-h-12 items-center gap-3 rounded-md border bg-primary/5 px-3 text-left transition-colors hover:bg-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"}>{compact ? <span>{account.code.slice(0, 3)} {account.code.slice(3)}</span> : <><ShieldCheck className="h-4 w-4 shrink-0 text-primary" /><span className="font-mono text-lg font-bold tabular-nums tracking-normal">{account.code.slice(0, 3)} {account.code.slice(3)}</span><span className="text-xs tabular-nums text-muted-foreground">{text.remaining(seconds)}</span></>}</button>;
+  return <button type="button" onClick={() => void onCopy(account.code)} className={compact ? "flex h-10 shrink-0 items-center rounded-md bg-primary/5 px-2 font-mono text-sm font-bold tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" : "flex min-h-10 items-center gap-3 rounded-md border bg-primary/5 px-3 text-left transition-colors hover:bg-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"}>{compact ? <span>{account.code.slice(0, 3)} {account.code.slice(3)}</span> : <><ShieldCheck className="h-4 w-4 shrink-0 text-primary" /><span className="font-mono text-lg font-bold tabular-nums tracking-normal">{account.code.slice(0, 3)} {account.code.slice(3)}</span><span className="text-xs tabular-nums text-muted-foreground">{text.remaining(seconds)}</span></>}</button>;
 }
 
 function PlatformNameCombobox({ id, value, accounts, placeholder, onChange }: { id: string; value: string; accounts: readonly OnlineTotpAccount[]; placeholder: string; onChange: (value: string) => void }) {

@@ -228,7 +228,7 @@ export default function Sharing() {
   return (
     <div className="app-page bg-background">
       <Header />
-      <main className="app-main sharing-main mx-auto grid grid-cols-[minmax(0,76rem)] content-start justify-center gap-4 2xl:grid-cols-[minmax(0,94rem)]">
+      <main className="app-main sharing-main workspace-list-layout gap-4">
         <WorkspacePageHeading className="mb-0" title={t("sharing.title")} description={
           <span className="text-xs tabular-nums sm:text-sm">
             {t("sharing.accounts")} <strong>{visibleAccounts.length}</strong> · {t("sharing.occupiedSeats")} <strong>{occupiedSeats}/{capacity}</strong> · {t("sharing.availableSeats")} <strong>{capacity - occupiedSeats}</strong>

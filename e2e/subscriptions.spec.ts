@@ -40,12 +40,12 @@ async function expectSameDOMNode(
   expect(await before.evaluate((node, currentNode) => node === currentNode, after), label).toBe(true);
 }
 
-test("desktop toolbar keeps search and sorting aligned above platform filters", async ({ page }) => {
+test("desktop toolbar keeps search and sorting aligned with platform filters", async ({ page }) => {
   await page.goto("/subscriptions");
   await expect(page.getByRole("heading", { name: "订阅列表" })).toBeVisible();
 
   const toolbar = page.getByTestId("desktop-subscription-toolbar");
-  const platformFilter = toolbar.getByRole("navigation", { name: "按平台筛选订阅" });
+  const platformFilter = toolbar.getByRole("combobox", { name: "按平台筛选订阅" });
   const search = toolbar.getByPlaceholder(SUBSCRIPTION_SEARCH_PLACEHOLDER);
   const sort = toolbar.getByRole("combobox", { name: "排序" });
   await expect(search).toBeVisible();
@@ -55,12 +55,10 @@ test("desktop toolbar keeps search and sorting aligned above platform filters", 
   expect(searchBox).not.toBeNull();
   expect(sortBox).not.toBeNull();
   expect((sortBox?.x ?? 0)).toBeGreaterThan((searchBox?.x ?? 0));
-  if (await platformFilter.isVisible().catch(() => false)) {
-    const platformBox = await platformFilter.boundingBox();
-    expect(platformBox).not.toBeNull();
-    expect(platformBox!.y).toBeGreaterThanOrEqual(searchBox!.y + searchBox!.height);
-    expect(Math.abs(platformBox!.x - searchBox!.x)).toBeLessThan(16);
-  }
+  await expect(platformFilter).toBeVisible();
+  const platformBox = await platformFilter.boundingBox();
+  expect(Math.abs(platformBox!.y - searchBox!.y)).toBeLessThan(2);
+  expect(Math.abs(sortBox!.y - searchBox!.y)).toBeLessThan(2);
 
   await sort.click();
   await page.getByRole("option", { name: "序号正序" }).click();

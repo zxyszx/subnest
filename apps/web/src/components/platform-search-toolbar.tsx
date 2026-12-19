@@ -1,7 +1,8 @@
 import { useEffect, useRef, type ChangeEventHandler, type ReactNode } from "react";
 import { Search } from "lucide-react";
 
-import { PlatformFilterBar, type PlatformFilterOption } from "@/components/platform-filter-bar";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import type { PlatformFilterOption } from "@/components/platform-filter-bar";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 
@@ -10,7 +11,8 @@ interface PlatformSearchToolbarProps {
   selectedPlatform: string | null;
   onPlatformChange: (value: string | null) => void;
   allLabel: string;
-  moreLabel: string;
+  leading?: ReactNode;
+  actions?: ReactNode;
   platformAriaLabel: string;
   searchValue: string;
   onSearchChange: ChangeEventHandler<HTMLInputElement>;
@@ -26,7 +28,8 @@ export function PlatformSearchToolbar({
   selectedPlatform,
   onPlatformChange,
   allLabel,
-  moreLabel,
+  leading,
+  actions,
   platformAriaLabel,
   searchValue,
   onSearchChange,
@@ -53,20 +56,28 @@ export function PlatformSearchToolbar({
 
 
   return (
-    <div className={cn("grid min-w-0 gap-3 rounded-2xl border border-border bg-card p-3", className)} data-testid={testId}>
-      <div className="flex min-w-0 flex-wrap items-center gap-3">
-        <div className="relative min-w-48 flex-1">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
-          <Input ref={searchInputRef} name={searchName} type="search" enterKeyHint="search" value={searchValue}
-            onChange={onSearchChange} placeholder={searchPlaceholder} aria-label={searchPlaceholder}
-            className="h-11 border-border bg-background pl-10" />
-        </div>
-        {controls ? <div className="flex min-w-0 flex-wrap items-center gap-2 **:[[role=combobox]]:h-11">{controls}</div> : null}
+    <div className={cn("flex min-w-0 flex-wrap items-center gap-2 xl:gap-3", className)} data-testid={testId}>
+      {leading}
+      <div className="relative min-w-0 flex-1 sm:min-w-36 sm:max-w-72">
+        <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+        <Input ref={searchInputRef} name={searchName} type="search" enterKeyHint="search" value={searchValue}
+          onChange={onSearchChange} placeholder={searchPlaceholder} aria-label={searchPlaceholder}
+          className="h-11 bg-background pl-9 md:h-10" />
       </div>
-      <PlatformFilterBar platforms={platforms} value={selectedPlatform} onValueChange={onPlatformChange}
-        allLabel={allLabel} moreLabel={moreLabel} ariaLabel={platformAriaLabel}
-        visibleLimits={{ compact: 3, regular: 5, wide: 5, spacious: 8 }} moreIconOnly dense fitContainer
-        className="min-w-0 border-0 p-0" />
+      {actions}
+      <div className="ml-auto flex min-w-0 flex-wrap items-center gap-2">
+        <Select value={selectedPlatform === null ? "all" : "p:" + selectedPlatform}
+          onValueChange={value => onPlatformChange(value === "all" ? null : value.slice(2))}>
+          <SelectTrigger className="h-11 w-24 gap-1 px-2 sm:w-28 md:h-10 xl:w-32 [&>span]:truncate" aria-label={platformAriaLabel}>
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent mobileTitle={platformAriaLabel}>
+            <SelectItem value="all">{allLabel}</SelectItem>
+            {platforms.map(option => <SelectItem key={option.name} value={"p:" + option.name}>{option.label ?? option.name}</SelectItem>)}
+          </SelectContent>
+        </Select>
+        {controls}
+      </div>
     </div>
   );
 }
