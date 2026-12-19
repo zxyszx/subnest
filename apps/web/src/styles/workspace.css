@@ -278,3 +278,15 @@
   .sharing-section-switch [role="tab"] { transition: none; }
   .sharing-section-content[data-state="active"] { animation: none; }
 }
+
+/* Keep the same content edges with either navigation layout. */
+.workspace-list-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 76rem);
+  justify-content: center;
+  align-content: start;
+  margin-inline: auto;
+}
+@media (min-width: 96rem) {
+  .workspace-list-layout { grid-template-columns: minmax(0, 94rem); }
+}

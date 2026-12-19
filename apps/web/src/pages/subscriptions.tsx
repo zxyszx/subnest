@@ -41,7 +41,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import type { Subscription, SubscriptionCollectionItem, SubscriptionStatus } from '@/types/subscription';
 import { DEFAULT_NOTIFICATION_REMINDER_DAYS, DEFAULT_SETTINGS } from '@/types/subscription';
-import { Search, Plus, Grid, List as ListIcon, Download, Upload, Sparkles } from 'lucide-react';
+import { Search, Plus, LayoutGrid, List as ListIcon, Download, Upload, Sparkles } from 'lucide-react';
 import { PlatformSearchToolbar } from '@/components/platform-search-toolbar';
 import {
   DropdownMenu,
@@ -310,7 +310,7 @@ const Subscriptions = () => {
   const sortControls = (
     <div className="min-w-0" aria-label={t("subscriptions.sort.label")}>
       <Select value={effectiveSortOption} onValueChange={(value) => setSortOption(value as SubscriptionSortOption)}>
-        <SelectTrigger aria-label={t("subscriptions.sort.label")} className="h-11 border-border bg-secondary sm:h-10">
+        <SelectTrigger aria-label={t("subscriptions.sort.label")} className="h-11 border-border bg-background px-2 sm:h-10 [&>span]:truncate">
           <SelectValue />
         </SelectTrigger>
         <SelectContent mobileTitle={t("subscriptions.sort.label")}>
@@ -324,7 +324,7 @@ const Subscriptions = () => {
   const statusControls = (
     <div className="min-w-0" aria-label={t("subscriptions.allStatuses")}>
       <Select value={statusFilter} onValueChange={(value) => setStatusFilter(value as SubscriptionStatus | "all")}>
-        <SelectTrigger aria-label={t("subscriptions.allStatuses")} className="h-11 border-border bg-secondary sm:h-10">
+        <SelectTrigger aria-label={t("subscriptions.allStatuses")} className="h-11 border-border bg-background px-2 sm:h-10 [&>span]:truncate">
           <SelectValue placeholder={t("subscriptions.allStatuses")} />
         </SelectTrigger>
         <SelectContent mobileTitle={t("subscriptions.allStatuses")}>
@@ -370,7 +370,7 @@ const Subscriptions = () => {
     return (
       <div className="app-page bg-background">
         <Header onAddSubscription={handleAddSubscription} availableTags={allTags} platformSuggestions={platformOptions} subscriptionActions={aiRecognitionAction} />
-        <main className="app-main mx-auto max-w-[120rem]">
+        <main className="app-main workspace-list-layout">
           <SubscriptionsPageSkeleton withPageShell={false} />
         </main>
       </div>
@@ -381,57 +381,9 @@ const Subscriptions = () => {
     <div className="app-page bg-background">
       <Header onAddSubscription={handleAddSubscription} availableTags={allTags} platformSuggestions={platformOptions} subscriptionActions={aiRecognitionAction} />
 
-      <main className="app-main mx-auto max-w-[120rem]">
+      <main className="app-main workspace-list-layout">
         <WorkspacePageHeading title={t("subscriptions.title")} description={
           <>{t("subscriptions.count", { count: displayedTotal })}{unfilteredTotal !== undefined && " " + t("subscriptions.filteredCount", { count: unfilteredTotal })}</>
-        } actions={
-          <div className="hidden items-center gap-2 md:flex">
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button
-                  variant="outline"
-                  size="icon"
-                  className="border-border"
-                  aria-label={t("subscriptions.exportMenu")}
-                >
-                  <Download className="h-4 w-4" />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
-                <DropdownMenuItem onClick={exportToJSON} disabled={exporting}>
-                  {t("subscriptions.exportJson")}
-                </DropdownMenuItem>
-                <DropdownMenuItem onClick={exportToJSONWithSecrets} disabled={exporting}>
-                  {t("subscriptions.exportJsonWithSecrets")}
-                </DropdownMenuItem>
-                <DropdownMenuItem onClick={exportToCSV} disabled={exporting}>
-                  {t("subscriptions.exportCsv")}
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => setImportDialogOpen(true)}
-              onFocus={preloadImportDataDialog}
-              onPointerEnter={preloadImportDataDialog}
-              onTouchStart={preloadImportDataDialog}
-              className="gap-2 border-border"
-              aria-label={t("subscriptions.importData")}
-            >
-              <Upload className="h-4 w-4" />
-              <span className="hidden sm:inline">{t("subscriptions.importData")}</span>
-            </Button>
-            <Button
-              variant="outline"
-              size="icon"
-              onClick={() => setViewMode(viewMode === 'grid' ? 'list' : 'grid')}
-              aria-label={t(viewMode === 'grid' ? 'subscriptions.showList' : 'subscriptions.showCards')}
-              className="border-border"
-            >
-              {viewMode === 'grid' ? <ListIcon className="h-4 w-4" /> : <Grid className="h-4 w-4" />}
-            </Button>
-          </div>
         } />
 
         {isMobileTagFilter ? (
@@ -452,19 +404,66 @@ const Subscriptions = () => {
             selectedPlatform={selectedPlatform}
             onPlatformChange={setSelectedPlatform}
             allLabel={t("subscriptions.allPlatforms")}
-            moreLabel={t("subscriptions.morePlatforms")}
+            leading={isDesktop && <div className="flex gap-1">
+              {([["grid", LayoutGrid, "subscriptions.showCards"], ["list", ListIcon, "subscriptions.showList"]] as const).map(([mode, Icon, label]) => (
+                <Button key={mode} size="icon" variant={viewMode === mode ? "default" : "outline"}
+                  aria-label={t(label)} title={t(label)} aria-pressed={viewMode === mode} onClick={() => setViewMode(mode)}>
+                  <Icon />
+                </Button>
+              ))}
+            </div>}
+            actions={
+              <div className="hidden items-center gap-2 md:flex">
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button
+                      variant="outline"
+                      size="icon"
+                      className="border-border"
+                      aria-label={t("subscriptions.exportMenu")}
+                    >
+                      <Download className="h-4 w-4" />
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end">
+                    <DropdownMenuItem onClick={exportToJSON} disabled={exporting}>
+                      {t("subscriptions.exportJson")}
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onClick={exportToJSONWithSecrets} disabled={exporting}>
+                      {t("subscriptions.exportJsonWithSecrets")}
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onClick={exportToCSV} disabled={exporting}>
+                      {t("subscriptions.exportCsv")}
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setImportDialogOpen(true)}
+                  onFocus={preloadImportDataDialog}
+                  onPointerEnter={preloadImportDataDialog}
+                  onTouchStart={preloadImportDataDialog}
+                  className="gap-2 border-border"
+                  aria-label={t("subscriptions.importData")}
+                >
+                  <Upload className="h-4 w-4" />
+                  <span className="hidden sm:inline">{t("subscriptions.importData")}</span>
+                </Button>
+              </div>
+            }
             platformAriaLabel={t("subscriptions.platformFilter")}
             searchName="subscription-search"
             searchValue={searchQuery}
             onSearchChange={(event) => setSearchQuery(event.target.value)}
             searchPlaceholder={t("subscriptions.searchPlaceholder")}
             controls={<><div className="w-28">{statusControls}</div><div className="w-32">{sortControls}</div></>}
-            className="mb-3 shrink-0"
+            className="shrink-0"
             testId="desktop-subscription-toolbar"
           />
         )}
 
-        <WorkspaceQuickFilters value={renewalFilter} onChange={(value) => { setRenewalFilter(value); setStatusFilter('all'); }} options={[
+        <WorkspaceQuickFilters className="max-sm:grid max-sm:grid-cols-2 max-sm:gap-1.5 sm:my-3 sm:[&>button]:min-h-10" value={renewalFilter} onChange={(value) => { setRenewalFilter(value); setStatusFilter('all'); }} options={[
           { value: 'all', label: t("sharing.allStatus") },
           { value: 'today', label: t("dashboard.dueToday") },
           { value: 'upcoming', label: t("sharing.expiringWithinSevenDays") },

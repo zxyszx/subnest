@@ -34,7 +34,7 @@ describe("Subscriptions page sorting", () => {
     renderSubscriptionsPage();
 
     const toolbar = screen.getByTestId("desktop-subscription-toolbar");
-    expect(await within(toolbar).findByRole("navigation", { name: "按平台筛选订阅" })).toBeInTheDocument();
+    expect(await within(toolbar).findByRole("combobox", { name: "按平台筛选订阅" })).toBeInTheDocument();
     expect(within(toolbar).getByRole("searchbox")).toHaveAttribute("placeholder", "搜索序号、订阅、标签或备注...");
     expect(within(toolbar).getByRole("combobox", { name: "排序" })).toHaveTextContent("最近到期");
   });
@@ -43,8 +43,9 @@ describe("Subscriptions page sorting", () => {
     renderSubscriptionsPage();
 
     const toolbar = screen.getByTestId("desktop-subscription-toolbar");
-    expect(await within(toolbar).findByRole("navigation", { name: "按平台筛选订阅" })).toBeInTheDocument();
-    expect(within(toolbar).queryByRole("button", { name: "空平台" })).not.toBeInTheDocument();
+    expect(await within(toolbar).findByRole("combobox", { name: "按平台筛选订阅" })).toBeInTheDocument();
+    await userEvent.setup().click(within(toolbar).getByRole("combobox", { name: "按平台筛选订阅" }));
+    expect(screen.queryByRole("option", { name: "空平台" })).not.toBeInTheDocument();
   });
 
   it("keeps the unbound filter when unbound subscriptions exist", async () => {
@@ -55,7 +56,8 @@ describe("Subscriptions page sorting", () => {
     renderSubscriptionsPage();
 
     const toolbar = screen.getByTestId("desktop-subscription-toolbar");
-    expect(await within(toolbar).findByRole("button", { name: "未绑定" })).toBeInTheDocument();
+    await userEvent.setup().click(within(toolbar).getByRole("combobox", { name: "按平台筛选订阅" }));
+    expect(await screen.findByRole("option", { name: "未绑定" })).toBeInTheDocument();
   });
 
   it("renders a page-isomorphic skeleton while the first subscription page is pending", () => {
