@@ -285,7 +285,7 @@ test("dashboard supports horizontal desktop navigation, manual renewal and mobil
     const nav = page.getByTestId("app-header-desktop-nav");
     await expect(nav).toBeVisible();
     await expect(nav.getByRole("link", { name: "仪表盘", exact: true })).toHaveAttribute("aria-current", "page");
-    await expect(nav.getByRole("link", { name: "订阅列表", exact: true })).toBeVisible();
+    await expect(nav.getByRole("link", { name: "订阅服务", exact: true })).toBeVisible();
     await expectNoHorizontalOverflow(page, "dashboard desktop");
     await expect(page.getByRole("button", { name: "打开系统更新", exact: true })).toHaveCount(0);
     await page.getByTestId("account-menu-trigger").click();

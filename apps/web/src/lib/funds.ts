@@ -11,24 +11,27 @@ const account = z.object({
   reserve: z.number().int(),
   revision: z.number().int(),
 });
-export const fundsResponse = apiSuccessResponseSchema(
-  z.object({ accounts: z.array(account) }),
-);
-export const savedFundResponse = apiSuccessResponseSchema(
-  z.object({ account }),
-);
+export const fundsResponse = apiSuccessResponseSchema(z.object({ accounts: z.array(account) }));
+export const savedFundResponse = apiSuccessResponseSchema(z.object({ account }));
 export type Fund = z.infer<typeof account>;
 export const scale = 1_000_000;
-export const fundKey = (method: string, currency: string) =>
-  JSON.stringify([method, currency]);
-type Charge = { date: string; name: string; amount: number; card: string };
+export const fundKey = (method: string, currency: string) => JSON.stringify([method, currency]);
+type Charge = { date: string; subscription: SubscriptionCollectionItem; amount: number };
 type Bucket = {
   method: string;
   currency: string;
   saved?: Fund;
   charges: Charge[];
-  terms: string[];
+  linked: SubscriptionCollectionItem[];
 };
+
+function isRecurringFundSubscription(s: SubscriptionCollectionItem) {
+  return s.billingCycle !== "one-time" && (s.status === "active" || s.status === "trial");
+}
+
+export function needsFundPayment(s: SubscriptionCollectionItem) {
+  return isRecurringFundSubscription(s) && Number(s.price) > 0;
+}
 
 export function planFunds(
   subscriptions: readonly SubscriptionCollectionItem[],
@@ -46,28 +49,25 @@ export function planFunds(
       method,
       currency,
       charges: [],
-      terms: [],
+      linked: [],
     };
     groups.set(key, bucket);
     return bucket;
   }
   for (const saved of funds) group(saved.method, saved.currency).saved = saved;
   for (const s of subscriptions) {
-    if (
-      s.billingCycle === "one-time" ||
-      !["active", "trial"].includes(s.status)
-    )
-      continue;
-    const bucket = group(s.paymentMethod ?? "", s.currency);
-    bucket.terms.push(s.name, s.cardLast4 ?? "");
+    if (!isRecurringFundSubscription(s)) continue;
+    // Missing payment methods are reviewed per subscription, never as a wallet.
+    if (!s.paymentMethod?.trim()) continue;
+    const bucket = group(s.paymentMethod, s.currency);
+    bucket.linked.push(s);
     const amount = Math.round(Number(s.price) * scale);
     let date: string = s.nextBillingDate;
     while (date < end && amount > 0) {
       bucket.charges.push({
         date,
         amount,
-        name: s.name,
-        card: s.cardLast4 ?? "",
+        subscription: s,
       });
       // A late manual renewal jumps to the next future boundary in one operation.
       const following = advanceBillingDate(
@@ -82,6 +82,7 @@ export function planFunds(
   return [...groups.entries()]
     .map(([key, bucket]) => {
       const { saved, charges } = bucket;
+      bucket.linked.sort((a, b) => a.nextBillingDate.localeCompare(b.nextBillingDate));
       charges.sort((a, b) => a.date.localeCompare(b.date));
       let prior = 0,
         due = 0,
@@ -92,17 +93,51 @@ export function planFunds(
         if (saved && !first && prior + due > saved.balance) first = charge.date;
       }
       const after = saved ? saved.balance - prior - due : null;
-      const gap =
-        saved && after !== null ? Math.max(0, saved.reserve - after) : null;
+      const gap = saved && after !== null ? Math.max(0, saved.reserve - after) : null;
       return { ...bucket, key, after, gap, prior, due, first };
     })
     .sort(
       (a, b) =>
         (a.first || "z").localeCompare(b.first || "z") ||
         Number(Boolean(b.gap)) - Number(Boolean(a.gap)) ||
+        Number(b.charges.length > 0) - Number(a.charges.length > 0) ||
         Number(!b.saved) - Number(!a.saved) ||
         a.currency.localeCompare(b.currency) ||
         a.method.localeCompare(b.method),
     );
 }
 export type FundRow = ReturnType<typeof planFunds>[number];
+
+// The audit covers the entire subscription list, independent of the budget month.
+export function unboundSubscriptions(subscriptions: readonly SubscriptionCollectionItem[]) {
+  return subscriptions
+    .filter((s) => !s.paymentMethod?.trim())
+    .sort(
+      (a, b) =>
+        Number(needsFundPayment(b)) - Number(needsFundPayment(a)) ||
+        a.nextBillingDate.localeCompare(b.nextBillingDate) ||
+        a.name.localeCompare(b.name),
+    );
+}
+
+export function summarizeFunds(rows: readonly FundRow[]) {
+  const totals = new Map<
+    string,
+    { currency: string; due: number; gap: number; unknown: number; prior: number }
+  >();
+  for (const row of rows) {
+    const total = totals.get(row.currency) ?? {
+      currency: row.currency,
+      due: 0,
+      gap: 0,
+      unknown: 0,
+      prior: 0,
+    };
+    total.due += row.due;
+    total.prior += row.prior;
+    total.gap += row.gap ?? 0;
+    if (!row.saved && row.charges.length) total.unknown++;
+    totals.set(row.currency, total);
+  }
+  return [...totals.values()].filter((t) => t.gap || t.due || t.prior);
+}

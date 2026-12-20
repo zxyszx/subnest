@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { planFunds, scale } from "./funds";
+import { planFunds, scale, summarizeFunds, unboundSubscriptions } from "./funds";
 import type { SubscriptionCollectionItem } from "@/types/subscription";
 
 const saved = {
@@ -67,4 +67,39 @@ it("counts every weekly date through month end", () => {
     false,
   );
   expect(row?.charges).toHaveLength(5);
+});
+
+it("audits missing methods across statuses and periods without creating fake accounts", () => {
+  const stopped = bill({ status: "paused", paymentMethod: null, nextBillingDate: "2026-05-01" });
+  const single = bill({ billingCycle: "one-time", paymentMethod: "" });
+  const future = bill({ paymentMethod: " ", cardLast4: "1000", nextBillingDate: "2027-05-02" });
+  const trial = bill({ status: "trial", paymentMethod: null });
+  const free = bill({ paymentMethod: null, price: "0", nextBillingDate: "2026-04-01" });
+  const subscriptions = [free, stopped, single, future, trial, bill()];
+  expect(unboundSubscriptions(subscriptions)).toEqual([trial, future, free, stopped, single]);
+  const rows = planFunds(subscriptions, [], "2027-01-01", false);
+  expect(rows).toHaveLength(1);
+  expect(rows[0]).toMatchObject({ method: "gomoney", due: 14750 * scale });
+});
+
+it("retains linked subscriptions between billing months without empty currency totals", () => {
+  const item = bill({ paymentMethod: "debit_card", currency: "PHP", nextBillingDate: "2027-01-05" });
+  const rows = planFunds([item], [], "2026-12-21", false);
+  expect(rows[0]).toMatchObject({ linked: [item], charges: [], due: 0 });
+  expect(summarizeFunds(rows)).toEqual([]);
+  expect(summarizeFunds(planFunds([item], [], "2026-12-21", true))).toEqual([
+    { currency: "PHP", due: 14750 * scale, prior: 0, gap: 0, unknown: 1 },
+  ]);
+});
+
+it("keeps independent shortfalls even when another account has spare funds", () => {
+  const rows = planFunds(
+    [bill(), bill({ paymentMethod: "cash" }), bill({ paymentMethod: "debit_card" })],
+    [saved, { ...saved, method: "cash", balance: 50000 * scale }],
+    "2027-01-01",
+    false,
+  );
+  expect(summarizeFunds(rows)).toEqual([
+    { currency: "NGN", due: 44250 * scale, prior: 0, gap: 14250 * scale, unknown: 1 },
+  ]);
 });

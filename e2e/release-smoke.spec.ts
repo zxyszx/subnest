@@ -487,3 +487,54 @@ test("funds records balances, pools subscriptions and adapts to mobile", async (
     await deleteProductSubscriptionsByName(page, names);
   }
 });
+
+test("funds finds unbound subscriptions, edits them and retains next-month links", async ({ page }, testInfo) => {
+  await page.goto("/funds");
+  const now = new Date();
+  const today = now.toISOString().slice(0, 10);
+  const next = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 5)).toISOString().slice(0, 10);
+  const name = uniqueE2EName(testInfo, "Future");
+  const other = uniqueE2EName(testInfo, "Other account");
+  try {
+    await createProductSubscriptionSeed(page, {
+      name, price: "1100", currency: "PHP", startDate: today, nextBillingDate: next, autoRenew: false,
+    });
+    await createProductSubscriptionSeed(page, {
+      name: other, price: "12", currency: "USD", paymentMethod: "paypal", startDate: today, nextBillingDate: today,
+    });
+    await page.reload();
+    await page.getByRole("button", { name: /未绑定支付方式/ }).click();
+    await page.getByRole("searchbox").fill(name);
+    await expect(page.getByText(name, { exact: true })).toBeVisible();
+    await page.getByRole("button", { name: "绑定支付方式", exact: true }).click();
+    const dialog = page.getByRole("dialog");
+    await dialog.locator("#edit-paymentMethod").click({ timeout: 10000 });
+    await page.getByRole("option", { name: "借记卡" }).click();
+    await dialog.getByRole("button", { name: "保存修改" }).click();
+    await expect(dialog).not.toBeVisible();
+    await expect(page.getByText(name, { exact: true })).toHaveCount(0);
+    await page.getByRole("button", { name: /全部账户/ }).click();
+    await page.getByRole("searchbox").fill(name);
+    const row = page.locator("article").filter({ hasText: "借记卡" });
+    await row.getByRole("button", { name: /借记卡/ }).click();
+    await expect(row).toContainText(name);
+    await expect(row).toContainText("本期无扣款");
+    await page.getByRole("button", { name: "下月", exact: true }).click();
+    await expect(row).toContainText("1,100");
+    await expect(row).not.toContainText("本期无扣款");
+    await page.getByRole("searchbox").clear();
+    await page.getByRole("combobox", { name: "币种", exact: true }).click();
+    await page.getByRole("option", { name: "PHP", exact: true }).click();
+    await expect(page.getByRole("button", { name: /全部账户/ })).toHaveText("全部账户1");
+    await page.getByRole("button", { name: /^待录余额\s*1$/ }).click();
+    await expect(page.locator("article")).toHaveCount(1);
+    await expect(row).toBeVisible();
+    await row.getByRole("button", { name: /借记卡/ }).click();
+    for (const width of [320, 768, 1340]) {
+      await page.setViewportSize({ width, height: 850 });
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+    }
+  } finally {
+    await deleteProductSubscriptionsByName(page, [name, other]);
+  }
+});

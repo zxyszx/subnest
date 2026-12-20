@@ -663,7 +663,7 @@ msgstr "订阅与会员共享管理"
 #. js-lingui-explicit-id
 #: src/i18n/descriptors/common.ts:52
 msgid "nav.subscriptions"
-msgstr "订阅列表"
+msgstr "订阅服务"
 
 #. js-lingui-explicit-id
 #: src/i18n/descriptors/common.ts:58
@@ -2203,7 +2203,7 @@ msgstr "未绑定支付方式"
 
 #. js-lingui-explicit-id
 msgid "funds.first"
-msgstr "余额不足日"
+msgstr "{date} 起不足"
 
 #. js-lingui-explicit-id
 msgid "funds.duplicate"
@@ -2256,3 +2256,127 @@ msgstr "扣款日"
 #. js-lingui-explicit-id
 msgid "funds.adjusted"
 msgstr "调整后余额"
+
+#. js-lingui-explicit-id
+msgid "funds.allCurrencies"
+msgstr "全部币种"
+
+#. js-lingui-explicit-id
+msgid "funds.scheduled"
+msgstr "下次扣款"
+
+#. js-lingui-explicit-id
+msgid "funds.links"
+msgstr "关联订阅"
+
+#. js-lingui-explicit-id
+msgid "funds.linkCount"
+msgstr "{count} 项订阅"
+
+#. js-lingui-explicit-id
+msgid "funds.audit"
+msgstr "未绑定支付方式"
+
+#. js-lingui-explicit-id
+msgid "funds.auditInfo"
+msgstr "已检查全部订阅。以下订阅未绑定支付方式，暂不计入账户预算。"
+
+#. js-lingui-explicit-id
+msgid "funds.auditEmpty"
+msgstr "所有订阅均已绑定支付方式"
+
+#. js-lingui-explicit-id
+msgid "funds.noMatch"
+msgstr "没有匹配的订阅"
+
+#. js-lingui-explicit-id
+msgid "funds.bind"
+msgstr "绑定支付方式"
+
+#. js-lingui-explicit-id
+msgid "funds.later"
+msgstr "后续扣款"
+
+#. js-lingui-explicit-id
+msgid "funds.actions"
+msgstr "操作"
+
+#. js-lingui-explicit-id
+msgid "funds.more"
+msgstr "展开其余 {count} 个币种"
+
+#. js-lingui-explicit-id
+msgid "funds.less"
+msgstr "收起"
+
+#. js-lingui-explicit-id
+msgid "funds.summary"
+msgstr "月度资金计划"
+
+#. js-lingui-explicit-id
+msgid "funds.noDue"
+msgstr "暂无待扣款或补款"
+
+#. js-lingui-explicit-id
+msgid "funds.unrecorded"
+msgstr "待录余额"
+
+#. js-lingui-explicit-id
+msgid "funds.missingCount"
+msgstr "{count} 户待录余额"
+
+#. js-lingui-explicit-id
+msgid "funds.reset"
+msgstr "重置筛选"
+
+#. js-lingui-explicit-id
+msgid "funds.calc"
+msgstr "计算说明"
+
+#. js-lingui-explicit-id
+msgid "funds.notDue"
+msgstr "本期无扣款"
+
+#. js-lingui-explicit-id
+msgid "funds.auditSearch"
+msgstr "搜索订阅、账号或卡尾号"
+
+#. js-lingui-explicit-id
+msgid "funds.ready"
+msgstr "余额充足"
+
+#. js-lingui-explicit-id
+msgid "funds.accountCount"
+msgstr "{count} 个账户"
+
+#. js-lingui-explicit-id
+msgid "funds.currencyCount"
+msgstr "{count} 种货币"
+
+#. js-lingui-explicit-id
+msgid "funds.noAccount"
+msgstr "还没有资金账户，可添加账户或为订阅绑定支付方式。"
+
+#. js-lingui-explicit-id
+msgid "funds.remainder"
+msgstr "扣款后余额"
+
+#. js-lingui-explicit-id
+msgid "funds.reserveOnly"
+msgstr "补足预留"
+
+#. js-lingui-explicit-id
+msgid "funds.dateTitle"
+msgstr "{year} 年 {month} 月"
+
+#. js-lingui-explicit-id
+msgid "funds.auditOk"
+msgstr "已全部绑定"
+
+#. js-lingui-explicit-id
+msgid "funds.noPayment"
+msgstr "无需扣款"
+
+#. js-lingui-explicit-id
+msgid "funds.quickSearch"
+msgstr "搜索订阅或尾号"
