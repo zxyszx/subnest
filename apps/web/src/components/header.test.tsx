@@ -75,7 +75,7 @@ vi.mock("@/i18n/I18nProvider", () => ({
         "nav.sharing": "会员共享",
         "nav.funds": "资金管理",
         "nav.statistics": "统计",
-        "nav.subscriptions": "订阅",
+        "nav.subscriptions": "订阅服务",
         "system.badgeUpdate": "可更新到 v{version}",
         "system.badgeVersion": "v{version}",
         "system.buildType": "构建类型",
@@ -313,10 +313,10 @@ describe("Header system version entry", () => {
     expect(screen.queryByTestId("app-header-mobile-nav")).not.toBeInTheDocument();
     expect(screen.getByTestId("app-header-mobile-menu")).toHaveAttribute("aria-expanded", "false");
 
-    const subscriptionLink = within(desktopNav).getByRole("link", { name: "订阅" });
-    expect(subscriptionLink).toHaveAttribute("title", "订阅");
+    const subscriptionLink = within(desktopNav).getByRole("link", { name: "订阅服务" });
+    expect(subscriptionLink).toHaveAttribute("title", "订阅服务");
     expect(subscriptionLink).toHaveClass("h-9", "w-auto", "justify-start", "gap-2", "px-3", "border-2", "reference-nav-button");
-    const subscriptionLabel = within(subscriptionLink).getByText("订阅");
+    const subscriptionLabel = within(subscriptionLink).getByText("订阅服务");
     expect(subscriptionLabel).toHaveClass("whitespace-nowrap");
     expect(subscriptionLabel).not.toHaveClass("sr-only", "xl:not-sr-only");
 
@@ -337,6 +337,7 @@ describe("Header system version entry", () => {
     await user.click(trigger);
     const nav = screen.getByTestId("app-header-mobile-nav");
     expect(nav).not.toHaveClass("fixed", "bottom-0");
+    expect(within(nav).getByRole("link", { name: "订阅服务" })).toHaveAttribute("href", "/subscriptions");
     expect(within(nav).getByRole("link", { name: "会员共享" })).toBeInTheDocument();
     expect(within(nav).getByRole("link", { name: "设置" })).toBeInTheDocument();
     expect(within(nav).queryByRole("link", { name: "共享收件箱" })).not.toBeInTheDocument();

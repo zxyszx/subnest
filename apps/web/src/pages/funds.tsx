@@ -1,7 +1,14 @@
+import { FundDetails, UnboundList } from "@/components/fund-subscriptions";
+import { useFundSubscriptionEdit } from "@/components/fund-subscription-edit";
+import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from "@/components/ui/select";
 import { useMemo, useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   ChevronDown,
+  CircleHelp,
+  CircleCheck,
+  Link2Off,
+  CalendarDays,
   Wallet,
   Plus,
   Search,
@@ -31,6 +38,8 @@ import {
   fundsResponse,
   savedFundResponse,
   planFunds,
+  summarizeFunds,
+  unboundSubscriptions,
   scale,
   fundKey,
   type FundRow,
@@ -49,8 +58,7 @@ export default function Funds() {
   const settings = useSettings();
   const accounts = useQuery({
     queryKey: fundsKey,
-    queryFn: ({ signal }) =>
-      apiFetch("/api/app/funds", fundsResponse, { signal }),
+    queryFn: ({ signal }) => apiFetch("/api/app/funds", fundsResponse, { signal }),
     refetchOnMount: "always",
   });
   const [next, setNext] = useState(false);
@@ -59,93 +67,91 @@ export default function Funds() {
   const [filter, setFilter] = useState("all");
   const [expanded, setExpanded] = useState("");
   const [editor, setEditor] = useState<Editor | null>(null);
-  const loading =
-    pending ||
-    subscriptions.isPending ||
-    settings.isPending ||
-    accounts.isPending;
+  const loading = pending || subscriptions.isPending || settings.isPending || accounts.isPending;
   useRouteReady(loading);
-  const today = todayDateOnlyInTimeZone(
-    new Date(),
-    settings.data?.timezone ?? "UTC",
-  );
+  const today = String(todayDateOnlyInTimeZone(new Date(), settings.data?.timezone ?? "UTC"));
   const month = addDateOnly(today.slice(0, 7) + "-01", {
     months: next ? 1 : 0,
   }).slice(0, 7);
   const rows = useMemo(
-    () =>
-      planFunds(
-        subscriptions.data ?? [],
-        accounts.data?.accounts ?? [],
-        today,
-        next,
-      ),
+    () => planFunds(subscriptions.data ?? [], accounts.data?.accounts ?? [], today, next),
     [subscriptions.data, accounts.data, today, next],
   );
-  const methods = new Map(
-    config.paymentMethods.map((item) => [item.value, item]),
-  );
+  const methods = new Map(config.paymentMethods.map((item) => [item.value, item]));
   function label(method: string) {
     const item = methods.get(method);
-    return item
-      ? getConfigItemLabel(item, locale)
-      : method || t("funds.unbound");
+    return item ? getConfigItemLabel(item, locale) : method || t("funds.unbound");
   }
   const number = new Intl.NumberFormat(locale, { maximumFractionDigits: 6 });
   const fmt = (value: number) => number.format(value / scale);
-  const totals = new Map<string, { due: number; gap: number }>();
-  for (const r of rows) {
-    const sum = totals.get(r.currency) ?? { due: 0, gap: 0 };
-    sum.due += r.due;
-    sum.gap += r.gap ?? 0;
-    totals.set(r.currency, sum);
-  }
+  const { editSubscription, editDialog } = useFundSubscriptionEdit();
+  const [showAll, setShowAll] = useState(false);
+  const [showInfo, setShowInfo] = useState(false);
+  const missing = useMemo(() => unboundSubscriptions(subscriptions.data ?? []), [subscriptions.data]);
+  const totals = summarizeFunds(rows);
+  const currencies = [...new Set(rows.map((r) => r.currency))].sort();
+  const currency = currencies.includes(selectedCurrency) ? selectedCurrency : "";
+  const query = search.trim().toLowerCase();
+  const matches = (s: FundRow["linked"][number]) =>
+    [
+      s.name,
+      s.platformName,
+      s.familySharingLoginAccount,
+      s.cardLast4,
+      s.accountNumber && "#" + s.accountNumber,
+      s.currency,
+    ]
+      .join(" ")
+      .toLowerCase()
+      .includes(query);
+  const audit = filter === "audit";
+  const scoped = audit
+    ? rows
+    : rows.filter(
+        (r) =>
+          (!currency || currency === r.currency) &&
+          (!query ||
+            [label(r.method), r.currency, r.method].join(" ").toLowerCase().includes(query) ||
+            r.linked.some(matches)),
+      );
   const filters = [
-    { id: "all", title: t("funds.all"), count: rows.length },
-    {
-      id: "short",
-      title: t("funds.short"),
-      count: rows.filter((r) => r.gap).length,
-    },
-    {
-      id: "unknown",
-      title: t("funds.unknown"),
-      count: rows.filter((r) => !r.saved).length,
-    },
+    { id: "all", title: t("funds.all"), items: scoped },
+    { id: "short", title: t("funds.short"), items: scoped.filter((r) => r.gap) },
+    { id: "unknown", title: t("funds.unrecorded"), items: scoped.filter((r) => !r.saved) },
   ];
-  const visible = rows.filter(
-    (r) =>
-      (!selectedCurrency || r.currency === selectedCurrency) &&
-      (filter === "all" || (filter === "short" ? r.gap : !r.saved)) &&
-      [label(r.method), r.currency, ...r.terms]
-        .join(" ")
-        .toLowerCase()
-        .includes(search.trim().toLowerCase()),
-  );
+  const visible = filters.find((f) => f.id === filter)?.items ?? [];
   const failed = accounts.isError || settings.isError || subscriptions.isError;
-  const columns =
-    "grid grid-cols-2 gap-3 px-4 py-3 lg:grid-cols-[minmax(0,1.6fr)_repeat(4,minmax(0,1fr))_10rem] lg:items-center";
-  const titles = [
-    t("funds.method"),
-    t("funds.balance"),
-    t("funds.pending"),
-    t("funds.reserve"),
-    t("funds.total"),
-  ];
+  function reset() {
+    setFilter("all");
+    setSelectedCurrency("");
+    setSearch("");
+    setExpanded("");
+  }
+  function pickCurrency(value: string) {
+    setSelectedCurrency(value);
+    setExpanded("");
+  }
+  const cols =
+    "grid grid-cols-[1fr_1fr_1.15fr] items-start gap-x-2 gap-y-3 px-3 py-3 sm:px-4 md:items-center md:gap-x-3 md:grid-cols-[minmax(0,1.6fr)_repeat(3,minmax(0,1fr))_9.5rem] lg:grid-cols-[minmax(0,1.7fr)_repeat(3,minmax(0,1fr))_11rem] lg:gap-x-6 lg:px-5";
   return (
     <div className="app-page bg-background">
       <Header />
-      <main className="app-main sharing-main workspace-list-layout gap-4">
+      <main className="app-main sharing-main workspace-list-layout gap-4 tabular-nums">
         <WorkspacePageHeading
-          className="mb-0"
+          className="mb-0!"
           title={t("nav.funds")}
-          description={t("funds.intro")}
+          description={
+            !loading &&
+            !failed && (
+              <>
+                {t("funds.accountCount", { count: rows.length })} ·{" "}
+                {t("funds.currencyCount", { count: currencies.length })}
+              </>
+            )
+          }
           actions={
-            <Button
-              disabled={loading || failed}
-              onClick={() => setEditor({ add: false })}
-            >
-              <Plus className="size-4" />
+            <Button disabled={loading || failed} onClick={() => setEditor({ add: false })}>
+              <Plus />
               {t("funds.add")}
             </Button>
           }
@@ -154,193 +160,308 @@ export default function Funds() {
           <p role="status">{t(failed ? "funds.error" : "funds.loading")}</p>
         ) : (
           <>
-            <section className="rounded-xl border bg-card/75 p-4 shadow-sm">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div className="flex items-center gap-3">
-                  <Wallet className="size-5 text-primary" />
-                  <strong>{month}</strong>
-                  <span className="text-sm text-muted-foreground">
-                    {rows.length} {t("funds.number")}
-                  </span>
-                </div>
-                <div className="flex gap-1 rounded-lg bg-muted p-1">
-                  {[false, true].map((v) => (
-                    <Button
-                      key={String(v)}
-                      size="sm"
-                      variant={v === next ? "default" : "ghost"}
-                      aria-pressed={v === next}
-                      onClick={() => setNext(v)}
-                    >
-                      {t(v ? "funds.next" : "funds.now")}
-                    </Button>
-                  ))}
-                </div>
-              </div>
-              <div className="mt-3 flex gap-2 overflow-x-auto pb-1">
-                {[...totals].map(([currency, sum]) => (
-                  <button
-                    type="button"
-                    key={currency}
-                    onClick={() =>
-                      setSelectedCurrency(
-                        selectedCurrency === currency ? "" : currency,
-                      )
-                    }
-                    aria-pressed={selectedCurrency === currency}
-                    className={cn(
-                      "flex min-w-56 flex-1 flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-lg border bg-background/60 px-3 py-2 text-left hover:border-primary",
-                      selectedCurrency === currency && "border-primary",
-                    )}
-                  >
-                    <span className="flex items-center gap-3 text-sm">
-                      <strong>{currency}</strong>
-                      <span className="text-muted-foreground">
-                        {t("funds.total")}
-                      </span>
-                    </span>
-                    <strong
-                      className={cn(
-                        "wrap-anywhere text-xl tabular-nums",
-                        sum.gap && "text-primary",
-                      )}
-                    >
-                      {fmt(sum.gap)}
+            {!audit && (
+              <section
+                className="min-w-0 rounded-xl border bg-card/90 shadow-sm"
+                aria-label={t("funds.summary")}
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 sm:px-5 sm:py-3">
+                  <div className="flex items-center gap-1 sm:gap-2">
+                    <CalendarDays className="hidden size-4 text-primary min-[360px]:block" />
+                    <strong className="text-sm sm:text-base">
+                      {t("funds.dateTitle", { year: month.slice(0, 4), month: Number(month.slice(5)) })}
                     </strong>
-                    <span className="text-xs text-muted-foreground">
-                      {t("funds.pending")} · {fmt(sum.due)}
-                    </span>
+                    <button
+                      className="inline-flex size-8 cursor-pointer items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
+                      onClick={() => setShowInfo(!showInfo)}
+                      aria-label={t("funds.calc")}
+                      aria-expanded={showInfo}
+                    >
+                      <CircleHelp className="size-4" />
+                    </button>
+                  </div>
+                  <div className="flex gap-1 rounded-lg bg-secondary p-1">
+                    {[false, true].map((v) => (
+                      <Button
+                        key={String(v)}
+                        size="sm"
+                        className="h-9 px-2 sm:h-8 sm:px-4"
+                        variant={v === next ? "default" : "ghost"}
+                        aria-pressed={v === next}
+                        onClick={() => {
+                          setNext(v);
+                          setShowAll(false);
+                        }}
+                      >
+                        {t(v ? "funds.next" : "funds.now")}
+                      </Button>
+                    ))}
+                  </div>
+                </div>
+                {(showInfo || next) && (
+                  <div className="px-4 pb-3 text-xs leading-5 text-muted-foreground sm:px-5">
+                    {next && t("funds.nextHint")}{" "}
+                    {showInfo && (
+                      <>
+                        {t("funds.intro")} {t("funds.by")} {t("funds.how")}
+                      </>
+                    )}
+                  </div>
+                )}
+                {totals.length ? (
+                  <div className="grid grid-cols-2 gap-2 px-3 pb-3 sm:px-5 sm:pb-4 lg:grid-cols-[repeat(auto-fit,minmax(21%,1fr))]">
+                    {totals.slice(0, showAll ? undefined : 4).map((sum) => (
+                      <button
+                        key={sum.currency}
+                        type="button"
+                        aria-pressed={currency === sum.currency}
+                        onClick={() => {
+                          reset();
+                          if (currency !== sum.currency) pickCurrency(sum.currency);
+                        }}
+                        className={cn(
+                          "flex min-w-0 cursor-pointer flex-col rounded-lg border border-border/70 bg-background/50 px-2.5 py-3 text-left transition-colors hover:bg-secondary focus-visible:outline-2 focus-visible:outline-primary sm:px-4",
+                          totals.length === 1 && "col-span-2 lg:col-span-1",
+                          currency === sum.currency && "border-primary bg-primary/10",
+                        )}
+                      >
+                        <span className="flex w-full flex-wrap items-center justify-between gap-x-2 gap-y-1 text-sm wrap-anywhere">
+                          <strong className="tracking-wide">{sum.currency}</strong>
+                          <span className="text-xs text-muted-foreground">
+                            {t("funds.pending")}{" "}
+                            <span className="font-medium text-foreground">{fmt(sum.due)}</span>
+                          </span>
+                        </span>
+                        <span className="mt-1 flex flex-wrap items-baseline gap-x-2 gap-y-1 sm:mt-2">
+                          {sum.gap > 0 ? (
+                            <>
+                              <strong className="text-lg font-semibold tracking-tight wrap-anywhere text-destructive sm:text-xl">
+                                {fmt(sum.gap)}
+                              </strong>
+                              <span className="text-xs text-muted-foreground">{t("funds.total")}</span>
+                            </>
+                          ) : !sum.unknown ? (
+                            <span className="inline-flex items-center gap-1 text-sm font-medium text-emerald-700 dark:text-emerald-400">
+                              <CircleCheck className="size-4" />
+                              {t("funds.ready")}
+                            </span>
+                          ) : null}
+                          {sum.unknown > 0 && (
+                            <span className="text-xs font-medium text-primary">
+                              {t("funds.missingCount", { count: sum.unknown })}
+                            </span>
+                          )}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="border-t px-5 py-3 text-sm text-muted-foreground">{t("funds.noDue")}</p>
+                )}
+                {totals.length > 4 && (
+                  <button
+                    className="flex min-h-10 w-full cursor-pointer items-center justify-center gap-1 border-t text-xs font-medium text-muted-foreground hover:text-primary"
+                    aria-expanded={showAll}
+                    onClick={() => setShowAll(!showAll)}
+                  >
+                    {showAll ? t("funds.less") : t("funds.more", { count: totals.length - 4 })}
+                    <ChevronDown className={cn("size-4", showAll && "rotate-180")} />
                   </button>
-                ))}
+                )}
+              </section>
+            )}
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex w-full min-w-0 items-center gap-2 lg:w-auto lg:flex-1">
+                <div className="relative min-w-0 flex-1 lg:max-w-72">
+                  <Search className="absolute top-3 left-3 size-4 text-muted-foreground" />
+                  <Input
+                    className="pl-9 placeholder:text-sm"
+                    type="search"
+                    placeholder={t(audit ? "funds.auditSearch" : "funds.quickSearch")}
+                    aria-label={t(audit ? "funds.auditSearch" : "funds.search")}
+                    value={search}
+                    onChange={(e) => setSearch(e.target.value)}
+                  />
+                </div>
+                {!audit && (
+                  <Select value={currency || "all"} onValueChange={(v) => pickCurrency(v === "all" ? "" : v)}>
+                    <SelectTrigger
+                      aria-label={t("funds.currency")}
+                      className="h-10 w-26 shrink-0 px-2 sm:w-32 sm:px-3"
+                    >
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">{t("funds.allCurrencies")}</SelectItem>
+                      {currencies.map((c) => (
+                        <SelectItem key={c} value={c}>
+                          {c}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                )}
               </div>
-              <p className="mt-3 text-xs leading-5 text-muted-foreground">
-                {next ? t("funds.nextHint") : t("funds.by")} {t("funds.how")}
-              </p>
-            </section>
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="relative w-full sm:w-72">
-                <Search className="absolute top-3 left-3 size-4 text-muted-foreground" />
-                <Input
-                  className="pl-9"
-                  type="search"
-                  placeholder={t("funds.search")}
-                  aria-label={t("funds.search")}
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                />
-              </div>
-              <div className="flex flex-wrap gap-1">
+              <div className="flex w-full flex-wrap items-center gap-1.5 lg:w-auto">
                 {filters.map((f) => (
                   <Button
                     key={f.id}
                     size="sm"
-                    className="px-2 text-xs sm:text-sm"
-                    aria-pressed={filter === f.id}
+                    className="min-h-10 flex-1 gap-1.5 px-2 text-xs sm:px-3 sm:text-sm lg:flex-none"
                     variant={filter === f.id ? "default" : "outline"}
-                    onClick={() => setFilter(f.id)}
+                    aria-pressed={filter === f.id}
+                    onClick={() => {
+                      if (audit) reset();
+                      setFilter(f.id);
+                    }}
                   >
-                    {f.title} {f.count}
+                    {f.title}
+                    <span className="text-xs opacity-80">{f.items.length}</span>
                   </Button>
                 ))}
+                <Button
+                  size="sm"
+                  className={cn(
+                    "min-h-10 flex-1 gap-1.5 px-2 text-xs sm:ml-1 sm:px-3 sm:text-sm lg:flex-none",
+                    missing.length > 0 && !audit && "border-primary/40 text-primary",
+                  )}
+                  variant={audit ? "default" : "outline"}
+                  aria-pressed={audit}
+                  onClick={() => {
+                    reset();
+                    if (!audit) setFilter("audit");
+                  }}
+                >
+                  {missing.length ? <Link2Off /> : <CircleCheck />}
+                  {t(missing.length ? "funds.audit" : "funds.auditOk")}
+                  {missing.length > 0 && <span className="text-xs">{missing.length}</span>}
+                </Button>
               </div>
             </div>
-            <section className="divide-y rounded-xl border bg-card/85 text-sm tabular-nums shadow-sm">
-              <div
-                className={cn(
-                  columns,
-                  "hidden text-xs text-muted-foreground lg:grid",
-                )}
-              >
-                {titles.map((title) => (
-                  <span key={title}>{title}</span>
-                ))}
-              </div>
-              {!visible.length && (
-                <p className="p-8 text-center text-muted-foreground">
-                  {t("funds.empty")}
-                </p>
-              )}
-              {visible.map((r) => {
-                const icon = methods.get(r.method)?.icon;
-                const open = expanded === r.key;
-                return (
-                  <article key={r.key}>
-                    <div className={columns}>
-                      <button
-                        className="col-span-2 flex min-w-0 items-center gap-2 text-left lg:col-span-1"
-                        onClick={() => setExpanded(open ? "" : r.key)}
-                        aria-expanded={open}
+            <section className="min-w-0 divide-y divide-border/70 rounded-xl border bg-card/90 text-sm shadow-sm">
+              {audit ? (
+                missing.length ? (
+                  <UnboundList today={today} items={missing.filter(matches)} edit={editSubscription} />
+                ) : (
+                  <p className="p-8 text-center">{t("funds.auditEmpty")}</p>
+                )
+              ) : (
+                <>
+                  <div
+                    className={cn(
+                      cols,
+                      "hidden rounded-t-xl bg-muted/40 py-2.5 text-right text-xs font-medium text-muted-foreground md:grid",
+                    )}
+                  >
+                    <span className="text-left">{t("funds.method")}</span>
+                    <span>{t("funds.balance")}</span>
+                    <span>{t("funds.pending")}</span>
+                    <span>{t("funds.total")}</span>
+                    <span>{t("funds.actions")}</span>
+                  </div>
+                  {!visible.length && (
+                    <div className="flex flex-col items-center gap-2 p-7 text-center text-muted-foreground">
+                      {rows.length ? t("funds.empty") : t("funds.noAccount")}
+                      {(filter !== "all" || currency || query) && (
+                        <Button variant="link" onClick={reset}>
+                          {t("funds.reset")}
+                        </Button>
+                      )}
+                    </div>
+                  )}
+                  {visible.map((r) => {
+                    const icon = methods.get(r.method)?.icon,
+                      open = expanded === r.key;
+                    return (
+                      <article
+                        key={r.key}
+                        className={cn("transition-colors hover:bg-muted/25", open && "bg-muted/20")}
                       >
-                        <span className="flex size-9 shrink-0 items-center justify-center rounded-lg border bg-background">
-                          {icon ? (
-                            <AuthorizedImage
-                              src={icon}
-                              alt=""
-                              className="size-6 object-contain"
-                            />
-                          ) : (
-                            <Wallet className="size-5 text-primary" />
-                          )}
-                        </span>
-                        <span className="min-w-0">
-                          <strong className="block truncate">
-                            {label(r.method)}
-                          </strong>
-                          <small className="text-muted-foreground">
-                            {r.currency}
-                          </small>
-                        </span>
-                        <ChevronDown
-                          className={cn(
-                            "size-4 shrink-0",
-                            open && "rotate-180",
-                          )}
-                        />
-                      </button>
-                      {[r.saved?.balance, r.due, r.saved?.reserve, r.gap].map(
-                        (value, i) => (
-                          <div key={i} className="wrap-anywhere">
-                            <span className="block text-xs text-muted-foreground lg:hidden">
-                              {titles[i + 1]}
-                            </span>
-                            <span
-                              className={cn(
-                                i === 3 && "font-semibold",
-                                i === 3 &&
-                                  value != null &&
-                                  (value > 0
-                                    ? "text-destructive"
-                                    : "text-emerald-700 dark:text-emerald-400"),
+                        <div className={cols}>
+                          <button
+                            type="button"
+                            className="col-span-3 flex min-h-11 min-w-0 cursor-pointer items-center gap-3 text-left hover:text-primary md:col-span-1"
+                            aria-expanded={open}
+                            onClick={() => setExpanded(open ? "" : r.key)}
+                          >
+                            <span className="grid size-9 shrink-0 place-items-center rounded-lg border border-border/50 bg-background">
+                              {icon ? (
+                                <AuthorizedImage src={icon} alt="" className="size-6 object-contain" />
+                              ) : (
+                                <Wallet className="size-5 text-primary" />
                               )}
-                            >
-                              {value == null
-                                ? i === 3
-                                  ? t("funds.unknown")
-                                  : "—"
-                                : i === 3 && !value
-                                  ? t("funds.enough")
-                                  : fmt(value)}
                             </span>
-                            {i === 3 && r.first && (
-                              <small className="block text-muted-foreground">
-                                {t("funds.first")} {r.first.slice(5)}
-                              </small>
+                            <span className="min-w-0">
+                              <span className="flex items-center gap-2">
+                                <strong className="truncate" title={label(r.method)}>
+                                  {label(r.method)}
+                                </strong>
+                                <ChevronDown
+                                  className={cn(
+                                    "size-3.5 shrink-0 text-muted-foreground transition-transform",
+                                    open && "rotate-180",
+                                  )}
+                                />
+                              </span>
+                              <span className="mt-0.5 block truncate text-xs text-muted-foreground">
+                                {r.currency} ·{" "}
+                                {r.linked.length
+                                  ? t("funds.linkCount", { count: r.linked.length })
+                                  : t("funds.full")}
+                              </span>
+                            </span>
+                          </button>
+                          <div className="min-w-0 wrap-anywhere md:text-right">
+                            <span className="mb-1 block text-xs text-muted-foreground md:hidden">
+                              {t("funds.balance")}
+                            </span>
+                            {r.saved ? fmt(r.saved.balance) : "—"}
+                            {!!r.saved?.reserve && (
+                              <span className="block text-xs text-muted-foreground">
+                                {t("funds.reserve")} {fmt(r.saved.reserve)}
+                              </span>
                             )}
                           </div>
-                        ),
-                      )}
-                      <div className="col-span-2 flex flex-wrap justify-end gap-1 lg:col-span-1">
-                        {!r.method ? (
-                          <small>{t("funds.missing")}</small>
-                        ) : (
-                          <>
+                          <div className="min-w-0 text-right wrap-anywhere">
+                            <span className="mb-1 block text-xs text-muted-foreground md:hidden">
+                              {t("funds.pending")}
+                            </span>
+                            {r.due ? fmt(r.due) : <span className="text-muted-foreground">—</span>}
+                            {!!r.prior && (
+                              <span className="block text-xs text-muted-foreground">
+                                {t("funds.previous")} {fmt(r.prior)}
+                              </span>
+                            )}
+                          </div>
+                          <div className="min-w-0 text-right wrap-anywhere">
+                            <span className="mb-1 block text-xs text-muted-foreground md:hidden">
+                              {t("funds.total")}
+                            </span>
+                            {r.gap === null ? (
+                              <span className="text-xs text-muted-foreground">{t("funds.unrecorded")}</span>
+                            ) : r.gap ? (
+                              <>
+                                <strong className="text-base text-destructive">{fmt(r.gap)}</strong>
+                                <span className="block text-xs text-muted-foreground">
+                                  {r.first
+                                    ? t("funds.first", { date: r.first.slice(5) })
+                                    : t("funds.reserveOnly")}
+                                </span>
+                              </>
+                            ) : (
+                              <span className="inline-flex items-center gap-1 text-xs font-medium text-emerald-700 dark:text-emerald-400">
+                                <CircleCheck className="size-3.5" />
+                                {t("funds.enough")}
+                              </span>
+                            )}
+                          </div>
+                          <div className="col-span-3 flex flex-wrap justify-end gap-2 md:col-span-1 md:gap-1">
                             {r.saved && (
                               <Button
                                 size="sm"
                                 variant="ghost"
-                                onClick={() =>
-                                  setEditor({ row: r, add: false })
-                                }
+                                className="min-h-11 px-3 md:min-h-9 md:px-2"
+                                onClick={() => setEditor({ row: r, add: false })}
                               >
                                 {t("funds.edit")}
                               </Button>
@@ -348,52 +469,20 @@ export default function Funds() {
                             <Button
                               size="sm"
                               variant={r.gap ? "default" : "outline"}
-                              onClick={() =>
-                                setEditor({ row: r, add: !!r.saved })
-                              }
+                              className="min-h-11 px-3 md:min-h-9 md:px-2"
+                              onClick={() => setEditor({ row: r, add: !!r.saved })}
                             >
-                              <ArrowDownToLine className="size-4" />
+                              <ArrowDownToLine />
                               {t(r.saved ? "funds.deposit" : "funds.record")}
                             </Button>
-                          </>
-                        )}
-                      </div>
-                    </div>
-                    {open && (
-                      <div className="space-y-2 bg-muted/50 p-4 text-sm">
-                        <div className="flex flex-wrap justify-between gap-2 font-medium">
-                          <span>
-                            {t("funds.detail")} · {r.currency}
-                          </span>
-                          {r.after !== null && (
-                            <span>
-                              {t("funds.after")} {fmt(r.after)}
-                            </span>
-                          )}
-                        </div>
-                        {r.prior > 0 && (
-                          <p>
-                            {t("funds.previous")} {fmt(r.prior)}
-                          </p>
-                        )}
-                        {!r.charges.length && <p>{t("funds.none")}</p>}
-                        {r.charges.map((c, i) => (
-                          <div
-                            key={i}
-                            className="flex gap-3 text-muted-foreground"
-                          >
-                            <span>{c.date}</span>
-                            <span className="min-w-0 flex-1 truncate">
-                              {c.name} {c.card && " · •••• " + c.card.slice(-4)}
-                            </span>
-                            <span>{fmt(c.amount)}</span>
                           </div>
-                        ))}
-                      </div>
-                    )}
-                  </article>
-                );
-              })}
+                        </div>
+                        {open && <FundDetails row={r} month={month} fmt={fmt} edit={editSubscription} />}
+                      </article>
+                    );
+                  })}
+                </>
+              )}
             </section>
             {editor && (
               <FundEditor
@@ -403,13 +492,13 @@ export default function Funds() {
                 close={() => setEditor(null)}
               />
             )}
+            {editDialog}
           </>
         )}
       </main>
     </div>
   );
 }
-
 function FundEditor({
   editor,
   rows,
@@ -436,11 +525,8 @@ function FundEditor({
         ? String(Math.max(0, row.saved.balance) / scale)
         : "",
   );
-  const [reserve, setReserve] = useState(
-    String((row?.saved?.reserve ?? 0) / scale),
-  );
-  const duplicate =
-    !row && rows.some((r) => r.key === fundKey(method, currency) && r.saved);
+  const [reserve, setReserve] = useState(String((row?.saved?.reserve ?? 0) / scale));
+  const duplicate = !row && rows.some((r) => r.key === fundKey(method, currency) && r.saved);
   const save = useMutation({
     mutationFn: () =>
       apiFetch("/api/app/funds", savedFundResponse, {
@@ -468,18 +554,10 @@ function FundEditor({
         if (!open && !save.isPending) close();
       }}
     >
-      <DialogContent>
+      <DialogContent closeLabel={t("common.close")}>
         <DialogHeader>
           <DialogTitle>
-            {t(
-              !row
-                ? "funds.add"
-                : add
-                  ? "funds.deposit"
-                  : row.saved
-                    ? "funds.set"
-                    : "funds.record",
-            )}
+            {t(!row ? "funds.add" : add ? "funds.deposit" : row.saved ? "funds.set" : "funds.record")}
           </DialogTitle>
           <DialogDescription>{t("funds.hint")}</DialogDescription>
         </DialogHeader>
@@ -493,8 +571,7 @@ function FundEditor({
           {row ? (
             <div className="rounded-lg bg-muted p-3 font-semibold">
               {item ? getConfigItemLabel(item, locale) : method} · {currency}{" "}
-              {row.saved &&
-                " · " + t("funds.balance") + " " + row.saved.balance / scale}
+              {row.saved && " · " + t("funds.balance") + " " + row.saved.balance / scale}
             </div>
           ) : (
             <div className="flex gap-2">
@@ -518,12 +595,7 @@ function FundEditor({
                 value={currency}
                 onChange={(e) => setCurrency(e.target.value)}
               >
-                {[
-                  ...new Set([
-                    defaultCurrency,
-                    ...config.currencies.map((c) => c.value),
-                  ]),
-                ].map((c) => (
+                {[...new Set([defaultCurrency, ...config.currencies.map((c) => c.value)])].map((c) => (
                   <option key={c}>{c}</option>
                 ))}
               </select>
@@ -556,10 +628,9 @@ function FundEditor({
           {add && row?.saved && (
             <p>
               {t("funds.adjusted")} · {currency}{" "}
-              {(
-                (row.saved.balance + Math.round(Number(amount) * scale)) /
-                scale
-              ).toLocaleString(locale, { maximumFractionDigits: 6 })}
+              {((row.saved.balance + Math.round(Number(amount) * scale)) / scale).toLocaleString(locale, {
+                maximumFractionDigits: 6,
+              })}
             </p>
           )}
           {(duplicate || save.isError) && (
@@ -568,12 +639,7 @@ function FundEditor({
             </p>
           )}
           <DialogFooter>
-            <Button
-              type="button"
-              variant="outline"
-              disabled={save.isPending}
-              onClick={close}
-            >
+            <Button type="button" variant="outline" disabled={save.isPending} onClick={close}>
               {t("common.cancel")}
             </Button>
             <Button type="submit" disabled={duplicate || save.isPending}>

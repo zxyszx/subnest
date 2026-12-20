@@ -2203,7 +2203,7 @@ msgstr "Unassigned"
 
 #. js-lingui-explicit-id
 msgid "funds.first"
-msgstr "First shortfall"
+msgstr "Short on {date}"
 
 #. js-lingui-explicit-id
 msgid "funds.duplicate"
@@ -2256,3 +2256,127 @@ msgstr "Due date"
 #. js-lingui-explicit-id
 msgid "funds.adjusted"
 msgstr "New balance"
+
+#. js-lingui-explicit-id
+msgid "funds.allCurrencies"
+msgstr "All currencies"
+
+#. js-lingui-explicit-id
+msgid "funds.scheduled"
+msgstr "Next charge"
+
+#. js-lingui-explicit-id
+msgid "funds.links"
+msgstr "Linked subscriptions"
+
+#. js-lingui-explicit-id
+msgid "funds.linkCount"
+msgstr "{count} linked"
+
+#. js-lingui-explicit-id
+msgid "funds.audit"
+msgstr "No payment method"
+
+#. js-lingui-explicit-id
+msgid "funds.auditInfo"
+msgstr "These subscriptions have no payment method and are excluded from account totals. All months and statuses are checked."
+
+#. js-lingui-explicit-id
+msgid "funds.auditEmpty"
+msgstr "All subscriptions have a payment method"
+
+#. js-lingui-explicit-id
+msgid "funds.noMatch"
+msgstr "No matching subscriptions"
+
+#. js-lingui-explicit-id
+msgid "funds.bind"
+msgstr "Assign method"
+
+#. js-lingui-explicit-id
+msgid "funds.later"
+msgstr "Future charges"
+
+#. js-lingui-explicit-id
+msgid "funds.actions"
+msgstr "Actions"
+
+#. js-lingui-explicit-id
+msgid "funds.more"
+msgstr "Show {count} more currencies"
+
+#. js-lingui-explicit-id
+msgid "funds.less"
+msgstr "Show less"
+
+#. js-lingui-explicit-id
+msgid "funds.summary"
+msgstr "Monthly funding plan"
+
+#. js-lingui-explicit-id
+msgid "funds.noDue"
+msgstr "No upcoming charges or top-ups"
+
+#. js-lingui-explicit-id
+msgid "funds.unrecorded"
+msgstr "Balance needed"
+
+#. js-lingui-explicit-id
+msgid "funds.missingCount"
+msgstr "Missing balances · {count}"
+
+#. js-lingui-explicit-id
+msgid "funds.reset"
+msgstr "Reset filters"
+
+#. js-lingui-explicit-id
+msgid "funds.calc"
+msgstr "How it works"
+
+#. js-lingui-explicit-id
+msgid "funds.notDue"
+msgstr "No charge this month"
+
+#. js-lingui-explicit-id
+msgid "funds.auditSearch"
+msgstr "Search subscription, account or card"
+
+#. js-lingui-explicit-id
+msgid "funds.ready"
+msgstr "Covered"
+
+#. js-lingui-explicit-id
+msgid "funds.accountCount"
+msgstr "{count} accounts"
+
+#. js-lingui-explicit-id
+msgid "funds.currencyCount"
+msgstr "{count} currencies"
+
+#. js-lingui-explicit-id
+msgid "funds.noAccount"
+msgstr "Add an account or assign a payment method to a subscription."
+
+#. js-lingui-explicit-id
+msgid "funds.remainder"
+msgstr "After charges"
+
+#. js-lingui-explicit-id
+msgid "funds.reserveOnly"
+msgstr "Reserve top-up"
+
+#. js-lingui-explicit-id
+msgid "funds.dateTitle"
+msgstr "{month}/{year}"
+
+#. js-lingui-explicit-id
+msgid "funds.auditOk"
+msgstr "All assigned"
+
+#. js-lingui-explicit-id
+msgid "funds.noPayment"
+msgstr "No payment due"
+
+#. js-lingui-explicit-id
+msgid "funds.quickSearch"
+msgstr "Method, subscription or card"
