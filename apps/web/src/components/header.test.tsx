@@ -73,6 +73,7 @@ vi.mock("@/i18n/I18nProvider", () => ({
         "nav.sharedInbox": "共享收件箱",
         "nav.settings": "设置",
         "nav.sharing": "会员共享",
+        "nav.funds": "资金管理",
         "nav.statistics": "统计",
         "nav.subscriptions": "订阅",
         "system.badgeUpdate": "可更新到 v{version}",
@@ -320,7 +321,7 @@ describe("Header system version entry", () => {
     expect(subscriptionLabel).not.toHaveClass("sr-only", "xl:not-sr-only");
 
     expect(within(desktopNav).getByRole("link", { name: "统计" })).toBeInTheDocument();
-    expect(within(desktopNav).getAllByRole("link")).toHaveLength(9);
+    expect(within(desktopNav).getAllByRole("link")).toHaveLength(10);
     expect(desktopNav.querySelector('a[href="/members"]')).toBeInTheDocument();
     expect(within(desktopNav).queryByRole("button", { name: "更多" })).not.toBeInTheDocument();
     expect(within(desktopNav).getByRole("link", { name: "设置" })).toBeInTheDocument();

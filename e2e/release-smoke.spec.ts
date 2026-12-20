@@ -453,3 +453,37 @@ test("release smoke @release task windows stay centered and do not stack", async
     await deleteProductSubscriptionsByName(page, [name]);
   }
 });
+
+test("funds records balances, pools subscriptions and adapts to mobile", async ({ page }, testInfo) => {
+  await page.goto("/funds");
+  const today = new Date().toISOString().slice(0, 10);
+  const names = ["Video", "Music"].map(name => uniqueE2EName(testInfo, name));
+  try {
+    for (const name of names) {
+      await createProductSubscriptionSeed(page, {
+        name, price: "14750", currency: "NGN", paymentMethod: "gomoney",
+        startDate: today, nextBillingDate: today, autoRenew: false,
+      });
+    }
+    await page.reload();
+    const row = page.locator("article").filter({ hasText: "gomoney" });
+    await expect(row).toContainText("29,500");
+    await row.getByRole("button", { name: "录入余额" }).click();
+    const dialog = page.getByRole("dialog");
+    await dialog.getByRole("spinbutton").first().fill("500");
+    await dialog.getByRole("button", { name: "保存" }).click();
+    await expect(row).toContainText("29,000");
+    for (const width of [1340, 375]) {
+      await page.setViewportSize({ width, height: 900 });
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+      await page.screenshot({ path: `test-results/funds-${width}.png`, fullPage: true });
+    }
+    await row.getByRole("button", { name: "充值" }).click();
+    await dialog.getByRole("button", { name: "保存" }).click();
+    await expect(row).toContainText("充足");
+    await page.reload();
+    await expect(row).toContainText("充足");
+  } finally {
+    await deleteProductSubscriptionsByName(page, names);
+  }
+});

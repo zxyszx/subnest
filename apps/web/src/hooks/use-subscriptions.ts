@@ -174,7 +174,10 @@ export function useRenewSubscription() {
   return useMutation({
     mutationFn: ({ id, payload }: { id: string; payload: SubscriptionRenewBody }) =>
       subscriptionService.renew(id, payload),
-    onSuccess: (subscription) => writeSubscriptionMutationResult(queryClient, subscription),
+    onSuccess: (subscription) => {
+      void queryClient.invalidateQueries({ queryKey: ["funds"] });
+      return writeSubscriptionMutationResult(queryClient, subscription);
+    },
   });
 }
 

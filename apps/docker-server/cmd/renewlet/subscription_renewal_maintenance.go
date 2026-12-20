@@ -124,9 +124,10 @@ func renewAutoSubscriptionsForUser(app core.App, userID string, timezone string,
 			if !ok {
 				continue
 			}
+			previous := record.GetString("nextBillingDate")
 			record.Set("nextBillingDate", result.NextBillingDate)
 			record.Set("status", result.Status)
-			if err := app.Save(record); err != nil {
+			if err := saveFundRenewal(app, record, previous); err != nil {
 				return updated, err
 			}
 			updated++

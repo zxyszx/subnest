@@ -127,7 +127,7 @@ func handleSubscriptionRenew(app core.App, e *core.RequestEvent) error {
 			record.Set("status", "active")
 		}
 	}
-	if err := app.Save(record); err != nil {
+	if err := saveFundRenewal(app, record, input.NextBillingDate); err != nil {
 		return e.BadRequestError("SUBSCRIPTION_RENEW_FAILED", err)
 	}
 	return apiSuccessJSON(e, http.StatusOK, subscriptionResponse{Subscription: subscriptionAPIFromRecord(record)})

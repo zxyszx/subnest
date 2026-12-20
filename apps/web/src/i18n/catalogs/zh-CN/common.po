@@ -2084,3 +2084,175 @@ msgstr "长期有效"
 #. js-lingui-explicit-id
 msgid "expenseLive.text51"
 msgstr "需要处理"
+
+#. js-lingui-explicit-id
+msgid "nav.funds"
+msgstr "资金管理"
+
+#. js-lingui-explicit-id
+msgid "funds.intro"
+msgstr "按支付方式和币种管理余额，同一支付方式下的多张卡共用余额。"
+
+#. js-lingui-explicit-id
+msgid "funds.now"
+msgstr "本月"
+
+#. js-lingui-explicit-id
+msgid "funds.next"
+msgstr "下月"
+
+#. js-lingui-explicit-id
+msgid "funds.total"
+msgstr "建议补款"
+
+#. js-lingui-explicit-id
+msgid "funds.pending"
+msgstr "待扣款"
+
+#. js-lingui-explicit-id
+msgid "funds.previous"
+msgstr "本月待扣"
+
+#. js-lingui-explicit-id
+msgid "funds.reserve"
+msgstr "预留余额"
+
+#. js-lingui-explicit-id
+msgid "funds.balance"
+msgstr "账面余额"
+
+#. js-lingui-explicit-id
+msgid "funds.method"
+msgstr "支付方式"
+
+#. js-lingui-explicit-id
+msgid "funds.add"
+msgstr "添加账户"
+
+#. js-lingui-explicit-id
+msgid "funds.all"
+msgstr "全部账户"
+
+#. js-lingui-explicit-id
+msgid "funds.short"
+msgstr "需补款"
+
+#. js-lingui-explicit-id
+msgid "funds.unknown"
+msgstr "待录入"
+
+#. js-lingui-explicit-id
+msgid "funds.enough"
+msgstr "充足"
+
+#. js-lingui-explicit-id
+msgid "funds.search"
+msgstr "搜索支付方式、订阅或卡尾号"
+
+#. js-lingui-explicit-id
+msgid "funds.currency"
+msgstr "币种"
+
+#. js-lingui-explicit-id
+msgid "funds.edit"
+msgstr "调整"
+
+#. js-lingui-explicit-id
+msgid "funds.deposit"
+msgstr "充值"
+
+#. js-lingui-explicit-id
+msgid "funds.set"
+msgstr "校准余额"
+
+#. js-lingui-explicit-id
+msgid "funds.detail"
+msgstr "扣款明细"
+
+#. js-lingui-explicit-id
+msgid "funds.empty"
+msgstr "暂无符合条件的账户"
+
+#. js-lingui-explicit-id
+msgid "funds.none"
+msgstr "本期没有待扣款"
+
+#. js-lingui-explicit-id
+msgid "funds.how"
+msgstr "按已登记余额估算，续费后自动记账。未录入余额的账户不计入补款合计。"
+
+#. js-lingui-explicit-id
+msgid "funds.hint"
+msgstr "仅记账，不发起银行交易。预留余额是扣款后希望留下的金额。"
+
+#. js-lingui-explicit-id
+msgid "funds.amount"
+msgstr "存入金额"
+
+#. js-lingui-explicit-id
+msgid "funds.failed"
+msgstr "无法保存，请刷新后核对余额再试。"
+
+#. js-lingui-explicit-id
+msgid "funds.error"
+msgstr "加载失败，请刷新重试"
+
+#. js-lingui-explicit-id
+msgid "funds.unbound"
+msgstr "未绑定支付方式"
+
+#. js-lingui-explicit-id
+msgid "funds.first"
+msgstr "余额不足日"
+
+#. js-lingui-explicit-id
+msgid "funds.duplicate"
+msgstr "该账户已存在，请在列表中调整。"
+
+#. js-lingui-explicit-id
+msgid "funds.missing"
+msgstr "请先在订阅中绑定支付方式。"
+
+#. js-lingui-explicit-id
+msgid "funds.after"
+msgstr "预计结余"
+
+#. js-lingui-explicit-id
+msgid "funds.save"
+msgstr "保存"
+
+#. js-lingui-explicit-id
+msgid "funds.record"
+msgstr "录入余额"
+
+#. js-lingui-explicit-id
+msgid "funds.loading"
+msgstr "正在加载…"
+
+#. js-lingui-explicit-id
+msgid "funds.by"
+msgstr "按币种汇总各账户缺口，账户间不抵扣。"
+
+#. js-lingui-explicit-id
+msgid "funds.nextHint"
+msgstr "下月补款已计入本月剩余待扣。"
+
+#. js-lingui-explicit-id
+msgid "funds.select"
+msgstr "选择支付方式"
+
+#. js-lingui-explicit-id
+msgid "funds.full"
+msgstr "仅存钱"
+
+#. js-lingui-explicit-id
+msgid "funds.number"
+msgstr "个账户"
+
+#. js-lingui-explicit-id
+msgid "funds.due"
+msgstr "扣款日"
+
+#. js-lingui-explicit-id
+msgid "funds.adjusted"
+msgstr "调整后余额"

@@ -85,6 +85,9 @@ func ensureCollectionsSchema(app core.App) error {
 	if err := ensureSubscriptionsCollection(app, users); err != nil {
 		return err
 	}
+	if err := ensureFunds(app, users); err != nil {
+		return err
+	}
 	if err := ensureSharingCollections(app, users); err != nil {
 		return err
 	}
