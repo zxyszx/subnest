@@ -120,6 +120,7 @@ test("reference topbar keeps fixed height and reachable navigation across widths
       if (width >= 1536) {
         await expect(nav.locator('a[href="/settings"]')).toBeVisible();
         await expect(nav.locator('a[href="/calendar"]')).toBeVisible();
+        await expect(nav.locator('a[href="/funds"]')).toBeVisible();
       } else {
         await expect(nav.getByRole("button", { name: "更多" })).toBeVisible();
       }
