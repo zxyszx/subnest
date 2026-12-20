@@ -11,7 +11,7 @@
 
 import Link, { NavLink } from '@/components/router-link';
 import { usePathname, useRouter } from '@/lib/router';
-import { Activity, LayoutDashboard, List, CalendarDays, BarChart3, Settings, UsersRound, ShieldCheck, Inbox, MoreHorizontal, Menu, Moon, Sun, PanelLeft, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Wallet, Activity, LayoutDashboard, List, CalendarDays, BarChart3, Settings, UsersRound, ShieldCheck, Inbox, MoreHorizontal, Menu, Moon, Sun, PanelLeft, ChevronLeft, ChevronRight } from 'lucide-react';
 import { lazy, Suspense, useState, useEffect, useRef } from 'react';
 import type { ReactNode } from 'react';
 import type { SubscriptionFormSubmission } from '@/types/subscription';
@@ -44,7 +44,7 @@ interface HeaderProps {
   pageActions?: ReactNode;
 }
 
-type NavIconKey = "expenses" | "dashboard" | "subscriptions" | "sharing" | "members" | "sharedInbox" | "online2fa" | "calendar" | "statistics" | "settings";
+type NavIconKey = "expenses" | "dashboard" | "subscriptions" | "funds" | "sharing" | "members" | "sharedInbox" | "online2fa" | "calendar" | "statistics" | "settings";
 type NavItem = { path: string; labelKey: MessageKey; icon: NavIconKey; adminOnly?: boolean };
 
 /** 导航项配置：路径 / 文案 / 图标 key。 */
@@ -52,6 +52,7 @@ const navItems: NavItem[] = [
   { path: '/expenses', labelKey: 'expenseLive.text5', icon: "expenses" },
   { path: '/', labelKey: 'nav.dashboard', icon: "dashboard" },
   { path: '/subscriptions', labelKey: 'nav.subscriptions', icon: "subscriptions" },
+  { path: '/funds', labelKey: 'nav.funds', icon: "funds" },
   { path: '/sharing', labelKey: 'nav.sharing', icon: "sharing" },
   { path: '/members', labelKey: 'admin.title', icon: "members" },
   { path: '/online-2fa', labelKey: 'nav.online2fa', icon: "online2fa" },
@@ -61,7 +62,7 @@ const navItems: NavItem[] = [
   { path: '/settings', labelKey: 'nav.settings', icon: "settings" },
 ];
 const illustratedNavIcons: Record<NavIconKey, string> = {
-  expenses: "home", dashboard: "home", subscriptions: "subscription", sharing: "nodes", members: "users", sharedInbox: "subscribe-files",
+  expenses: "home", dashboard: "home", subscriptions: "subscription", funds: "packages", sharing: "nodes", members: "users", sharedInbox: "subscribe-files",
   online2fa: "certificates", calendar: "templates", statistics: "logs", settings: "settings",
 };
 
@@ -80,6 +81,8 @@ function renderNavIcon(icon: NavIconKey, className: string) {
       return <LayoutDashboard className={className} />;
     case "subscriptions":
       return <List className={className} />;
+    case "funds":
+      return <Wallet className={className} />;
     case "members":
     case "sharing":
       return <UsersRound className={className} />;

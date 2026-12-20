@@ -117,6 +117,12 @@ export const routeResources = {
     loadData: loadSubscriptionsData,
     usesPrivateShell: true,
   },
+  funds: {
+    path: "/funds",
+    load: () => import("@/pages/funds"),
+    fallback: SubscriptionsRouteFallback,
+    usesPrivateShell: true,
+  },
   sharing: {
     path: "/sharing",
     load: loadSharing,

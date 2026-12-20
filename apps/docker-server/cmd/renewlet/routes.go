@@ -366,6 +366,8 @@ func registerRoutes(app core.App, router *router.Router[*core.RequestEvent]) []a
 	auth.DELETE("/telegram-bot/commands", demoModeExternalSideEffectGuard(func(e *core.RequestEvent) error { return handleTelegramBotCommandsDelete(app, e) }))
 	auth.GET("/settings", func(e *core.RequestEvent) error { return handleSettingsRead(app, e) })
 	auth.PUT("/settings", func(e *core.RequestEvent) error { return handleSettingsUpdate(app, e) })
+	auth.GET("/funds", func(e *core.RequestEvent) error { return listFunds(app, e) })
+	auth.PUT("/funds", func(e *core.RequestEvent) error { return updateFund(app, e) })
 	auth.GET("/custom-config", func(e *core.RequestEvent) error { return handleCustomConfigRead(app, e) })
 	auth.PUT("/custom-config", func(e *core.RequestEvent) error { return handleCustomConfigUpdate(app, e) })
 	// 汇率快照是登录态报表口径 API；Public API token 不读取也不能写入这组用户级私有报表状态。

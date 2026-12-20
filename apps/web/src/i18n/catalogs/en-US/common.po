@@ -2084,3 +2084,175 @@ msgstr "No expiry"
 #. js-lingui-explicit-id
 msgid "expenseLive.text51"
 msgstr "Needs attention"
+
+#. js-lingui-explicit-id
+msgid "nav.funds"
+msgstr "Funds"
+
+#. js-lingui-explicit-id
+msgid "funds.intro"
+msgstr "Cards with the same payment method and currency share a balance."
+
+#. js-lingui-explicit-id
+msgid "funds.now"
+msgstr "This month"
+
+#. js-lingui-explicit-id
+msgid "funds.next"
+msgstr "Next month"
+
+#. js-lingui-explicit-id
+msgid "funds.total"
+msgstr "Top up"
+
+#. js-lingui-explicit-id
+msgid "funds.pending"
+msgstr "Due"
+
+#. js-lingui-explicit-id
+msgid "funds.previous"
+msgstr "Still due this month"
+
+#. js-lingui-explicit-id
+msgid "funds.reserve"
+msgstr "Reserve"
+
+#. js-lingui-explicit-id
+msgid "funds.balance"
+msgstr "Balance"
+
+#. js-lingui-explicit-id
+msgid "funds.method"
+msgstr "Payment method"
+
+#. js-lingui-explicit-id
+msgid "funds.add"
+msgstr "Add account"
+
+#. js-lingui-explicit-id
+msgid "funds.all"
+msgstr "All accounts"
+
+#. js-lingui-explicit-id
+msgid "funds.short"
+msgstr "Shortfall"
+
+#. js-lingui-explicit-id
+msgid "funds.unknown"
+msgstr "Unrecorded"
+
+#. js-lingui-explicit-id
+msgid "funds.enough"
+msgstr "Covered"
+
+#. js-lingui-explicit-id
+msgid "funds.search"
+msgstr "Search method, subscription or card"
+
+#. js-lingui-explicit-id
+msgid "funds.currency"
+msgstr "Currency"
+
+#. js-lingui-explicit-id
+msgid "funds.edit"
+msgstr "Adjust"
+
+#. js-lingui-explicit-id
+msgid "funds.deposit"
+msgstr "Top up"
+
+#. js-lingui-explicit-id
+msgid "funds.set"
+msgstr "Set balance"
+
+#. js-lingui-explicit-id
+msgid "funds.detail"
+msgstr "Charges"
+
+#. js-lingui-explicit-id
+msgid "funds.empty"
+msgstr "No matching accounts"
+
+#. js-lingui-explicit-id
+msgid "funds.none"
+msgstr "No charges due"
+
+#. js-lingui-explicit-id
+msgid "funds.how"
+msgstr "Renewals update the recorded balance. Totals exclude accounts with no recorded balance."
+
+#. js-lingui-explicit-id
+msgid "funds.hint"
+msgstr "For tracking only. Reserve is the amount to keep after charges."
+
+#. js-lingui-explicit-id
+msgid "funds.amount"
+msgstr "Deposit"
+
+#. js-lingui-explicit-id
+msgid "funds.failed"
+msgstr "Could not save. Refresh and check the balance before retrying."
+
+#. js-lingui-explicit-id
+msgid "funds.error"
+msgstr "Unable to load. Refresh to retry."
+
+#. js-lingui-explicit-id
+msgid "funds.unbound"
+msgstr "Unassigned"
+
+#. js-lingui-explicit-id
+msgid "funds.first"
+msgstr "First shortfall"
+
+#. js-lingui-explicit-id
+msgid "funds.duplicate"
+msgstr "This account already exists. Edit it in the list."
+
+#. js-lingui-explicit-id
+msgid "funds.missing"
+msgstr "Assign a payment method in the subscription first."
+
+#. js-lingui-explicit-id
+msgid "funds.after"
+msgstr "Projected balance"
+
+#. js-lingui-explicit-id
+msgid "funds.save"
+msgstr "Save"
+
+#. js-lingui-explicit-id
+msgid "funds.record"
+msgstr "Record balance"
+
+#. js-lingui-explicit-id
+msgid "funds.loading"
+msgstr "Loading…"
+
+#. js-lingui-explicit-id
+msgid "funds.by"
+msgstr "Shortfalls are summed per currency without offsetting other accounts."
+
+#. js-lingui-explicit-id
+msgid "funds.nextHint"
+msgstr "Top-ups include charges still due this month."
+
+#. js-lingui-explicit-id
+msgid "funds.select"
+msgstr "Select a payment method"
+
+#. js-lingui-explicit-id
+msgid "funds.full"
+msgstr "Savings only"
+
+#. js-lingui-explicit-id
+msgid "funds.number"
+msgstr "accounts"
+
+#. js-lingui-explicit-id
+msgid "funds.due"
+msgstr "Due date"
+
+#. js-lingui-explicit-id
+msgid "funds.adjusted"
+msgstr "New balance"
