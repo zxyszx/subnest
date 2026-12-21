@@ -15,9 +15,6 @@
   background: hsl(var(--background) / 0.94);
 }
 @media (min-width: 768px) {
-  .workspace-shell [data-testid="app-header"] a[href="/expenses"].order-2 {
-    display: none !important;
-  }
   .workspace-shell [data-testid="app-header-desktop-nav"] {
     column-gap: 6px;
   }

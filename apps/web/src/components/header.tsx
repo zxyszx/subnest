@@ -11,7 +11,7 @@
 
 import Link, { NavLink } from '@/components/router-link';
 import { usePathname, useRouter } from '@/lib/router';
-import { Wallet, Activity, LayoutDashboard, List, CalendarDays, BarChart3, Settings, UsersRound, ShieldCheck, Inbox, MoreHorizontal, Menu, Moon, Sun, PanelLeft, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Wallet, LayoutDashboard, List, CalendarDays, BarChart3, Settings, UsersRound, ShieldCheck, Inbox, MoreHorizontal, Menu, Moon, Sun, PanelLeft, ChevronLeft, ChevronRight } from 'lucide-react';
 import { lazy, Suspense, useState, useEffect, useRef } from 'react';
 import type { ReactNode } from 'react';
 import type { SubscriptionFormSubmission } from '@/types/subscription';
@@ -44,17 +44,15 @@ interface HeaderProps {
   pageActions?: ReactNode;
 }
 
-type NavIconKey = "expenses" | "dashboard" | "subscriptions" | "funds" | "sharing" | "members" | "sharedInbox" | "online2fa" | "calendar" | "statistics" | "settings";
+type NavIconKey = "dashboard" | "subscriptions" | "funds" | "sharing" | "sharedInbox" | "online2fa" | "calendar" | "statistics" | "settings";
 type NavItem = { path: string; labelKey: MessageKey; icon: NavIconKey; adminOnly?: boolean };
 
 /** 导航项配置：路径 / 文案 / 图标 key。 */
 const navItems: NavItem[] = [
-  { path: '/expenses', labelKey: 'expenseLive.text5', icon: "expenses" },
   { path: '/', labelKey: 'nav.dashboard', icon: "dashboard" },
   { path: '/subscriptions', labelKey: 'nav.subscriptions', icon: "subscriptions" },
   { path: '/funds', labelKey: 'nav.funds', icon: "funds" },
   { path: '/sharing', labelKey: 'nav.sharing', icon: "sharing" },
-  { path: '/members', labelKey: 'admin.title', icon: "members" },
   { path: '/online-2fa', labelKey: 'nav.online2fa', icon: "online2fa" },
   { path: '/shared-inboxes', labelKey: 'nav.sharedInbox', icon: "sharedInbox", adminOnly: true },
   { path: '/calendar', labelKey: 'nav.calendar', icon: "calendar" },
@@ -62,7 +60,7 @@ const navItems: NavItem[] = [
   { path: '/settings', labelKey: 'nav.settings', icon: "settings" },
 ];
 const illustratedNavIcons: Record<NavIconKey, string> = {
-  expenses: "home", dashboard: "home", subscriptions: "subscription", funds: "packages", sharing: "nodes", members: "users", sharedInbox: "subscribe-files",
+  dashboard: "home", subscriptions: "subscription", funds: "packages", sharing: "nodes", sharedInbox: "subscribe-files",
   online2fa: "certificates", calendar: "templates", statistics: "logs", settings: "settings",
 };
 
@@ -75,15 +73,12 @@ function HeaderNavIcon({ icon, className }: { icon: NavIconKey; className: strin
 
 function renderNavIcon(icon: NavIconKey, className: string) {
   switch (icon) {
-    case "expenses":
-      return <Activity className={className} />;
     case "dashboard":
       return <LayoutDashboard className={className} />;
     case "subscriptions":
       return <List className={className} />;
     case "funds":
       return <Wallet className={className} />;
-    case "members":
     case "sharing":
       return <UsersRound className={className} />;
     case "sharedInbox":
@@ -172,10 +167,6 @@ export function Header({ onAddSubscription, availableTags, platformSuggestions, 
           <button ref={mobileMenuTrigger} type="button" className="order-3 reference-nav-button flex h-11 w-11 shrink-0 items-center justify-center border-2 border-border bg-background/75 hover:bg-secondary focus-visible:ring-2 focus-visible:ring-ring md:hidden" aria-label={t("nav.more")} aria-expanded={mobileMenuOpen} aria-controls="mobile-primary-navigation" onClick={() => setMobileMenuOpen((value) => !value)} data-testid="app-header-mobile-menu">
             <Menu className="h-5 w-5" />
           </button>
-          <NavLink href="/expenses" aria-label={t("expenseLive.text5")} onClick={() => setMobileMenuOpen(false)}
-            className={({ isActive }) => `order-2 flex size-11 shrink-0 items-center justify-center md:hidden ${getHeaderDesktopNavLinkClass(isActive)}`}>
-            <HeaderNavIcon icon="expenses" className="size-5" />
-          </NavLink>
           <div className={headerLayout.brandCluster} data-header-brand>
             <RenewletBrandMark size="sm" href="/" data-testid="app-header-brand-mark" />
             <div className={`${headerLayout.brandTextGroup} md:hidden lg:block`} data-header-brand-text>

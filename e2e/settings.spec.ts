@@ -15,11 +15,11 @@ import {
   gotoSettingsSectionAfterHydration,
 } from "./support/settings";
 
-test("eight styles cover expenses, member dialogs and compact navigation", async ({ page }) => {
+test("eight styles keep dashboard navigation usable on mobile and desktop", async ({ page }) => {
   test.setTimeout(180000);
   for (const width of [320, 1440]) {
     await page.setViewportSize({ width, height: 880 });
-    await page.goto("/expenses");
+    await page.goto("/");
     for (const style of ["pixel", "flat", "anime", "premium", "glass", "meow", "naive", "ink"]) {
       await page.getByTestId("account-menu-trigger").click();
       const choices = page.locator(".interface-style-option");
@@ -28,20 +28,27 @@ test("eight styles cover expenses, member dialogs and compact navigation", async
       await expect(page.locator("html")).toHaveAttribute("data-interface-style", style);
       await page.keyboard.press("Escape");
       await expect(page.locator("[data-header-brand-text]")).toBeVisible();
-      for (const name of ["用户", "车位", "订阅服务", "仪表盘"]) {
-        await page.getByRole("tab", { name, exact: true }).click();
-        await expect(page.getByRole("tabpanel")).toBeVisible();
-        await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
-      }
+      const mobile = width === 320;
+      if (mobile) await page.getByTestId("app-header-mobile-menu").click();
+      const nav = page.getByTestId(mobile ? "app-header-mobile-nav" : "app-header-desktop-nav");
+      await expect(nav.getByRole("link", { name: "仪表盘", exact: true })).toHaveAttribute("aria-current", "page");
+      await expect(page.getByTestId("app-header").locator('a[href="/expenses"], a[href="/members"]')).toHaveCount(0);
+      await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
       await page.screenshot({ path: `artifacts/themes/${style}-${width}.png`, animations: "disabled" });
-      if (width === 320) await page.getByTestId("app-header-mobile-menu").click();
-      await page.locator('a[href="/members"]:visible').first().click();
-      await page.getByRole("button", { name: "添加用户" }).click();
-      await expect(page.getByRole("dialog")).toBeInViewport({ ratio: 0.98 });
-      await page.keyboard.press("Escape");
-      await page.locator('a[href="/expenses"]:visible').first().click();
+      if (mobile) await page.keyboard.press("Escape");
     }
   }
+});
+
+test("retired preview bookmarks redirect and system user management stays in settings", async ({ page }) => {
+  await page.goto("/expenses");
+  await expect(page).toHaveURL("/");
+  await page.goto("/members");
+  await expect(page).toHaveURL("/sharing");
+  await gotoSettingsSectionAfterHydration(page, "settings-account");
+  await page.getByRole("link", { name: "管理用户", exact: true }).click();
+  await expect(page).toHaveURL("/admin/users");
+  await expect(page.getByRole("heading", { name: "用户管理", exact: true })).toBeVisible();
 });
 
 test("interface styles apply to navigation and dialogs and survive reload", async ({ page }) => {
@@ -91,6 +98,7 @@ test("interface styles apply to navigation and dialogs and survive reload", asyn
   await page.getByRole("button", { name: "切换到侧边栏" }).click();
   const sidebar = page.getByTestId("app-header-sidebar");
   await expect(sidebar.getByRole("link", { name: "设置", exact: true })).toHaveAttribute("aria-current", "page");
+  await expect(sidebar.locator('a[href="/expenses"], a[href="/members"]')).toHaveCount(0);
   await expect(sidebar).toHaveCSS("width", "208px");
   await page.getByRole("button", { name: "收起侧边栏" }).click();
   await expect(sidebar).toHaveCSS("width", "64px");
