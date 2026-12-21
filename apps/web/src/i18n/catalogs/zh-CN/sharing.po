@@ -1573,7 +1573,7 @@ msgstr "合同与实收为累计账单口径；实收扣除退款，已作废账
 
 #. js-lingui-explicit-id
 msgid "sharing.ledgerEditHint"
-msgstr "已有账单的金额和账期不随成员资料改写。退款和作废请到历史账单处理，新增账期请使用续费。"
+msgstr "录错金额可直接更正。调整账期请使用续费。"
 
 #. js-lingui-explicit-id
 msgid "sharing.ledgerBillId"
@@ -1646,3 +1646,39 @@ msgstr "实际到账金额"
 #. js-lingui-explicit-id
 msgid "sharing.receivedAmountInvalid"
 msgstr "请输入有效金额，且不得超过待收余额"
+
+#. js-lingui-explicit-id
+msgid "sharing.fixAmount"
+msgstr "更正金额"
+
+#. js-lingui-explicit-id
+msgid "sharing.fixBoth"
+msgstr "同步更正应收和实收"
+
+#. js-lingui-explicit-id
+msgid "sharing.fixBothHint"
+msgstr "仅用于金额录错。保存后仍为已收，不产生新收款或退款。"
+
+#. js-lingui-explicit-id
+msgid "sharing.fixReason"
+msgstr "金额录入错误"
+
+#. js-lingui-explicit-id
+msgid "sharing.fixInvalid"
+msgstr "请输入不同于原金额的有效金额。同步更正时金额需大于零。"
+
+#. js-lingui-explicit-id
+msgid "sharing.fixLimit"
+msgstr "应收加费用不能低于净实收。若应收和实收都录错，请同步更正。"
+
+#. js-lingui-explicit-id
+msgid "sharing.noVoid"
+msgstr "已有收款、退款或附加费，不能作废。录错金额请用「更正金额」。"
+
+#. js-lingui-explicit-id
+msgid "sharing.filterBills"
+msgstr "筛选账单"
+
+#. js-lingui-explicit-id
+msgid "sharing.fixLimitSimple"
+msgstr "应收加费用不能低于净实收，请核对收款和退款记录。"

@@ -478,6 +478,15 @@ test("funds records balances, pools subscriptions and adapts to mobile", async (
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
       await page.screenshot({ path: `test-results/funds-${width}.png`, fullPage: true });
     }
+    await expect(row.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "1");
+    await row.getByRole("button", { name: /gomoney/i }).click();
+    await expect(row).toContainText("-14,250");
+    await page.getByRole("button", { name: "按币种汇总" }).click();
+    await page.getByRole("button", { name: /gomoney.*29,000/i }).click();
+    await dialog.getByRole("spinbutton").first().fill("12");
+    await dialog.getByRole("button", { name: /填入补款金额/ }).click();
+    await expect(dialog.getByRole("spinbutton").first()).toHaveValue("29000");
+    await page.keyboard.press("Escape");
     await row.getByRole("button", { name: "充值" }).click();
     await dialog.getByRole("button", { name: "保存" }).click();
     await expect(row).toContainText("充足");

@@ -1264,3 +1264,23 @@ msgstr "No payment due"
 #. js-lingui-explicit-id
 msgid "funds.quickSearch"
 msgstr "Method, subscription or card"
+
+#. js-lingui-explicit-id
+msgid "funds.fill"
+msgstr "Fill shortfall"
+
+#. js-lingui-explicit-id
+msgid "funds.review"
+msgstr "Charges are scheduled. Record balances to calculate shortfalls."
+
+#. js-lingui-explicit-id
+msgid "funds.seeShort"
+msgstr "View all {count} accounts needing funds"
+
+#. js-lingui-explicit-id
+msgid "funds.coverage"
+msgstr "Coverage of charges and reserve"
+
+#. js-lingui-explicit-id
+msgid "funds.breakdown"
+msgstr "Currency breakdown"

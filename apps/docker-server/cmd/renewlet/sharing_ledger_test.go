@@ -374,3 +374,36 @@ func TestSharingLedgerSummaryUsesMoneyInsteadOfStalePaidFlag(t *testing.T) {
 		t.Fatal("history and account balances disagree")
 	}
 }
+
+func TestSharingCorrectPaidAmount(t *testing.T) {
+	f := newLedgerFixture(t)
+	bill := f.bill(t, "50", "50", "CNY", "paid")
+	apply := func(c sharingLedgerCommand) error { return applySharingLedgerCommand(f.app, f.user.Id, bill.Id, c) }
+	if apply(ledgerCommand(t, f, bill, "void", "0", "void")) == nil {
+		t.Fatal("voided paid bill")
+	}
+	c := ledgerCommand(t, f, bill, "correct_paid", "40", "fix")
+	for range 2 {
+		if err := apply(c); err != nil {
+			t.Fatal(err)
+		}
+	}
+	b, err := f.app.FindRecordById("sharing_receivables", bill.Id)
+	if err != nil || b.GetString("amount") != "40" || b.GetString("paidAmount") != "40" || b.GetString("status") != "paid" {
+		t.Fatal("wrong corrected balance", err)
+	}
+	seat, err := f.app.FindRecordById("sharing_seats", f.seat.Id)
+	if err != nil || seat.GetString("monthlyPrice") != "40" {
+		t.Fatal("wrong seat price", err)
+	}
+	events, err := f.app.FindRecordsByFilter("sharing_ledger_events", "receivable={:id}", "", 0, 0, dbx.Params{"id": bill.Id})
+	if err != nil || len(events) != 1 || !strings.Contains(events[0].GetString("reason"), "CNY 50 → CNY 40") {
+		t.Fatal("missing correction audit", err)
+	}
+	if err := apply(ledgerCommand(t, f, bill, "refund", "1", "refund")); err != nil {
+		t.Fatal(err)
+	}
+	if apply(ledgerCommand(t, f, bill, "correct_paid", "60", "blocked")) == nil {
+		t.Fatal("overwrote refund")
+	}
+}

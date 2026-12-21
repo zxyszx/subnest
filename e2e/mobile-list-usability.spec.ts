@@ -294,6 +294,14 @@ test("mobile subscription and sharing everyday operation audit", async ({ page }
     await expect(editSeat.locator("#sharing-seat-payment")).toHaveText("已收");
     await expect(editSeat.locator("#sharing-seat-price")).toBeDisabled();
     await expect(editSeat.locator("#sharing-seat-payment")).toBeDisabled();
+    await editSeat.getByRole("button", { name: "更正金额" }).click();
+    const fix = page.getByRole("dialog", { name: "更正金额", exact: true });
+    await fix.locator("#ledger-amount").fill("12");
+    await expect(fix.getByRole("button", { name: "确认登记" })).toBeDisabled();
+    await fix.getByRole("checkbox").check();
+    await fix.getByRole("button", { name: "确认登记" }).click();
+    await expect(editSeat.locator("#sharing-seat-price")).toHaveValue("12");
+    await expect(editSeat.locator("#sharing-seat-payment")).toHaveText("已收");
     await editSeat.locator("form").getByRole("button", { name: "取消", exact: true }).click();
     await seats.getByRole("button", { name: /续费/ }).first().click();
     // A new renewal intentionally starts a new pending period; capture it separately.
