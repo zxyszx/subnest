@@ -144,6 +144,7 @@ export function SharingAccountDetailDialog({ account, open, onOpenChange, mode =
     setSection("family");
     requestAnimationFrame(() => linksButton.current?.focus());
   }
+  const [quickFix, setQuickFix] = useState(false);
   const [ledgerOpen, setLedgerOpen] = useState(false);
   const [ledgerBillId, setLedgerBillId] = useState<string>();
   const [ledgerRevision, setLedgerRevision] = useState(0);
@@ -398,8 +399,8 @@ export function SharingAccountDetailDialog({ account, open, onOpenChange, mode =
         </DialogContent>
       </Dialog>
 
-      {account && ledgerOpen ? <SharingLedgerDialog account={account} seats={detail?.seats} initialBillId={ledgerBillId} onClose={() => { if (initialAction === "ledger") onOpenChange(false); setLedgerOpen(false); setLedgerBillId(undefined); setLedgerRevision((value) => value + 1); }} /> : null}
-      {account ? <SharingSeatDialog today={today} account={account} seat={selectedSeat} mode={seatDialogMode} open={Boolean(selectedSeat) && !ledgerOpen} ledgerRevision={ledgerRevision} onOpenChange={(nextOpen) => { if (!nextOpen) { setSelectedSeat(null); if (initialAction && typeof initialAction === "object") onOpenChange(false); } }} onOpenLedger={(billId) => { setLedgerBillId(billId); setLedgerOpen(true); }} /> : null}
+      {account && ledgerOpen ? <SharingLedgerDialog quickFix={quickFix} account={account} seats={detail?.seats} initialBillId={ledgerBillId} onClose={() => { if (initialAction === "ledger") onOpenChange(false); setQuickFix(false); setLedgerOpen(false); setLedgerBillId(undefined); setLedgerRevision((value) => value + 1); }} /> : null}
+      {account ? <SharingSeatDialog today={today} account={account} seat={selectedSeat} refreshedSeat={detail?.seats.find(item => item.id === selectedSeat?.id)} mode={seatDialogMode} open={Boolean(selectedSeat) && !ledgerOpen} ledgerRevision={ledgerRevision} onOpenChange={(nextOpen) => { if (!nextOpen) { setSelectedSeat(null); if (initialAction && typeof initialAction === "object") onOpenChange(false); } }} onOpenLedger={(billId, fix) => { setQuickFix(Boolean(fix)); setLedgerBillId(billId); setLedgerOpen(true); }} /> : null}
       <Dialog open={pickSource} onOpenChange={next => { setPickSource(next); if (!next) onOpenChange(false); }}>
         <DialogContent className="max-h-[85dvh] overflow-y-auto">
           <DialogHeader><DialogTitle>{t("sharing.moveSeat")}</DialogTitle></DialogHeader>
@@ -495,9 +496,10 @@ export function SharingAccountDetailDialog({ account, open, onOpenChange, mode =
   );
 }
 
-export function SharingSeatDialog({ today, account, seat, mode, open, ledgerRevision, onOpenChange, onOpenLedger }: { today: DateOnly; account: SharingAccount; seat: SharingSeat | null; mode: "edit" | "renew"; open: boolean; ledgerRevision: number; onOpenChange: (open: boolean) => void; onOpenLedger: (billId?: string) => void }) {
+export function SharingSeatDialog({ today, account, seat: originalSeat, refreshedSeat, mode, open, ledgerRevision, onOpenChange, onOpenLedger }: { today: DateOnly; account: SharingAccount; seat: SharingSeat | null; refreshedSeat?: SharingSeat | undefined; mode: "edit" | "renew"; open: boolean; ledgerRevision: number; onOpenChange: (open: boolean) => void; onOpenLedger: (billId?: string, fix?: boolean) => void }) {
   const { t, formatCurrency, locale } = useI18n();
   const { config } = useCustomConfigState();
+  const seat = mode === "edit" && originalSeat?.currentReceivable && refreshedSeat?.currentReceivable?.id === originalSeat.currentReceivable.id ? refreshedSeat : originalSeat;
   const updateSeat = useUpdateSharingSeat(account.id);
   const titleRef = useRef<HTMLHeadingElement>(null);
   const [draft, setDraft] = useState<SharingSeatDraft | null>(null);
@@ -517,8 +519,8 @@ export function SharingSeatDialog({ today, account, seat, mode, open, ledgerRevi
   });
 
   useEffect(() => {
-    if (seat) toast.dismiss("sharing-seat-save");
-    const initial = initialSeat(seat, mode, today, account.currency, rateKey);
+    if (originalSeat) toast.dismiss("sharing-seat-save");
+    const initial = initialSeat(originalSeat, mode, today, account.currency, rateKey);
     setRememberRate(false);
     setDraft(initial);
     setCustomBillingOpen(Boolean(initial && !SHARING_BILLING_MONTH_PRESETS.includes((initial.billingMonths ?? 1) as (typeof SHARING_BILLING_MONTH_PRESETS)[number])));
@@ -527,7 +529,13 @@ export function SharingSeatDialog({ today, account, seat, mode, open, ledgerRevi
     setReceipt(undefined);
     setPreview(undefined);
     receiptRequest.current = undefined;
-  }, [mode, seat, rateKey, account.currency, today]);
+  }, [mode, originalSeat, rateKey, account.currency, today]);
+
+  useEffect(() => {
+    if (mode !== "edit" || !seat?.currentReceivable || seat === originalSeat) return;
+    const bill = seat.currentReceivable;
+    setDraft(prev => prev && ({ ...prev, billingAmount: bill.amount, paymentStatus: bill.status === "paid" ? "paid" : "pending" }));
+  }, [mode, seat, originalSeat]);
 
   const seatId = seat?.id;
   const startDate = draft?.startDate;
@@ -684,9 +692,13 @@ export function SharingSeatDialog({ today, account, seat, mode, open, ledgerRevi
           {mode === "edit" && seat.currentReceivable && ["pending", "partial", "overdue"].includes(seat.currentReceivable.status) &&
             <CurrentReceipt key={seat.currentReceivable.id} accountId={account.id} seatId={seat.id} bill={seat.currentReceivable} />}
           {mode === "edit" && seat.currentReceivable ? (
-            <Button type="button" variant="outline" className="min-h-11 w-full" onClick={() => onOpenLedger(seat.currentReceivable?.id)}>
+            <div className="flex flex-wrap gap-2">
+              {seat.currentReceivable.status !== "waived" && seat.currentReceivable.status !== "void" && <Button type="button" className="min-h-11 grow" onClick={() => onOpenLedger(seat.currentReceivable?.id, true)}>
+                <Pencil />{t("sharing.fixAmount")}
+              </Button>}
+            <Button type="button" variant="outline" className="min-h-11 grow" onClick={() => onOpenLedger(seat.currentReceivable?.id)}>
               <ReceiptText />{t("sharing.ledgerTitle")}
-            </Button>
+            </Button></div>
           ) : null}
           <fieldset disabled={mode === "edit" && Boolean(seat.currentReceivable)} className="min-w-0 space-y-3 border-t pt-4">
             {mode === "edit" && seat.currentReceivable ? <p className="rounded-lg bg-muted p-3 text-sm text-muted-foreground">{t("sharing.ledgerEditHint")}</p> : null}

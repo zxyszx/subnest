@@ -30,7 +30,7 @@ it("shows old outstanding balances and sends a versioned payment with a reason",
   expect(await screen.findByText("80.00 CNY")).toBeVisible();
   await user.click(screen.getByText("sharing.ledgerHistory"));
   expect(screen.getByText("sharing.ledgerLegacy")).toBeVisible();
-  await user.click(screen.getByRole("button", { name: "sharing.ledgerAction" }));
+  await user.click(screen.getByRole("button", { name: "sharing.ledgerReceive" }));
   await user.type(screen.getByLabelText("sharing.ledgerReason"), "payment reference 123");
   await user.click(screen.getByRole("button", { name: "sharing.ledgerConfirm" }));
   await waitFor(() => expect(mocks.command).toHaveBeenCalledWith("bill-one", expect.objectContaining({ amount: "80", action: "receive", reason: "payment reference 123", expectedVersion: "a".repeat(64), requestId: expect.any(String) as string })));
@@ -39,7 +39,7 @@ it("shows old outstanding balances and sends a versioned payment with a reason",
 it("keeps the draft and reuses its request ID after an ambiguous network failure", async () => {
   mocks.command.mockRejectedValueOnce(new Error("network unavailable")).mockResolvedValueOnce({});
   const user = renderLedger();
-  await user.click(await screen.findByRole("button", { name: "sharing.ledgerAction" }));
+  await user.click(await screen.findByRole("button", { name: "sharing.ledgerReceive" }));
   await user.type(screen.getByLabelText("sharing.ledgerReason"), "confirmed transfer");
   await user.click(screen.getByRole("button", { name: "sharing.ledgerConfirm" }));
   await waitFor(() => expect(mocks.toast.error).toHaveBeenCalled());
@@ -51,7 +51,8 @@ it("keeps the draft and reuses its request ID after an ambiguous network failure
 it("paginates all historical bills and prevents money commands on voided bills", async () => {
   mocks.ledger.mockImplementation((_id: string, page: number) => Promise.resolve({ bills: [{ ...bill, status: "void" }], page, total: 51 }));
   const user = renderLedger();
-  expect(await screen.findByRole("button", { name: "sharing.ledgerAction" })).toBeDisabled();
+  await screen.findByText("sharing.ledgerVoided");
+  expect(screen.queryByRole("button", { name: "sharing.ledgerReceive" })).toBeNull();
   await user.click(screen.getByRole("button", { name: "sharing.ledgerNext" }));
   await waitFor(() => expect(mocks.ledger).toHaveBeenCalledWith("account-one", 2, expect.any(AbortSignal), undefined));
 });
@@ -61,4 +62,22 @@ it("identifies a moved member's original billing account without relabelling the
   expect(await screen.findByText("Original member · original-contact")).toBeVisible();
   expect(screen.getByText("sharing.ledgerOriginalAccount")).toBeVisible();
   expect(screen.queryByText("sharing.ledgerLegacyMember")).not.toBeInTheDocument();
+});
+
+it("requires an explicit choice before reducing a fully paid amount and prevents voiding", async () => {
+  mocks.ledger.mockResolvedValue({ bills: [{ ...bill, paidAmount: "100", remainingAmount: "0", status: "paid" }], page: 1, total: 1 });
+  const user = renderLedger();
+  await user.click(await screen.findByText("nav.more"));
+  expect(screen.getByText("sharing.noVoid")).toBeVisible();
+  expect(screen.queryByRole("button", { name: "sharing.ledgerVoid" })).toBeNull();
+  await user.click(screen.getByRole("button", { name: "sharing.fixAmount" }));
+  const amount = screen.getByLabelText("sharing.fixAmount · CNY");
+  await user.clear(amount);
+  await user.type(amount, "75");
+  const confirm = screen.getByRole("button", { name: "sharing.ledgerConfirm" });
+  expect(confirm).toBeDisabled();
+  await user.click(screen.getByRole("checkbox"));
+  await user.click(confirm);
+  await waitFor(() => expect(mocks.command).toHaveBeenCalledWith(bill.id,
+    expect.objectContaining({ action: "correct_paid", amount: "75", expectedVersion: bill.version })));
 });

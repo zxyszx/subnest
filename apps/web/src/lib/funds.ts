@@ -87,14 +87,18 @@ export function planFunds(
       let prior = 0,
         due = 0,
         first = "";
-      for (const charge of charges) {
+      const schedule = charges.map((charge) => {
         if (next && charge.date < start) prior += charge.amount;
         else due += charge.amount;
         if (saved && !first && prior + due > saved.balance) first = charge.date;
-      }
+        return { ...charge, remaining: saved ? saved.balance - prior - due : null };
+      });
       const after = saved ? saved.balance - prior - due : null;
       const gap = saved && after !== null ? Math.max(0, saved.reserve - after) : null;
-      return { ...bucket, key, after, gap, prior, due, first };
+      const required = prior + due + (saved?.reserve ?? 0);
+      const coverage =
+        saved && required ? Math.max(0, Math.min(100, Math.floor((saved.balance * 100) / required))) : null;
+      return { ...bucket, charges: schedule, coverage, key, after, gap, prior, due, first };
     })
     .sort(
       (a, b) =>

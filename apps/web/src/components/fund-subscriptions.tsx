@@ -114,11 +114,18 @@ export function FundDetails({
   const scheduled = new Set(row.charges.map((c) => c.subscription.id));
   const later = row.linked.filter((s) => !scheduled.has(s.id));
   const lines = [
-    ...row.charges.map((c) => ({ item: c.subscription, date: c.date, amount: fmt(c.amount), future: false })),
+    ...row.charges.map((c) => ({
+      item: c.subscription,
+      date: c.date,
+      amount: fmt(c.amount),
+      remaining: c.remaining,
+      future: false,
+    })),
     ...later.map((s) => ({
       item: s,
       date: s.nextBillingDate,
       amount: fmt(Math.round(Number(s.price) * scale)),
+      remaining: null,
       future: true,
     })),
   ];
@@ -151,21 +158,29 @@ export function FundDetails({
           {t("funds.full")} · {t("funds.none")}
         </p>
       )}
-      {lines.map(({ item, date, amount, future }, index) => (
+      {lines.map(({ item, date, amount, remaining, future }, index) => (
         <div key={item.id + date}>
           {future && index === row.charges.length && (
             <div className="py-2 text-xs text-muted-foreground">
               {row.charges.length ? t("funds.later") : t("funds.notDue")}
             </div>
           )}
-          <div className="grid grid-cols-[minmax(0,1fr)_auto_2.75rem] items-center gap-x-2 gap-y-1 border-t border-border/50 py-2 sm:grid-cols-[minmax(0,1fr)_auto_minmax(7rem,0.35fr)_2.75rem] sm:gap-x-5">
+          <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,45%)_2.75rem] items-center gap-x-2 gap-y-1 border-t border-border/50 py-2 sm:grid-cols-[minmax(0,1fr)_auto_minmax(7rem,0.35fr)_2.75rem] sm:gap-x-5">
             <SubscriptionIdentity item={item} />
             <span className="col-start-1 row-start-2 text-xs text-muted-foreground sm:col-auto sm:row-auto">
               {!future && date.slice(0, 7) < month && row.prior > 0 && t("funds.previous") + " · "}
               {future && needsFundPayment(item) && t("funds.scheduled") + " "}
               {needsFundPayment(item) ? formatDateOnly(date) : t("funds.noPayment")}
             </span>
-            <span className="wrap-anywhere text-right font-medium">{amount}</span>
+            <span className="wrap-anywhere text-right font-medium">
+              {amount}
+              {remaining !== null && (
+                <span className="block text-xs text-muted-foreground">
+                  {t("funds.remainder")}{" "}
+                  <b className={remaining < 0 ? "text-destructive" : ""}>{fmt(remaining)}</b>
+                </span>
+              )}
+            </span>
             <Button
               variant="ghost"
               size="icon"

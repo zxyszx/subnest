@@ -1264,3 +1264,23 @@ msgstr "无需扣款"
 #. js-lingui-explicit-id
 msgid "funds.quickSearch"
 msgstr "搜索订阅或尾号"
+
+#. js-lingui-explicit-id
+msgid "funds.fill"
+msgstr "填入补款金额"
+
+#. js-lingui-explicit-id
+msgid "funds.review"
+msgstr "有待扣款，余额录入后才能计算补款金额。"
+
+#. js-lingui-explicit-id
+msgid "funds.seeShort"
+msgstr "查看全部 {count} 个补款账户"
+
+#. js-lingui-explicit-id
+msgid "funds.coverage"
+msgstr "待扣款和预留余额覆盖率"
+
+#. js-lingui-explicit-id
+msgid "funds.breakdown"
+msgstr "按币种汇总"

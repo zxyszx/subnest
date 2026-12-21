@@ -196,7 +196,7 @@ export type SharingSeatMove = z.infer<typeof sharingSeatMoveSchema>;
 export const sharingLedgerEventSchema = z.object({
   restored: z.boolean().optional(),
   id: z.string(), receivableId: z.string(), requestId: z.string(),
-  action: z.enum(["receive", "refund", "fee", "void", "opening", "correct_amount"]),
+  action: z.enum(["receive", "refund", "fee", "void", "opening", "correct_amount", "correct_paid"]),
   amount: moneyStringSchema, reason: z.string(), replacementId: z.string(), createdAt: z.string(),
 }).strict();
 export const sharingRenewalBillSchema = sharingReceivableSchema.extend({
@@ -219,7 +219,7 @@ export const sharingLedgerResponseSchema = apiSuccessResponseSchema(z.object({
 }).strict());
 export const sharingLedgerCommandSchema = z.object({
   requestId: z.string().min(16).max(128), expectedVersion: z.string().length(64),
-  action: z.enum(["receive", "refund", "fee", "void", "correct_amount"]), amount: moneyStringSchema,
+  action: z.enum(["receive", "refund", "fee", "void", "correct_amount", "correct_paid"]), amount: moneyStringSchema,
   reason: z.string().trim().min(2).max(1000), replacementId: z.string().max(128).default(""),
 }).strict();
 export type SharingLedgerBill = z.infer<typeof sharingLedgerBillSchema>;

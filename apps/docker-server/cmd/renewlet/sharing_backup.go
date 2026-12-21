@@ -186,7 +186,7 @@ func validateSharingBackup(snapshot *sharingBackupSnapshot) error {
 			enums := map[string]string{
 				"sharing_accounts": "|active|paused|archived|", "sharing_seats": "|vacant|active|paused|archived|",
 				"sharing_receivables": "|pending|partial|paid|overdue|waived|void|", "sharing_expenses": "|scheduled|paid|cancelled|",
-				"sharing_ledger_events": "|receive|refund|fee|void|opening|correct_amount|",
+				"sharing_ledger_events": "|receive|refund|fee|void|opening|correct_amount|correct_paid|",
 			}
 			enumKey := "status"
 			if name == "sharing_ledger_events" {

@@ -43,6 +43,10 @@ it("pools cards but never currencies, skips paused and already paid annual charg
     first: "2027-01-01",
     due: 29500 * scale,
   });
+  expect(rows[0]?.coverage).toBe(1);
+  expect(rows[0]?.charges.map((c) => c.remaining)).toEqual([-14250 * scale, -29000 * scale]);
+  expect(rows[1]?.coverage).toBeNull();
+  expect(rows[1]?.charges[0]?.remaining).toBeNull();
   expect(rows[1]?.gap).toBeNull();
 });
 

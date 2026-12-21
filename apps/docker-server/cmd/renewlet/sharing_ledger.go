@@ -28,7 +28,7 @@ func ensureSharingLedgerCollection(app core.App, users *core.Collection) error {
 		closeNativeRecordRules(c)
 		fields := []core.Field{userRelation(users), sharingRelation("receivable", bills, true),
 			&core.TextField{Name: "requestId", Required: true, Max: 128},
-			&core.SelectField{Name: "action", Required: true, Values: []string{"receive", "refund", "fee", "void", "opening", "correct_amount"}},
+			&core.SelectField{Name: "action", Required: true, Values: []string{"receive", "refund", "fee", "void", "opening", "correct_amount", "correct_paid"}},
 			sharingMoneyField("amount", true), &core.TextField{Name: "reason", Required: true, Max: 1000},
 			&core.TextField{Name: "replacementId", Max: 128}, &core.TextField{Name: "commandHash", Required: true, Max: 64},
 		}
@@ -311,7 +311,7 @@ func normalizeSharingLedgerCommand(body *sharingLedgerCommand) error {
 		if units != 0 {
 			return errors.New("作废不能登记收款")
 		}
-	case "correct_amount":
+	case "correct_amount", "correct_paid":
 		if body.ReplacementID != "" {
 			return errors.New("替代账单仅用于作废")
 		}
@@ -373,7 +373,13 @@ func applySharingLedgerCommand(app core.App, userID, billID string, body sharing
 				return errors.New("费用超出金额上限")
 			}
 			fee += units
-		case "correct_amount":
+		case "correct_amount", "correct_paid":
+			if body.Action == "correct_paid" {
+				if bill.GetString("status") != "paid" || paid != amount || paid == 0 || units == 0 || fee != 0 || refund != 0 {
+					return errors.New("仅限无退款、无附加费且已全额收款的账单同步更正")
+				}
+				paid = units
+			}
 			if units == amount || units > maxMoneyUnits-fee || units+fee < paid-refund {
 				return errors.New("更正后的应收总额必须涵盖净实收，且金额必须有变化")
 			}
@@ -383,6 +389,9 @@ func applySharingLedgerCommand(app core.App, userID, billID string, body sharing
 			}
 			amount = units
 			bill.Set("amount", body.Amount)
+			if err := syncCorrectedSeatPrice(tx, bill, units); err != nil {
+				return err
+			}
 		case "void":
 			if paid != 0 || refund != 0 || fee != 0 {
 				return errors.New("有资金或费用记录的账单不能直接作废")
@@ -451,4 +460,34 @@ func recordSharingOpeningEvent(app core.App, userID string, bill *core.Record) e
 		event.Set(key, value)
 	}
 	return app.Save(event)
+}
+
+// Match the live membership even after a seat move. Never reprice a later period.
+func syncCorrectedSeatPrice(tx core.App, bill *core.Record, units int64) error {
+	match := dbx.HashExp{"user": bill.GetString("user")}
+	if id := bill.GetString("membershipId"); id != "" {
+		match["membershipId"] = id
+	} else {
+		match["id"] = bill.GetString("seat")
+	}
+	seats, err := tx.FindAllRecords("sharing_seats", match)
+	if err != nil || len(seats) == 0 {
+		return err
+	}
+	if len(seats) != 1 {
+		return errSharingLedgerConflict
+	}
+	seat := seats[0]
+	if seat.GetString("status") == "vacant" || seat.GetString("currency") != bill.GetString("currency") || seat.GetString("membershipId") != bill.GetString("membershipId") {
+		return nil
+	}
+	view, err := sharingSeatAPIFromRecord(tx, seat)
+	if err != nil {
+		return err
+	}
+	if view.CurrentReceivable == nil || view.CurrentReceivable.ID != bill.Id {
+		return nil
+	}
+	seat.Set("monthlyPrice", moneyUnitsToString(roundMoneyUnits(units, int64(max(1, seat.GetInt("billingMonths"))))))
+	return tx.Save(seat)
 }

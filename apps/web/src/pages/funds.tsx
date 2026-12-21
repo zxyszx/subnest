@@ -89,6 +89,9 @@ export default function Funds() {
   const [showInfo, setShowInfo] = useState(false);
   const missing = useMemo(() => unboundSubscriptions(subscriptions.data ?? []), [subscriptions.data]);
   const totals = summarizeFunds(rows);
+  const short = rows.filter((r) => r.gap);
+  const review = rows.filter((r) => !r.saved && r.charges.length);
+
   const currencies = [...new Set(rows.map((r) => r.currency))].sort();
   const currency = currencies.includes(selectedCurrency) ? selectedCurrency : "";
   const query = search.trim().toLowerCase();
@@ -208,9 +211,85 @@ export default function Funds() {
                     )}
                   </div>
                 )}
-                {totals.length ? (
+                {totals.length > 0 && (
+                  <div className="flex flex-wrap gap-3 px-3 pb-3 sm:px-5 sm:pb-4">
+                    {short.slice(0, 2).map((r) => (
+                      <button
+                        key={r.key}
+                        type="button"
+                        onClick={() => setEditor({ row: r, add: true })}
+                        className="group flex min-w-0 flex-[1_1_16rem] cursor-pointer flex-col gap-2 rounded-xl border border-destructive/20 bg-destructive/5 p-4 text-left transition-colors hover:border-destructive/60"
+                      >
+                        <span className="flex w-full items-center justify-between gap-2 text-sm">
+                          <strong className="truncate">{label(r.method)}</strong>
+                          <span className="shrink-0 text-xs text-muted-foreground">
+                            {r.first ? t("funds.first", { date: r.first.slice(5) }) : t("funds.reserveOnly")}
+                          </span>
+                        </span>
+                        <span className="flex w-full flex-wrap items-baseline justify-between gap-2">
+                          <span className="text-sm font-medium text-destructive">
+                            {r.currency}{" "}
+                            <b className="text-2xl tracking-tight wrap-anywhere">{fmt(r.gap ?? 0)}</b>
+                          </span>
+                          <span className="inline-flex items-center gap-1 text-xs font-medium group-hover:underline">
+                            {t("funds.total")} <ArrowDownToLine className="size-4" />
+                          </span>
+                        </span>
+                      </button>
+                    ))}
+                    {review.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          reset();
+                          setFilter("unknown");
+                        }}
+                        className="flex min-w-0 flex-[1_1_16rem] cursor-pointer flex-col justify-center gap-2 rounded-xl border border-amber-500/30 bg-amber-500/5 p-4 text-left hover:border-amber-500"
+                      >
+                        <strong className="text-sm text-amber-800 dark:text-amber-300">
+                          {t("funds.missingCount", { count: review.length })} →
+                        </strong>
+                        <span className="text-xs leading-5 text-muted-foreground">{t("funds.review")}</span>
+                      </button>
+                    )}
+                    {!short.length && !review.length && (
+                      <span className="flex items-center gap-2 text-sm text-emerald-700 dark:text-emerald-400">
+                        <CircleCheck className="size-4" />
+                        {t("funds.ready")}
+                      </span>
+                    )}
+                  </div>
+                )}
+                {!totals.length && (
+                  <p className="px-5 pb-3 text-sm text-muted-foreground">{t("funds.noDue")}</p>
+                )}
+                {totals.length > 0 && (
+                  <div className="flex flex-wrap items-center justify-between border-t px-3 sm:px-5">
+                    <button
+                      type="button"
+                      className="flex min-h-10 cursor-pointer items-center gap-1 text-xs font-medium text-muted-foreground hover:text-primary"
+                      aria-expanded={showAll}
+                      onClick={() => setShowAll(!showAll)}
+                    >
+                      {t("funds.breakdown")} <ChevronDown className={cn("size-4", showAll && "rotate-180")} />
+                    </button>
+                    {short.length > 2 && (
+                      <Button
+                        size="sm"
+                        variant="link"
+                        onClick={() => {
+                          reset();
+                          setFilter("short");
+                        }}
+                      >
+                        {t("funds.seeShort", { count: short.length })}
+                      </Button>
+                    )}
+                  </div>
+                )}
+                {!!totals.length && showAll && (
                   <div className="grid grid-cols-2 gap-2 px-3 pb-3 sm:px-5 sm:pb-4 lg:grid-cols-[repeat(auto-fit,minmax(21%,1fr))]">
-                    {totals.slice(0, showAll ? undefined : 4).map((sum) => (
+                    {totals.map((sum) => (
                       <button
                         key={sum.currency}
                         type="button"
@@ -230,6 +309,11 @@ export default function Funds() {
                           <span className="text-xs text-muted-foreground">
                             {t("funds.pending")}{" "}
                             <span className="font-medium text-foreground">{fmt(sum.due)}</span>
+                            {sum.prior > 0 && (
+                              <span className="block">
+                                {t("funds.previous")} {fmt(sum.prior)}
+                              </span>
+                            )}
                           </span>
                         </span>
                         <span className="mt-1 flex flex-wrap items-baseline gap-x-2 gap-y-1 sm:mt-2">
@@ -255,18 +339,6 @@ export default function Funds() {
                       </button>
                     ))}
                   </div>
-                ) : (
-                  <p className="border-t px-5 py-3 text-sm text-muted-foreground">{t("funds.noDue")}</p>
-                )}
-                {totals.length > 4 && (
-                  <button
-                    className="flex min-h-10 w-full cursor-pointer items-center justify-center gap-1 border-t text-xs font-medium text-muted-foreground hover:text-primary"
-                    aria-expanded={showAll}
-                    onClick={() => setShowAll(!showAll)}
-                  >
-                    {showAll ? t("funds.less") : t("funds.more", { count: totals.length - 4 })}
-                    <ChevronDown className={cn("size-4", showAll && "rotate-180")} />
-                  </button>
                 )}
               </section>
             )}
@@ -308,7 +380,7 @@ export default function Funds() {
                     key={f.id}
                     size="sm"
                     className="min-h-10 flex-1 gap-1.5 px-2 text-xs sm:px-3 sm:text-sm lg:flex-none"
-                    variant={filter === f.id ? "default" : "outline"}
+                    variant={filter === f.id ? "default" : "ghost"}
                     aria-pressed={filter === f.id}
                     onClick={() => {
                       if (audit) reset();
@@ -338,7 +410,14 @@ export default function Funds() {
                 </Button>
               </div>
             </div>
-            <section className="min-w-0 divide-y divide-border/70 rounded-xl border bg-card/90 text-sm shadow-sm">
+            <section
+              className={cn(
+                "min-w-0 text-sm",
+                audit || !visible.length
+                  ? "rounded-xl border bg-card shadow-sm"
+                  : "max-md:space-y-3 md:divide-y md:divide-border/70 md:rounded-xl md:border md:bg-card md:shadow-sm",
+              )}
+            >
               {audit ? (
                 missing.length ? (
                   <UnboundList today={today} items={missing.filter(matches)} edit={editSubscription} />
@@ -375,7 +454,10 @@ export default function Funds() {
                     return (
                       <article
                         key={r.key}
-                        className={cn("transition-colors hover:bg-muted/25", open && "bg-muted/20")}
+                        className={cn(
+                          "transition-colors md:hover:bg-muted/25 max-md:rounded-xl max-md:border max-md:bg-card max-md:shadow-sm",
+                          open && "bg-muted/20",
+                        )}
                       >
                         <div className={cols}>
                           <button
@@ -416,6 +498,23 @@ export default function Funds() {
                               {t("funds.balance")}
                             </span>
                             {r.saved ? fmt(r.saved.balance) : "—"}
+                            {r.coverage !== null && (
+                              <span
+                                role="progressbar"
+                                aria-valuenow={r.coverage}
+                                aria-label={t("funds.coverage")}
+                                title={t("funds.coverage") + " " + r.coverage + "%"}
+                                className="mt-1.5 block h-1 w-20 max-w-full overflow-hidden rounded-full bg-muted md:ml-auto"
+                              >
+                                <span
+                                  className={cn(
+                                    "block h-full rounded-full",
+                                    r.gap ? "bg-destructive" : "bg-emerald-500",
+                                  )}
+                                  style={{ width: r.coverage + "%" }}
+                                />
+                              </span>
+                            )}
                             {!!r.saved?.reserve && (
                               <span className="block text-xs text-muted-foreground">
                                 {t("funds.reserve")} {fmt(r.saved.reserve)}
@@ -526,6 +625,7 @@ function FundEditor({
         : "",
   );
   const [reserve, setReserve] = useState(String((row?.saved?.reserve ?? 0) / scale));
+  const suggested = add && row?.after != null ? (Math.round(Number(reserve) * scale) - row.after) / scale : 0;
   const duplicate = !row && rows.some((r) => r.key === fundKey(method, currency) && r.saved);
   const save = useMutation({
     mutationFn: () =>
@@ -613,6 +713,17 @@ function FundEditor({
               onChange={(e) => setAmount(e.target.value)}
             />
           </label>
+          {suggested > 0 && suggested <= 1e9 && (
+            <Button
+              className="justify-self-start"
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => setAmount(String(suggested))}
+            >
+              {t("funds.fill")} · {suggested} {currency}
+            </Button>
+          )}
           <label className="grid gap-2">
             {t("funds.reserve")}
             <Input

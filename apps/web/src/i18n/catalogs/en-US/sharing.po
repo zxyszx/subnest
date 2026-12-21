@@ -1573,7 +1573,7 @@ msgstr "Contract and collected totals cover all bills. Collected totals exclude 
 
 #. js-lingui-explicit-id
 msgid "sharing.ledgerEditHint"
-msgstr "Existing bill amounts and dates are separate from member details. Use bill history for refunds or voiding, and Renew for a new period."
+msgstr "Correct entry errors directly. Use Renew for a new period."
 
 #. js-lingui-explicit-id
 msgid "sharing.ledgerBillId"
@@ -1646,3 +1646,39 @@ msgstr "Amount received"
 #. js-lingui-explicit-id
 msgid "sharing.receivedAmountInvalid"
 msgstr "Enter a valid amount within the outstanding balance"
+
+#. js-lingui-explicit-id
+msgid "sharing.fixAmount"
+msgstr "Correct amount"
+
+#. js-lingui-explicit-id
+msgid "sharing.fixBoth"
+msgstr "Correct both billed and received amounts"
+
+#. js-lingui-explicit-id
+msgid "sharing.fixBothHint"
+msgstr "For entry errors only. The bill stays paid. No new payment or refund is recorded."
+
+#. js-lingui-explicit-id
+msgid "sharing.fixReason"
+msgstr "Amount entered incorrectly"
+
+#. js-lingui-explicit-id
+msgid "sharing.fixInvalid"
+msgstr "Enter a different valid amount. A paid correction must be positive."
+
+#. js-lingui-explicit-id
+msgid "sharing.fixLimit"
+msgstr "The total must cover net receipts. Correct both amounts if both were entered incorrectly."
+
+#. js-lingui-explicit-id
+msgid "sharing.noVoid"
+msgstr "Payments, refunds or fees prevent voiding. Use Correct amount for entry errors."
+
+#. js-lingui-explicit-id
+msgid "sharing.filterBills"
+msgstr "Filter bills"
+
+#. js-lingui-explicit-id
+msgid "sharing.fixLimitSimple"
+msgstr "The total must cover net receipts. Check the payment and refund records."
