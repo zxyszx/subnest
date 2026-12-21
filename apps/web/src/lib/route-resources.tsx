@@ -33,7 +33,6 @@ interface RouteResource {
 
 const loadPrivateAppShell = () => import("@/components/private-app-shell");
 const loadDashboard = () => import("@/pages/dashboard");
-const loadExpenses = () => import("@/expense-preview/reference-dashboard");
 const loadSubscriptions = () => import("@/pages/subscriptions");
 const loadSharing = () => import("@/pages/sharing");
 const loadOnlineTotp = () => import("@/pages/online-totp");
@@ -91,18 +90,6 @@ function LightweightRouteFallback() {
 }
 
 export const routeResources = {
-  members: {
-    path: "/members",
-    load: () => import("@/pages/member-preview"),
-    fallback: DashboardRouteFallback,
-    usesPrivateShell: true,
-  },
-  expenses: {
-    path: "/expenses",
-    load: loadExpenses,
-    fallback: DashboardRouteFallback,
-    usesPrivateShell: true,
-  },
   dashboard: {
     path: "/",
     load: loadDashboard,
