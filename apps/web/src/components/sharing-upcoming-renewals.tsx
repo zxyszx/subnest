@@ -12,12 +12,13 @@ interface SharingUpcomingRenewalsProps {
   limit?: number;
   showFooter?: boolean;
   /** 仪表盘卡片使用紧凑密度；弹窗保留默认密度。 */
+  emptyText?: string;
   density?: "default" | "compact";
   onManageAccount?: (account: SharingUpcomingSeatRenewal["account"]) => void;
   onViewAll?: () => void;
 }
 
-export function SharingUpcomingRenewals({ items, pending = false, limit = 5, showFooter = true, density = "default", onManageAccount, onViewAll }: SharingUpcomingRenewalsProps) {
+export function SharingUpcomingRenewals({ items, emptyText, pending = false, limit = 5, showFooter = true, density = "default", onManageAccount, onViewAll }: SharingUpcomingRenewalsProps) {
   const { t, locale, formatCurrency } = useI18n();
   const visibleItems = items.slice(0, limit);
   const compact = density === "compact";
@@ -35,7 +36,7 @@ export function SharingUpcomingRenewals({ items, pending = false, limit = 5, sho
   if (visibleItems.length === 0) {
     return (
       <p className="flex min-h-40 flex-1 items-center justify-center py-4 text-center text-sm leading-6 text-muted-foreground">
-        {t("sharing.upcomingDialogEmpty")}
+        {emptyText ?? t("sharing.upcomingDialogEmpty")}
       </p>
     );
   }

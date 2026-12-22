@@ -152,6 +152,11 @@ test("dashboard supports horizontal desktop navigation, manual renewal and mobil
     notes: null,
     createdAt: "2026-10-12T08:00:00Z",
   }));
+  await page.route("**/api/app/funds", route => route.fulfill({ json: {
+    ok: true, data: { accounts: [
+      { method: "gomoney", currency: "CNY", balance: 200_000_000, reserve: 0, revision: 1 },
+    ] },
+  } }));
   let memberDueSoon = false;
   await page.route("**/api/app/sharing/accounts**", async (route) => {
     const account = accounts.find((item) =>
@@ -199,7 +204,7 @@ test("dashboard supports horizontal desktop navigation, manual renewal and mobil
   for (const name of names)
     await createProductSubscriptionSeed(page, {
       name,
-      price: "40",
+      price: "40", paymentMethod: "gomoney",
       startDate: "2026-10-01",
       nextBillingDate: "2026-10-16",
       autoRenew: false,
@@ -207,14 +212,14 @@ test("dashboard supports horizontal desktop navigation, manual renewal and mobil
     });
   await createProductSubscriptionSeed(page, {
     name: "Renew Today",
-    price: "40",
+    price: "40", paymentMethod: "gomoney",
     startDate: "2026-10-01",
     nextBillingDate: "2026-10-15",
     autoRenew: false,
   });
   await createProductSubscriptionSeed(page, {
     name: "Renew Overdue",
-    price: "40",
+    price: "40", paymentMethod: "gomoney",
     startDate: "2026-10-01",
     nextBillingDate: "2026-10-14",
     autoRenew: false,
@@ -225,6 +230,26 @@ test("dashboard supports horizontal desktop navigation, manual renewal and mobil
   await expect(page.getByText("扣款失败", { exact: true })).toHaveCount(0);
   const output = "artifacts/dashboard";
   await mkdir(output, { recursive: true });
+  const funding = page.locator("#dashboard-funding");
+  await funding.getByText("影响 2 笔").click();
+  await expect(funding.getByText("余额不足 · 累计差 CNY 40")).toBeVisible();
+  await expect(funding.getByText("余额不足 · 累计差 CNY 80")).toBeVisible();
+  const dashboard = page.getByTestId("operations-dashboard");
+  await dashboard.getByRole("button", {name:"车友 20", exact:true}).click();
+  await dashboard.getByPlaceholder(/搜索车友/).fill("Member 3");
+  await expect(dashboard.getByRole("button",{name:/Member 3/})).toHaveCount(5);
+  await expectNoHorizontalOverflow(page, "dashboard members");
+  await dashboard.getByRole("button", {name:/^订阅 [0-9]+$/}).click();
+  await dashboard.getByRole("button",{name:"余额不足",exact:true}).click();
+  await expect(dashboard.getByRole("button",{name:"续费",exact:true})).toHaveCount(2);
+  await expectNoHorizontalOverflow(page, "dashboard subscriptions");
+  await dashboard.getByRole("button", {name:"资金 1",exact:true}).click();
+  await expect(dashboard.getByText("7 笔扣款", {exact:false})).toBeVisible();
+  await dashboard.getByRole("button",{name:"今天",exact:true}).click();
+  await expect(dashboard.getByText("2 笔扣款", {exact:false})).toBeVisible();
+  await dashboard.getByRole("button",{name:"30 天",exact:true}).click();
+  await expectNoHorizontalOverflow(page, "dashboard funds");
+  await page.screenshot({path: output+"/funds-"+testInfo.project.name+".png",fullPage:true});
   const originalViewport = page.viewportSize()!;
   for (const path of ["/", "/subscriptions", "/sharing"]) {
     await page.goto(path);
@@ -355,6 +380,9 @@ test("dashboard supports horizontal desktop navigation, manual renewal and mobil
   await page.getByRole("button", { name: /订阅续费\s*7/ }).click();
   const worklist = page.getByRole("dialog", { name: "订阅续费" });
   await expect(worklist).toBeVisible();
+  await expect(worklist.getByText(/余额不足 · 累计差/)).toHaveCount(2);
+  await expect(worklist.getByText(/余额不足 · 累计差 CNY 40/)).toBeVisible();
+  await expect(worklist.getByText(/余额不足 · 累计差 CNY 80/)).toBeVisible();
   await expect(
     worklist.getByRole("button", { name: "续费", exact: true }),
   ).toHaveCount(7);

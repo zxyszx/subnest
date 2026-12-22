@@ -822,7 +822,7 @@ msgstr "经营总览"
 
 #. js-lingui-explicit-id
 msgid "dashboard.overviewHint"
-msgstr "续费、车位与平台经营，一处掌握。"
+msgstr "查看逾期待办和所选时段的续费与资金缺口。"
 
 #. js-lingui-explicit-id
 msgid "dashboard.active"
@@ -1284,3 +1284,163 @@ msgstr "待扣款和预留余额覆盖率"
 #. js-lingui-explicit-id
 msgid "funds.breakdown"
 msgstr "按币种汇总"
+
+#. js-lingui-explicit-id
+msgid "dashboard.fundShort"
+msgstr "余额不足 · 累计差 {currency} {amount}"
+
+#. js-lingui-explicit-id
+msgid "dashboard.fundTask"
+msgstr "待充值账户"
+
+#. js-lingui-explicit-id
+msgid "dashboard.fundWeek"
+msgstr "资金提醒"
+
+#. js-lingui-explicit-id
+msgid "dashboard.weekGap"
+msgstr "累计缺口"
+
+#. js-lingui-explicit-id
+msgid "dashboard.noShort"
+msgstr "已登记账户暂无扣款缺口"
+
+#. js-lingui-explicit-id
+msgid "dashboard.affected"
+msgstr "影响 {count} 笔"
+
+#. js-lingui-explicit-id
+msgid "dashboard.homeTab"
+msgstr "仪表盘"
+
+#. js-lingui-explicit-id
+msgid "dashboard.peopleTab"
+msgstr "车友"
+
+#. js-lingui-explicit-id
+msgid "dashboard.subTab"
+msgstr "订阅"
+
+#. js-lingui-explicit-id
+msgid "dashboard.fundTab"
+msgstr "资金"
+
+#. js-lingui-explicit-id
+msgid "dashboard.dayWindow"
+msgstr "{count} 天"
+
+#. js-lingui-explicit-id
+msgid "dashboard.now"
+msgstr "今天"
+
+#. js-lingui-explicit-id
+msgid "dashboard.every"
+msgstr "全部"
+
+#. js-lingui-explicit-id
+msgid "dashboard.moreRows"
+msgstr "加载更多（剩余 {count}）"
+
+#. js-lingui-explicit-id
+msgid "dashboard.late"
+msgstr "已逾期"
+
+#. js-lingui-explicit-id
+msgid "dashboard.otherGroup"
+msgstr "其他"
+
+#. js-lingui-explicit-id
+msgid "dashboard.none"
+msgstr "暂无符合条件的记录"
+
+#. js-lingui-explicit-id
+msgid "dashboard.inRange"
+msgstr "期内到期"
+
+#. js-lingui-explicit-id
+msgid "dashboard.notPaid"
+msgstr "待收款"
+
+#. js-lingui-explicit-id
+msgid "dashboard.paid"
+msgstr "已收清"
+
+#. js-lingui-explicit-id
+msgid "dashboard.partialBill"
+msgstr "部分收款"
+
+#. js-lingui-explicit-id
+msgid "dashboard.closedBill"
+msgstr "已关闭"
+
+#. js-lingui-explicit-id
+msgid "dashboard.platformMembers"
+msgstr "平台车位分布"
+
+#. js-lingui-explicit-id
+msgid "dashboard.paymentMix"
+msgstr "本期收款状态"
+
+#. js-lingui-explicit-id
+msgid "dashboard.findPeople"
+msgstr "搜索车友、联系方式或账号"
+
+#. js-lingui-explicit-id
+msgid "dashboard.expiry"
+msgstr "到期日期"
+
+#. js-lingui-explicit-id
+msgid "dashboard.position"
+msgstr "车位 {count}"
+
+#. js-lingui-explicit-id
+msgid "dashboard.collect"
+msgstr "收款"
+
+#. js-lingui-explicit-id
+msgid "dashboard.timeline"
+msgstr "扣款时间轴 · 含逾期待扣"
+
+#. js-lingui-explicit-id
+msgid "dashboard.impacted"
+msgstr "余额不足笔数"
+
+#. js-lingui-explicit-id
+msgid "dashboard.showCharges"
+msgstr "{count} 笔扣款"
+
+#. js-lingui-explicit-id
+msgid "dashboard.manual"
+msgstr "手动续费"
+
+#. js-lingui-explicit-id
+msgid "dashboard.insufficient"
+msgstr "余额不足"
+
+#. js-lingui-explicit-id
+msgid "dashboard.monthRanks"
+msgstr "平台支出排行（月均）"
+
+#. js-lingui-explicit-id
+msgid "dashboard.incomeRanks"
+msgstr "合租月收入排行"
+
+#. js-lingui-explicit-id
+msgid "dashboard.methodShare"
+msgstr "月均支出占比 · 支付方式"
+
+#. js-lingui-explicit-id
+msgid "dashboard.noPeople"
+msgstr "当前范围内没有车友到期"
+
+#. js-lingui-explicit-id
+msgid "dashboard.dueBills"
+msgstr "本期待收账单"
+
+#. js-lingui-explicit-id
+msgid "dashboard.expiryChart"
+msgstr "每日到期车位"
+
+#. js-lingui-explicit-id
+msgid "dashboard.sharedCosts"
+msgstr "合租月成本排行"

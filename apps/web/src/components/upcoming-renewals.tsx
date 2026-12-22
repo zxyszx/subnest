@@ -8,6 +8,7 @@
  */
 
 import type { SubscriptionCollectionItem } from "@/types/subscription";
+import { scale } from "@/lib/funds";
 import { cn } from "@/lib/utils";
 import { formatDateOnlyMonthDay, type DateOnly } from "@/lib/time/date-only";
 import { useI18n } from "@/i18n/I18nProvider";
@@ -35,6 +36,7 @@ interface UpcomingRenewalsProps {
   onRenew?: (id: string) => void;
   /** 仪表盘卡片使用紧凑密度；弹窗保留默认密度。 */
   density?: "default" | "compact";
+  deficits?: ReadonlyMap<string, number> | undefined;
   scope?: "all" | "today" | "overdue";
 }
 
@@ -48,6 +50,7 @@ export function UpcomingRenewals({
   windowDays,
   onRenew,
   density = "default",
+  deficits,
   scope = "all",
 }: UpcomingRenewalsProps) {
   const { t, formatCurrency, locale } = useI18n();
@@ -60,11 +63,7 @@ export function UpcomingRenewals({
     ignoreSubscriptionReminder: windowDays !== undefined,
   })
     .filter((item) =>
-      scope === "today"
-        ? item.daysUntil === 0
-        : scope === "overdue"
-          ? item.daysUntil < 0
-          : true,
+      scope === "today" ? item.daysUntil === 0 : scope === "overdue" ? item.daysUntil < 0 : true,
     )
     .slice(0, limit);
 
@@ -78,130 +77,120 @@ export function UpcomingRenewals({
 
   return (
     <div className="min-w-0 divide-y divide-border/60">
-      {upcoming.map((item) => (
-        <div
-          key={item.subscription.id}
-          className={cn(
-            "grid min-h-14 min-w-0 grid-cols-[minmax(0,1fr)_6rem] items-center",
-            compact ? "dashboard-renewal-row min-h-26 py-3" : "last:pb-0",
-            !compact && "sm:grid-cols-[minmax(0,1fr)_minmax(12rem,14rem)_6rem]",
-            "gap-x-3 gap-y-2 py-2.5",
-            item.daysUntil < 0
-              ? "text-destructive"
-              : item.daysUntil <= 7 && "text-warning",
-          )}
-        >
-          <div className="min-w-0">
-            <CalendarAccountIdentity
-              platformName={
-                item.subscription.name
-              }
-              logo={item.subscription.logo}
-              accountNumber={item.subscription.accountNumber ?? 1}
-              size="sm"
-              logoContrast={false}
-              secondaryText={item.subscription.familySharingLoginAccount?.trim() || undefined}
-            />
-            {item.subscription.paymentMethod ||
-            item.subscription.cardLast4 ? (
-              <div className="mt-0.5 flex min-w-0 flex-wrap items-center gap-2 pl-13 text-xs text-muted-foreground">
-                {item.subscription.paymentMethod ||
-                item.subscription.cardLast4 ? (
-                  <SharingPaymentSummary
-                    paymentMethod={item.subscription.paymentMethod ?? null}
-                    cardLast4={item.subscription.cardLast4 ?? null}
-                    className="min-w-0 max-w-full shrink text-xs text-muted-foreground"
-                  />
-                ) : null}
-              </div>
-            ) : null}
-            {compact && (
-              <p data-renewal-details className="mt-1 truncate pl-13 text-xs tabular-nums text-muted-foreground">
-                {formatDateOnlyMonthDay(
-                  item.subscription.nextBillingDate,
-                  locale,
-                )}{" "}
-                ·{" "}
-                {formatCurrency(
-                  item.subscription.price,
-                  item.subscription.currency,
-                )}
-              </p>
+      {upcoming.map((item) => {
+        const deficit = deficits?.get(item.subscription.id + ":" + item.subscription.nextBillingDate);
+        return (
+          <div
+            key={item.subscription.id}
+            className={cn(
+              "grid min-h-14 min-w-0 grid-cols-[minmax(0,1fr)_6rem] items-center",
+              compact ? "dashboard-renewal-row min-h-26 py-3" : "last:pb-0",
+              !compact && "sm:grid-cols-[minmax(0,1fr)_minmax(12rem,14rem)_6rem]",
+              "gap-x-3 gap-y-2 py-2.5",
+              item.daysUntil < 0 ? "text-destructive" : item.daysUntil <= 7 && "text-warning",
             )}
-          </div>
-          {!compact && (
-            <div className="order-3 col-span-2 grid min-w-0 grid-cols-[5.5rem_minmax(0,1fr)] items-end gap-3 rounded-md bg-muted/30 px-2 py-1.5 sm:order-0 sm:col-span-1 sm:grid-cols-[5.5rem_minmax(7.75rem,1fr)] sm:bg-transparent sm:p-0">
-              <div className={cn("text-left", !compact && "sm:text-right")}>
-                <p className="text-[11px] text-muted-foreground">
-                  {t("calendar.nextBilling")}
-                </p>
-                <p className="mt-0.5 whitespace-nowrap text-sm font-medium tabular-nums text-foreground">
-                  {formatDateOnlyMonthDay(
-                    item.subscription.nextBillingDate,
-                    locale,
-                  )}
-                </p>
-              </div>
-              <div className="text-right">
-                <p className="text-[11px] text-muted-foreground">
-                  {t("subscription.field.price")}
-                </p>
-                <p className="mt-0.5 whitespace-nowrap text-sm font-semibold tabular-nums text-foreground">
-                  {formatCurrency(
-                    item.subscription.price,
-                    item.subscription.currency,
-                  )}
-                </p>
-              </div>
-            </div>
-          )}
-          <div className="flex w-24 shrink-0 flex-col items-end gap-1.5">
-            <span
-              className={cn(
-                "whitespace-nowrap text-xs font-semibold tabular-nums",
-                item.daysUntil < 0
-                  ? "text-destructive"
-                  : item.daysUntil <= 7
-                    ? "text-warning"
-                    : "text-muted-foreground",
-              )}
-            >
-              {item.daysUntil < 0
-                ? t("subscription.card.expiredDays", {
-                    days: Math.abs(item.daysUntil),
-                  })
-                : item.daysUntil === 0
-                  ? t("upcoming.todayShort")
-                  : t("upcoming.daysShort", { days: item.daysUntil })}
-            </span>
-            {onRenew && isManualRenewEligible(item.subscription) ? (
-              <Button
-                type="button"
-                variant="outline"
+          >
+            <div className="min-w-0">
+              <CalendarAccountIdentity
+                platformName={item.subscription.name}
+                logo={item.subscription.logo}
+                accountNumber={item.subscription.accountNumber ?? 1}
                 size="sm"
-                className="h-11 w-full shrink-0 gap-1.5 px-2"
-                onClick={() => onRenew(item.subscription.id)}
-              >
-                <RotateCw className="h-4 w-4" />
-                <span>{t("subscription.renew")}</span>
-              </Button>
-            ) : item.subscription.autoRenew ? (
-              <span
-                className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap text-xs font-medium text-muted-foreground"
-                title={t("subscription.autoRenewHelp")}
-              >
-                <CalendarClock className="h-4 w-4" aria-hidden="true" />
-                <span>{t("subscription.autoRenew")}</span>
-              </span>
-            ) : (
-              <CalendarClock
-                className="h-4 w-4 shrink-0 text-muted-foreground"
-                aria-hidden="true"
+                logoContrast={false}
+                secondaryText={item.subscription.familySharingLoginAccount?.trim() || undefined}
               />
+              {item.subscription.paymentMethod || item.subscription.cardLast4 ? (
+                <div className="mt-0.5 flex min-w-0 flex-wrap items-center gap-2 pl-13 text-xs text-muted-foreground">
+                  {item.subscription.paymentMethod || item.subscription.cardLast4 ? (
+                    <SharingPaymentSummary
+                      paymentMethod={item.subscription.paymentMethod ?? null}
+                      cardLast4={item.subscription.cardLast4 ?? null}
+                      className="min-w-0 max-w-full shrink text-xs text-muted-foreground"
+                    />
+                  ) : null}
+                </div>
+              ) : null}
+              {compact && (
+                <p
+                  data-renewal-details
+                  className="mt-1 truncate pl-13 text-xs tabular-nums text-muted-foreground"
+                >
+                  {formatDateOnlyMonthDay(item.subscription.nextBillingDate, locale)} ·{" "}
+                  {formatCurrency(item.subscription.price, item.subscription.currency)}
+                </p>
+              )}
+              {deficit !== undefined && (
+                <p className="mt-1 text-xs font-semibold wrap-anywhere text-destructive sm:pl-13">
+                  {t("dashboard.fundShort", {
+                    amount: new Intl.NumberFormat(locale, { maximumFractionDigits: 6 }).format(
+                      deficit / scale,
+                    ),
+                    currency: item.subscription.currency,
+                  })}
+                </p>
+              )}
+            </div>
+            {!compact && (
+              <div className="order-3 col-span-2 grid min-w-0 grid-cols-[5.5rem_minmax(0,1fr)] items-end gap-3 rounded-md bg-muted/30 px-2 py-1.5 sm:order-0 sm:col-span-1 sm:grid-cols-[5.5rem_minmax(7.75rem,1fr)] sm:bg-transparent sm:p-0">
+                <div className={cn("text-left", !compact && "sm:text-right")}>
+                  <p className="text-[11px] text-muted-foreground">{t("calendar.nextBilling")}</p>
+                  <p className="mt-0.5 whitespace-nowrap text-sm font-medium tabular-nums text-foreground">
+                    {formatDateOnlyMonthDay(item.subscription.nextBillingDate, locale)}
+                  </p>
+                </div>
+                <div className="text-right">
+                  <p className="text-[11px] text-muted-foreground">{t("subscription.field.price")}</p>
+                  <p className="mt-0.5 whitespace-nowrap text-sm font-semibold tabular-nums text-foreground">
+                    {formatCurrency(item.subscription.price, item.subscription.currency)}
+                  </p>
+                </div>
+              </div>
             )}
+            <div className="flex w-24 shrink-0 flex-col items-end gap-1.5">
+              <span
+                className={cn(
+                  "whitespace-nowrap text-xs font-semibold tabular-nums",
+                  item.daysUntil < 0
+                    ? "text-destructive"
+                    : item.daysUntil <= 7
+                      ? "text-warning"
+                      : "text-muted-foreground",
+                )}
+              >
+                {item.daysUntil < 0
+                  ? t("subscription.card.expiredDays", {
+                      days: Math.abs(item.daysUntil),
+                    })
+                  : item.daysUntil === 0
+                    ? t("upcoming.todayShort")
+                    : t("upcoming.daysShort", { days: item.daysUntil })}
+              </span>
+              {onRenew && isManualRenewEligible(item.subscription) ? (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="h-11 w-full shrink-0 gap-1.5 px-2"
+                  onClick={() => onRenew(item.subscription.id)}
+                >
+                  <RotateCw className="h-4 w-4" />
+                  <span>{t("subscription.renew")}</span>
+                </Button>
+              ) : item.subscription.autoRenew ? (
+                <span
+                  className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap text-xs font-medium text-muted-foreground"
+                  title={t("subscription.autoRenewHelp")}
+                >
+                  <CalendarClock className="h-4 w-4" aria-hidden="true" />
+                  <span>{t("subscription.autoRenew")}</span>
+                </span>
+              ) : (
+                <CalendarClock className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+              )}
+            </div>
           </div>
-        </div>
-      ))}
+        );
+      })}
     </div>
   );
 }
