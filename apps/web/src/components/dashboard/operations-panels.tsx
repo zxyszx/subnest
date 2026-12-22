@@ -1,6 +1,5 @@
 import {
   ArrowRight,
-  Wallet,
   CalendarClock,
   Clock,
   CircleDollarSign,
@@ -20,7 +19,6 @@ import { UNBOUND_PLATFORM_VALUE } from "@/lib/subscription-platform";
 type Overview = ReturnType<typeof buildOperationsOverview>;
 
 export function OperationsPanel({
-  fundingCount,
   todayCount,
   upcomingCount,
   overdueCount,
@@ -28,7 +26,6 @@ export function OperationsPanel({
   onSubscriptions,
   onMembers,
 }: {
-  fundingCount?: number | undefined;
   todayCount: number;
   upcomingCount: number;
   overdueCount: number;
@@ -39,39 +36,32 @@ export function OperationsPanel({
   const { t } = useI18n();
   const tasks = [
     {
-      label: t("dashboard.overdue"),
-      count: overdueCount,
-      icon: TriangleAlert,
-      style: "text-destructive",
-      action: () => onSubscriptions("overdue"),
-    },
-    {
-      label: t("dashboard.fundTask"),
-      count: fundingCount,
-      icon: Wallet,
-      style: "text-destructive",
-      action: () => document.getElementById("dashboard-funding")?.focus(),
-    },
-    {
       label: t("dashboard.dueToday"),
       count: todayCount,
       icon: Clock,
-      style: "text-amber-700 dark:text-amber-400",
+      style: "border-destructive/20 bg-destructive/5 text-destructive",
       action: () => onSubscriptions("today"),
     },
     {
       label: t("dashboard.subscriptionRenewals"),
       count: upcomingCount,
       icon: CalendarClock,
-      style: "text-primary",
+      style: "border-warning/25 bg-warning/5 text-foreground",
       action: () => onSubscriptions("all"),
     },
     {
       label: t("dashboard.memberRenewals"),
       count: memberCount,
       icon: UsersRound,
-      style: "text-primary",
+      style: "border-primary/20 bg-primary/5 text-foreground",
       action: onMembers,
+    },
+    {
+      label: t("dashboard.overdue"),
+      count: overdueCount,
+      icon: TriangleAlert,
+      style: "border-destructive/20 bg-destructive/5 text-destructive",
+      action: () => onSubscriptions("overdue"),
     },
   ];
   return (
@@ -79,28 +69,25 @@ export function OperationsPanel({
       <h2 className="sr-only">
         {t("dashboard.operations")}
       </h2>
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {tasks.map((task) => (
           <button
             key={task.label}
             type="button"
             onClick={task.action}
             className={cn(
-              "dashboard-task group flex min-h-20 items-center gap-3 rounded-xl border border-border/70 bg-card p-3 text-left transition-colors hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:px-4",
-              task.icon === UsersRound && "col-span-2 lg:col-span-1",
-              (task.count ?? 0) > 0 ? task.style : "text-muted-foreground",
+              "dashboard-task flex min-h-16 items-center gap-3 rounded-xl border p-3 text-left transition-colors hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:px-4",
+              task.count > 0 ? task.style : "border-border bg-card text-muted-foreground",
             )}
           >
-            <span className="hidden size-10 shrink-0 place-items-center rounded-lg bg-current/5 sm:grid">
-              <task.icon className="size-5" />
-            </span>
+            <task.icon className="hidden h-5 w-5 shrink-0 sm:block" />
             <span className="min-w-0 flex-1">
-              <span className="block text-xs font-medium text-muted-foreground">{task.label}</span>
-              <span className="mt-1 block text-2xl font-semibold tabular-nums">
-                {task.count ?? "—"}
+              <span className="block text-xs">{task.label}</span>
+              <span className="mt-1 block text-xl font-semibold tabular-nums">
+                {task.count}
               </span>
             </span>
-            <ArrowRight className="size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5" />
+            <ArrowRight className="h-4 w-4 shrink-0" />
           </button>
         ))}
       </div>

@@ -818,11 +818,23 @@ msgstr "Private workspace"
 
 #. js-lingui-explicit-id
 msgid "dashboard.overview"
-msgstr "Operations overview"
+msgstr "Renewal reminders"
 
 #. js-lingui-explicit-id
 msgid "dashboard.overviewHint"
-msgstr "Overdue items, renewals and funding gaps for the selected period."
+msgstr "Overdue subscription and member renewals and those due in the next 7 days."
+
+#. js-lingui-explicit-id
+msgid "dashboard.fundTask"
+msgstr "Accounts with insufficient funds: {count} · Top up"
+
+#. js-lingui-explicit-id
+msgid "dashboard.fundError"
+msgstr "Balances unavailable · View funds"
+
+#. js-lingui-explicit-id
+msgid "dashboard.fundShort"
+msgstr "Insufficient balance · Short by {currency} {amount}"
 
 #. js-lingui-explicit-id
 msgid "dashboard.active"
@@ -1284,163 +1296,3 @@ msgstr "Coverage of charges and reserve"
 #. js-lingui-explicit-id
 msgid "funds.breakdown"
 msgstr "Currency breakdown"
-
-#. js-lingui-explicit-id
-msgid "dashboard.fundShort"
-msgstr "Insufficient balance · Short by {currency} {amount}"
-
-#. js-lingui-explicit-id
-msgid "dashboard.fundTask"
-msgstr "Top-ups needed"
-
-#. js-lingui-explicit-id
-msgid "dashboard.fundWeek"
-msgstr "Funding alerts"
-
-#. js-lingui-explicit-id
-msgid "dashboard.weekGap"
-msgstr "Shortfall"
-
-#. js-lingui-explicit-id
-msgid "dashboard.noShort"
-msgstr "No projected shortfalls on recorded accounts"
-
-#. js-lingui-explicit-id
-msgid "dashboard.affected"
-msgstr "{count} affected"
-
-#. js-lingui-explicit-id
-msgid "dashboard.homeTab"
-msgstr "Overview"
-
-#. js-lingui-explicit-id
-msgid "dashboard.peopleTab"
-msgstr "Members"
-
-#. js-lingui-explicit-id
-msgid "dashboard.subTab"
-msgstr "Subscriptions"
-
-#. js-lingui-explicit-id
-msgid "dashboard.fundTab"
-msgstr "Funds"
-
-#. js-lingui-explicit-id
-msgid "dashboard.dayWindow"
-msgstr "{count} days"
-
-#. js-lingui-explicit-id
-msgid "dashboard.now"
-msgstr "Today"
-
-#. js-lingui-explicit-id
-msgid "dashboard.every"
-msgstr "All"
-
-#. js-lingui-explicit-id
-msgid "dashboard.moreRows"
-msgstr "Show more ({count} left)"
-
-#. js-lingui-explicit-id
-msgid "dashboard.late"
-msgstr "Overdue"
-
-#. js-lingui-explicit-id
-msgid "dashboard.otherGroup"
-msgstr "Other"
-
-#. js-lingui-explicit-id
-msgid "dashboard.none"
-msgstr "No matching records"
-
-#. js-lingui-explicit-id
-msgid "dashboard.inRange"
-msgstr "Due in range"
-
-#. js-lingui-explicit-id
-msgid "dashboard.notPaid"
-msgstr "Unpaid"
-
-#. js-lingui-explicit-id
-msgid "dashboard.paid"
-msgstr "Paid"
-
-#. js-lingui-explicit-id
-msgid "dashboard.partialBill"
-msgstr "Partial"
-
-#. js-lingui-explicit-id
-msgid "dashboard.closedBill"
-msgstr "Closed"
-
-#. js-lingui-explicit-id
-msgid "dashboard.platformMembers"
-msgstr "Seats by platform"
-
-#. js-lingui-explicit-id
-msgid "dashboard.paymentMix"
-msgstr "Current bill status"
-
-#. js-lingui-explicit-id
-msgid "dashboard.findPeople"
-msgstr "Find a member, contact or account"
-
-#. js-lingui-explicit-id
-msgid "dashboard.expiry"
-msgstr "Expiry date"
-
-#. js-lingui-explicit-id
-msgid "dashboard.position"
-msgstr "Seat {count}"
-
-#. js-lingui-explicit-id
-msgid "dashboard.collect"
-msgstr "Collect"
-
-#. js-lingui-explicit-id
-msgid "dashboard.timeline"
-msgstr "Scheduled charges including overdue"
-
-#. js-lingui-explicit-id
-msgid "dashboard.impacted"
-msgstr "Uncovered charges"
-
-#. js-lingui-explicit-id
-msgid "dashboard.showCharges"
-msgstr "{count} charges"
-
-#. js-lingui-explicit-id
-msgid "dashboard.manual"
-msgstr "Manual"
-
-#. js-lingui-explicit-id
-msgid "dashboard.insufficient"
-msgstr "Shortfall"
-
-#. js-lingui-explicit-id
-msgid "dashboard.monthRanks"
-msgstr "Monthly cost by platform"
-
-#. js-lingui-explicit-id
-msgid "dashboard.incomeRanks"
-msgstr "Monthly sharing income"
-
-#. js-lingui-explicit-id
-msgid "dashboard.methodShare"
-msgstr "Monthly costs by method"
-
-#. js-lingui-explicit-id
-msgid "dashboard.noPeople"
-msgstr "No member expirations in this period"
-
-#. js-lingui-explicit-id
-msgid "dashboard.dueBills"
-msgstr "Current open bills"
-
-#. js-lingui-explicit-id
-msgid "dashboard.expiryChart"
-msgstr "Seats expiring by day"
-
-#. js-lingui-explicit-id
-msgid "dashboard.sharedCosts"
-msgstr "Monthly sharing costs"

@@ -3,7 +3,7 @@ import { useI18n } from "@/i18n/I18nProvider";
 import type { SharingUpcomingSeatRenewal } from "@/lib/sharing-financials";
 import { formatDateOnlyMonthDay } from "@/lib/time/date-only";
 import { cn } from "@/lib/utils";
-import { ArrowRight, Users } from "lucide-react";
+import { ArrowRight, RefreshCw, Users } from "lucide-react";
 import { CalendarAccountIdentity } from "@/components/calendar-account-identity";
 
 interface SharingUpcomingRenewalsProps {
@@ -14,11 +14,11 @@ interface SharingUpcomingRenewalsProps {
   /** 仪表盘卡片使用紧凑密度；弹窗保留默认密度。 */
   emptyText?: string;
   density?: "default" | "compact";
-  onManageAccount?: (account: SharingUpcomingSeatRenewal["account"]) => void;
+  onRenew: (item: SharingUpcomingSeatRenewal) => void;
   onViewAll?: () => void;
 }
 
-export function SharingUpcomingRenewals({ items, emptyText, pending = false, limit = 5, showFooter = true, density = "default", onManageAccount, onViewAll }: SharingUpcomingRenewalsProps) {
+export function SharingUpcomingRenewals({ items, emptyText, pending = false, limit = 5, showFooter = true, density = "default", onRenew, onViewAll }: SharingUpcomingRenewalsProps) {
   const { t, locale, formatCurrency } = useI18n();
   const visibleItems = items.slice(0, limit);
   const compact = density === "compact";
@@ -108,8 +108,8 @@ export function SharingUpcomingRenewals({ items, emptyText, pending = false, lim
                   ? t("upcoming.todayShort")
                   : t("upcoming.daysShort", { days: daysUntilExpiry })}
             </span>
-            <Button type="button" variant="outline" size="sm" className={cn("shrink-0 gap-1.5", compact && "h-11 w-full px-2")} onClick={() => onManageAccount?.(account)}>
-              <Users className="h-4 w-4" />{t("sharing.manageMembers")}
+            <Button type="button" variant="outline" size="sm" className={cn("shrink-0 gap-1.5", compact && "h-11 w-full px-2")} onClick={() => onRenew({ account, seat, daysUntilExpiry })}>
+              <RefreshCw className="h-4 w-4" />{t("subscription.renew")}
             </Button>
           </div>
         </div>
