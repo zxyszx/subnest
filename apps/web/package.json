@@ -2,7 +2,7 @@
   "name": "@renewlet/client",
   "private": true,
   "license": "MIT",
-  "version": "0.3.158",
+  "version": "0.3.159",
   "type": "module",
   "scripts": {
     "dev": "vite --host 0.0.0.0",
@@ -105,7 +105,7 @@
     "eslint-plugin-react-refresh": "^0.5.3",
     "globals": "^17.9.0",
     "jsdom": "^30.0.1",
-    "parse5": "8.0.1",
+    "parse5": "8.1.1",
     "rollup-plugin-visualizer": "^7.1.1",
     "tailwindcss": "^4.3.3",
     "typescript": "6.0.3",

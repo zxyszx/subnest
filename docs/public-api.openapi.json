@@ -520,6 +520,316 @@
           }
         }
       }
+    },
+    "/api/public/v1/sharing/summary": {
+      "get": {
+        "tags": [
+          "Public API"
+        ],
+        "operationId": "getPublicApiSharingSummary",
+        "summary": "Read sharing totals by currency",
+        "description": "Counts all accounts and seats. Costs include all accounts. Revenue uses active and paused seats in their paid period. Expiration counts include active and paused seats with an expiry date, from today through day 7 or 30 inclusive in the owner's time zone. Outstanding excludes void and waived bills. Currency maps contain decimal strings without conversion.",
+        "security": [
+          {
+            "PublicApiBearer": []
+          }
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Successful response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiSharingSummaryResponse"
+                },
+                "examples": {
+                  "success": {
+                    "value": {
+                      "ok": true,
+                      "data": {
+                        "generatedAt": "2026-08-05T00:00:00Z",
+                        "accounts": {
+                          "total": 1,
+                          "active": 1,
+                          "paused": 0,
+                          "archived": 0,
+                          "capacity": 1
+                        },
+                        "seats": {
+                          "total": 1,
+                          "active": 1,
+                          "paused": 0,
+                          "vacant": 0,
+                          "archived": 0,
+                          "expiring7Days": 0,
+                          "expiring30Days": 1,
+                          "expired": 0
+                        },
+                        "monthlyRevenueByCurrency": {
+                          "CNY": "30"
+                        },
+                        "monthlyCostByCurrency": {
+                          "USD": "5"
+                        },
+                        "outstandingByCurrency": {
+                          "CNY": "21"
+                        },
+                        "receivables": {
+                          "pending": 0,
+                          "partial": 1,
+                          "overdue": 0
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, malformed, deleted, or unauthorized Public API token.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorResponse"
+                },
+                "examples": {
+                  "error": {
+                    "value": {
+                      "error": {
+                        "code": "UNAUTHORIZED",
+                        "message": "Unauthorized"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/public/v1/sharing/seats/due": {
+      "get": {
+        "tags": [
+          "Public API"
+        ],
+        "operationId": "listPublicApiSharingSeatsDue",
+        "summary": "List upcoming seat expirations",
+        "description": "Active and paused seats ordered by expiresAt, from today through today + days inclusive in the owner's time zone. Member names and free-text notes are visible to read tokens.",
+        "security": [
+          {
+            "PublicApiBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "days",
+            "in": "query",
+            "required": false,
+            "description": "Days ahead (1–366, default 30).",
+            "schema": {
+              "default": 30,
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 366
+            },
+            "example": 30
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiSharingSeatsDueResponse"
+                },
+                "examples": {
+                  "success": {
+                    "value": {
+                      "ok": true,
+                      "data": {
+                        "generatedAt": "2026-08-05T00:00:00Z",
+                        "days": 30,
+                        "items": [
+                          {
+                            "seatId": "seat1",
+                            "accountId": "account1",
+                            "subscriptionId": "sub1",
+                            "subscriptionName": "Video",
+                            "accountName": "Video #1",
+                            "seatNumber": 1,
+                            "memberName": "Alex",
+                            "monthlyPrice": "30",
+                            "currency": "CNY",
+                            "billingMonths": 1,
+                            "startDate": "2026-08-01",
+                            "expiresAt": "2026-09-01",
+                            "status": "active",
+                            "notes": ""
+                          }
+                        ]
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid query parameters.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorResponse"
+                },
+                "examples": {
+                  "error": {
+                    "value": {
+                      "error": {
+                        "code": "INVALID_QUERY",
+                        "message": "Invalid request parameters"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, malformed, deleted, or unauthorized Public API token.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorResponse"
+                },
+                "examples": {
+                  "error": {
+                    "value": {
+                      "error": {
+                        "code": "UNAUTHORIZED",
+                        "message": "Unauthorized"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/public/v1/sharing/receivables": {
+      "get": {
+        "tags": [
+          "Public API"
+        ],
+        "operationId": "listPublicApiSharingReceivables",
+        "summary": "List sharing receivables",
+        "description": "Ordered by dueDate. Outstanding is amount + feeAmount - paidAmount + refundAmount. Use the default filter for open bills.",
+        "security": [
+          {
+            "PublicApiBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "description": "Comma-separated stored statuses. Defaults to pending,partial,overdue. Also accepts paid,waived,void.",
+            "schema": {
+              "type": "string",
+              "pattern": "^\\s*(pending|partial|overdue|paid|waived|void)(\\s*,\\s*(pending|partial|overdue|paid|waived|void))*\\s*$"
+            },
+            "example": "pending,partial,overdue"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiSharingReceivablesResponse"
+                },
+                "examples": {
+                  "success": {
+                    "value": {
+                      "ok": true,
+                      "data": {
+                        "generatedAt": "2026-08-05T00:00:00Z",
+                        "items": [
+                          {
+                            "id": "bill1",
+                            "seatId": "seat1",
+                            "accountId": "account1",
+                            "subscriptionId": "sub1",
+                            "subscriptionName": "Video",
+                            "memberName": "Alex",
+                            "periodStart": "2026-08-01",
+                            "periodEnd": "2026-09-01",
+                            "dueDate": "2026-08-10",
+                            "amount": "30",
+                            "paidAmount": "10",
+                            "feeAmount": "1",
+                            "refundAmount": "0",
+                            "outstanding": "21",
+                            "currency": "CNY",
+                            "status": "partial"
+                          }
+                        ]
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid query parameters.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorResponse"
+                },
+                "examples": {
+                  "error": {
+                    "value": {
+                      "error": {
+                        "code": "INVALID_QUERY",
+                        "message": "Invalid request parameters"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, malformed, deleted, or unauthorized Public API token.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApiErrorResponse"
+                },
+                "examples": {
+                  "error": {
+                    "value": {
+                      "error": {
+                        "code": "UNAUTHORIZED",
+                        "message": "Unauthorized"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -1594,6 +1904,412 @@
             },
             "required": [
               "days",
+              "generatedAt",
+              "items"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "ok",
+          "data"
+        ],
+        "additionalProperties": false
+      },
+      "PublicApiSharingSummaryResponse": {
+        "type": "object",
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "const": true
+          },
+          "data": {
+            "type": "object",
+            "properties": {
+              "generatedAt": {
+                "type": "string"
+              },
+              "accounts": {
+                "type": "object",
+                "properties": {
+                  "total": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "active": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "paused": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "archived": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "capacity": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  }
+                },
+                "required": [
+                  "total",
+                  "active",
+                  "paused",
+                  "archived",
+                  "capacity"
+                ],
+                "additionalProperties": false
+              },
+              "seats": {
+                "type": "object",
+                "properties": {
+                  "total": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "active": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "paused": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "archived": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "vacant": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "expiring7Days": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "expiring30Days": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "expired": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  }
+                },
+                "required": [
+                  "total",
+                  "active",
+                  "paused",
+                  "archived",
+                  "vacant",
+                  "expiring7Days",
+                  "expiring30Days",
+                  "expired"
+                ],
+                "additionalProperties": false
+              },
+              "monthlyRevenueByCurrency": {
+                "type": "object",
+                "propertyNames": {
+                  "type": "string"
+                },
+                "additionalProperties": {
+                  "type": "string",
+                  "pattern": "^\\d+(?:\\.\\d{1,6})?$"
+                }
+              },
+              "monthlyCostByCurrency": {
+                "type": "object",
+                "propertyNames": {
+                  "type": "string"
+                },
+                "additionalProperties": {
+                  "type": "string",
+                  "pattern": "^\\d+(?:\\.\\d{1,6})?$"
+                }
+              },
+              "outstandingByCurrency": {
+                "type": "object",
+                "propertyNames": {
+                  "type": "string"
+                },
+                "additionalProperties": {
+                  "type": "string",
+                  "pattern": "^\\d+(?:\\.\\d{1,6})?$"
+                }
+              },
+              "receivables": {
+                "type": "object",
+                "properties": {
+                  "pending": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "partial": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "overdue": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  }
+                },
+                "required": [
+                  "pending",
+                  "partial",
+                  "overdue"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "generatedAt",
+              "accounts",
+              "seats",
+              "monthlyRevenueByCurrency",
+              "monthlyCostByCurrency",
+              "outstandingByCurrency",
+              "receivables"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "ok",
+          "data"
+        ],
+        "additionalProperties": false
+      },
+      "PublicApiSharingSeatsDueResponse": {
+        "type": "object",
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "const": true
+          },
+          "data": {
+            "type": "object",
+            "properties": {
+              "generatedAt": {
+                "type": "string"
+              },
+              "days": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 366
+              },
+              "items": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "accountId": {
+                      "type": "string"
+                    },
+                    "subscriptionId": {
+                      "type": "string"
+                    },
+                    "subscriptionName": {
+                      "type": "string"
+                    },
+                    "seatId": {
+                      "type": "string"
+                    },
+                    "memberName": {
+                      "type": "string"
+                    },
+                    "currency": {
+                      "type": "string"
+                    },
+                    "accountName": {
+                      "type": "string"
+                    },
+                    "seatNumber": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    "monthlyPrice": {
+                      "type": "string",
+                      "pattern": "^\\d+(?:\\.\\d{1,6})?$"
+                    },
+                    "billingMonths": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    "startDate": {
+                      "type": "string"
+                    },
+                    "expiresAt": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "active",
+                        "paused"
+                      ]
+                    },
+                    "notes": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "accountId",
+                    "subscriptionId",
+                    "subscriptionName",
+                    "seatId",
+                    "memberName",
+                    "currency",
+                    "accountName",
+                    "seatNumber",
+                    "monthlyPrice",
+                    "billingMonths",
+                    "startDate",
+                    "expiresAt",
+                    "status",
+                    "notes"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "generatedAt",
+              "days",
+              "items"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "ok",
+          "data"
+        ],
+        "additionalProperties": false
+      },
+      "PublicApiSharingReceivablesResponse": {
+        "type": "object",
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "const": true
+          },
+          "data": {
+            "type": "object",
+            "properties": {
+              "generatedAt": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "accountId": {
+                      "type": "string"
+                    },
+                    "subscriptionId": {
+                      "type": "string"
+                    },
+                    "subscriptionName": {
+                      "type": "string"
+                    },
+                    "seatId": {
+                      "type": "string"
+                    },
+                    "memberName": {
+                      "type": "string"
+                    },
+                    "currency": {
+                      "type": "string"
+                    },
+                    "id": {
+                      "type": "string"
+                    },
+                    "periodStart": {
+                      "type": "string"
+                    },
+                    "periodEnd": {
+                      "type": "string"
+                    },
+                    "dueDate": {
+                      "type": "string"
+                    },
+                    "amount": {
+                      "type": "string",
+                      "pattern": "^\\d+(?:\\.\\d{1,6})?$"
+                    },
+                    "paidAmount": {
+                      "type": "string",
+                      "pattern": "^\\d+(?:\\.\\d{1,6})?$"
+                    },
+                    "feeAmount": {
+                      "type": "string",
+                      "pattern": "^\\d+(?:\\.\\d{1,6})?$"
+                    },
+                    "refundAmount": {
+                      "type": "string",
+                      "pattern": "^\\d+(?:\\.\\d{1,6})?$"
+                    },
+                    "outstanding": {
+                      "type": "string",
+                      "pattern": "^-?\\d+(?:\\.\\d{1,6})?$"
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "pending",
+                        "partial",
+                        "overdue",
+                        "paid",
+                        "waived",
+                        "void"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "accountId",
+                    "subscriptionId",
+                    "subscriptionName",
+                    "seatId",
+                    "memberName",
+                    "currency",
+                    "id",
+                    "periodStart",
+                    "periodEnd",
+                    "dueDate",
+                    "amount",
+                    "paidAmount",
+                    "feeAmount",
+                    "refundAmount",
+                    "outstanding",
+                    "status"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
               "generatedAt",
               "items"
             ],

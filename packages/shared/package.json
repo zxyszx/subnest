@@ -2,7 +2,7 @@
   "name": "@renewlet/shared",
   "private": true,
   "license": "MIT",
-  "version": "0.3.158",
+  "version": "0.3.159",
   "type": "module",
   "exports": {
     "./schemas/api": "./src/schemas/api.ts",
