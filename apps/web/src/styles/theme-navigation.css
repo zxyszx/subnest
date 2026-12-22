@@ -1,0 +1,137 @@
+/* The hidden width probes and visible links must have identical geometry. */
+:root[data-interface-style] .workspace-shell :is([data-testid="app-header-desktop-nav"], .workspace-side-nav, #mobile-primary-navigation) :is(.reference-nav-button, a) {
+  color: var(--nav-text, hsl(var(--foreground)));
+  background: var(--nav-fill, var(--style-control));
+  border: var(--nav-stroke, var(--style-border-width, 1px)) solid var(--nav-line, var(--style-outline, hsl(var(--border))));
+  border-radius: var(--nav-radius, var(--style-control-radius, var(--style-radius)));
+  box-shadow: var(--nav-shadow, none);
+  font-weight: var(--nav-weight, 600);
+  letter-spacing: var(--nav-tracking, 0.015em);
+
+  &:is(:hover, [data-state="open"]) {
+    color: var(--nav-hover-text, hsl(var(--foreground)));
+    background: var(--nav-hover, hsl(var(--primary) / 0.1));
+    border-color: var(--nav-hover-line, hsl(var(--primary) / 0.42));
+  }
+
+  &[aria-current="page"] {
+    color: var(--nav-selected-text, hsl(var(--primary)));
+    background: var(--nav-selected, hsl(var(--primary) / 0.13));
+    border-color: var(--nav-selected-line, hsl(var(--primary) / 0.55));
+    box-shadow: var(--nav-selected-shadow, var(--nav-shadow, none));
+  }
+}
+
+:root[data-interface-style="pixel"] {
+  --nav-shadow: 4px 4px 0 hsl(var(--foreground) / 0.2);
+  --nav-selected-shadow: 2px 2px 0 hsl(var(--foreground) / 0.22);
+  --nav-selected: hsl(var(--primary) / 0.18);
+  --nav-selected-text: hsl(var(--foreground));
+}
+
+:root[data-interface-style="flat"] {
+  --nav-fill: hsl(var(--background) / 0.75);
+  --nav-selected-text: hsl(var(--foreground));
+  --nav-radius: 8px;
+  --nav-line: hsl(var(--border));
+  --nav-weight: 500;
+}
+
+:root[data-interface-style="anime"] {
+  --nav-radius: 0;
+  --nav-fill: hsl(var(--card));
+  --nav-line: transparent;
+  --nav-hover: hsl(var(--secondary));
+  --nav-selected: hsl(var(--primary));
+  --nav-selected-text: hsl(var(--primary-foreground));
+}
+
+:root[data-interface-style="anime"] :is(nav .reference-nav-button, #mobile-primary-navigation a) {
+  position: relative;
+  isolation: isolate;
+}
+
+:root[data-interface-style="anime"] :is(nav .reference-nav-button, #mobile-primary-navigation a)::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  border: 10px solid transparent;
+  border-image: url("/images/anime-lace.svg") 30 round;
+}
+
+:root[data-interface-style="premium"] {
+  --nav-fill: #fffdf8c7;
+  --nav-text: #665c4c;
+  --nav-line: #a87c2240;
+  --nav-hover: #a87c2217;
+  --nav-hover-line: #a87c2280;
+  --nav-hover-text: #6f4e0c;
+  --nav-selected: #a87c2221;
+  --nav-selected-line: #a87c22;
+  --nav-selected-shadow: inset 0 -2px #a87c22;
+  --nav-selected-text: #6f4e0c;
+  --nav-tracking: 0.025em;
+}
+:root[data-interface-style="premium"].dark {
+  --nav-fill: #d7a63d05;
+  --nav-text: #c5bba6;
+  --nav-line: #d7a63d3d;
+  --nav-hover: #d7a63d11;
+  --nav-hover-line: #e7be5c7a;
+  --nav-hover-text: #eadcbf;
+  --nav-selected: #d7a63d1a;
+  --nav-selected-line: #e7be5c9e;
+  --nav-selected-shadow: inset 0 -2px #d7a63d;
+  --nav-selected-text: #f0d58f;
+}
+:root[data-interface-style="premium"] .workspace-shell [data-testid="app-header-desktop-nav"] .reference-nav-button {
+  height: 2.05rem;
+  font-size: 0.8125rem;
+  padding-inline: 0.625rem;
+}
+
+:root:is([data-interface-style="glass"], [data-interface-style="meow"], [data-interface-style="naive"], [data-interface-style="ink"]) {
+  --nav-line: transparent;
+  --nav-fill: transparent;
+  --nav-hover-line: transparent;
+  --nav-selected-line: transparent;
+  --nav-tracking: normal;
+}
+
+:root[data-interface-style="glass"] {
+  --nav-hover: #ffffff73;
+  --nav-selected: hsl(var(--primary) / 0.12);
+  --nav-selected-text: hsl(var(--foreground));
+  --nav-selected-line: hsl(var(--primary) / 0.38);
+  --nav-selected-shadow: inset 0 1px 0 #ffffff52, 0 2px 10px #132f4930;
+}
+:root[data-interface-style="glass"].dark {
+  --nav-hover: #ffffff12;
+  --nav-selected-shadow: inset 0 1px 0 #ffffff26, 0 2px 10px #0004;
+}
+
+:root[data-interface-style="meow"] {
+  --nav-radius: 1.375rem;
+  --nav-weight: 500;
+  --nav-text: hsl(var(--muted-foreground));
+  --nav-selected: var(--style-nav-active);
+  --nav-selected-text: hsl(var(--style-primary));
+  --nav-stroke: 0;
+  --nav-hover: hsl(var(--secondary));
+}
+:root[data-interface-style="naive"] {
+  --nav-radius: 999px;
+  --nav-selected: hsl(var(--primary));
+  --nav-selected-text: hsl(var(--primary-foreground));
+  --nav-selected-shadow: inset 0 -3px hsl(var(--background) / 0.24);
+}
+:root[data-interface-style="ink"] {
+  --nav-radius: 0;
+  --nav-weight: 500;
+  --nav-hover: hsl(var(--foreground) / 0.06);
+  --nav-selected: transparent;
+  --nav-selected-text: hsl(var(--foreground));
+  --nav-selected-shadow: inset 0 -2px currentColor;
+}

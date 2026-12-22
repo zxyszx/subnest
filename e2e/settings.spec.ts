@@ -67,12 +67,12 @@ test("interface styles apply to navigation and dialogs and survive reload", asyn
 
   for (const [label, style, radius] of [
     ["妙妙屋像素", "pixel", "0px"],
-    ["扁平", "flat", "6px"],
-    ["幻想", "anime", "14px"],
+    ["扁平", "flat", "8px"],
+    ["幻想", "anime", "0px"],
     ["高级黑金", "premium", "2px"],
     ["Meow", "meow", "22px"],
-    ["天真", "naive", "14px"],
-    ["素墨", "ink", "10px"],
+    ["天真", "naive", "999px"],
+    ["素墨", "ink", "0px"],
     ["液态玻璃", "glass", "10px"],
   ] as const) {
     const choice = styles.getByRole("button", { name: label, exact: true });
@@ -223,5 +223,52 @@ test("settings save, language switch, and floating layer layout stability", asyn
   if (await discardChangesButton.isVisible()) {
     await discardChangesButton.click();
     await expect(discardChangesButton).toBeHidden();
+  }
+});
+
+test("expense navigation distinguishes boxed and continuous themes in both color modes", async ({ page }) => {
+  await page.setViewportSize({ width: 1560, height: 900 });
+  await page.goto("/expenses");
+  await expect(page.getByTestId("expense-dashboard")).toBeVisible();
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const root = page.locator("html");
+  const nav = page.getByTestId("app-header-desktop-nav");
+  const active = nav.getByRole("link", { name: "费用信息" });
+  const other = nav.getByRole("link", { name: "仪表盘" });
+  for (const style of ["pixel", "flat", "anime", "premium", "glass", "meow", "naive", "ink"]) {
+    await page.getByTestId("account-menu-trigger").click();
+    await page.locator(`.interface-style-option:has([data-style-icon="${style}"])`).click();
+    await page.keyboard.press("Escape");
+    await expect(root).toHaveAttribute("data-interface-style", style);
+    for (const mode of ["light", "dark"]) {
+      const dark = mode === "dark";
+      if (await root.evaluate(el => el.classList.contains("dark")) !== dark) {
+        await page.getByTestId("app-header-actions").getByRole("button", { name: "切换主题" }).click();
+      }
+      await expect.poll(() => root.evaluate(el => el.classList.contains("dark"))).toBe(dark);
+      await page.mouse.move(0, 0);
+      await expect(active).toHaveAttribute("aria-current", "page");
+      if (["glass", "meow", "naive", "ink"].includes(style)) {
+        await expect(other).toHaveCSS("border-color", "rgba(0, 0, 0, 0)");
+        await expect(other).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+        await expect(other).toHaveCSS("box-shadow", "none");
+      } else if (style === "anime") {
+        expect(await other.evaluate(el => getComputedStyle(el, "::after").borderImageSource)).toContain("anime-lace.svg");
+      } else {
+        await expect(other).not.toHaveCSS("border-color", "rgba(0, 0, 0, 0)");
+      }
+      if (style === "premium") {
+        await expect(page.locator(".workspace-shell")).toHaveCSS("background-image", /premium-pro-marks/);
+      }
+      await expect.poll(() => nav.evaluate(node => {
+        const links = node.querySelectorAll("a");
+        const looks = Array.from(links).map(link => {
+          const s = getComputedStyle(link);
+          return [s.backgroundColor, s.borderColor, s.boxShadow, s.color].join("/");
+        });
+        return looks[0] !== looks[1];
+      })).toBe(true);
+      await page.screenshot({ path: `artifacts/nav-review/${style}-${mode}.png`, animations: "disabled" });
+    }
   }
 });
