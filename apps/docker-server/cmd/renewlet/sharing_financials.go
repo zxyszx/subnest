@@ -20,11 +20,28 @@ func sharingAccountFinancialUnits(app core.App, record *core.Record) (int64, map
 	if err != nil {
 		return 0, nil, 0, nil, err
 	}
+	receivables, err := app.FindRecordsByFilter(
+		"sharing_receivables",
+		"user = {:user} && sharingAccount = {:account} && status != 'void' && status != 'waived'",
+		"dueDate,id",
+		0,
+		0,
+		dbx.Params{"user": record.GetString("user"), "account": record.Id},
+	)
+	if err != nil {
+		return 0, nil, 0, nil, err
+	}
+	today := todayDateOnly(time.Now(), schedulerSettingsForUser(app, record.GetString("user")).Timezone)
+	return sharingFinancialUnitsForRecords(record, seats, receivables, today)
+}
+
+// The dashboard loads the owner's records in batches, sharing the exact account calculation.
+func sharingFinancialUnitsForRecords(record *core.Record, seats, receivables []*core.Record, today string) (int64, map[string]string, int64, map[string]string, error) {
 	var monthlyRevenue int64
 	monthlyRevenueByCurrencyUnits := map[string]int64{}
-	today := todayDateOnly(time.Now(), schedulerSettingsForUser(app, record.GetString("user")).Timezone)
+
 	for _, seat := range seats {
-		if !sharingSeatWithinPaidPeriod(seat, today) {
+		if (seat.GetString("status") != "active" && seat.GetString("status") != "paused") || !sharingSeatWithinPaidPeriod(seat, today) {
 			continue
 		}
 		units, parseErr := moneyUnits(moneyForRecord(seat.GetString("monthlyPrice")))
@@ -38,29 +55,17 @@ func sharingAccountFinancialUnits(app core.App, record *core.Record) (int64, map
 		}
 		monthlyRevenueByCurrencyUnits[currency] += units
 	}
-	receivables, err := app.FindRecordsByFilter(
-		"sharing_receivables",
-		"user = {:user} && sharingAccount = {:account} && status != 'void' && status != 'waived'",
-		"dueDate,id",
-		0,
-		0,
-		dbx.Params{"user": record.GetString("user"), "account": record.Id},
-	)
-	if err != nil {
-		return 0, nil, 0, nil, err
-	}
 	var outstanding int64
 	outstandingByCurrencyUnits := map[string]int64{}
 	for _, receivable := range receivables {
 
-		amount, amountErr := moneyUnits(moneyForRecord(receivable.GetString("amount")))
-		paid, paidErr := moneyUnits(moneyForRecord(receivable.GetString("paidAmount")))
-		fee, feeErr := moneyUnits(moneyForRecord(receivable.GetString("feeAmount")))
-		refund, refundErr := moneyUnits(moneyForRecord(receivable.GetString("refundAmount")))
-		if amountErr != nil || paidErr != nil || feeErr != nil || refundErr != nil {
-			return 0, nil, 0, nil, errInvalidMoney
+		if status := receivable.GetString("status"); status == "void" || status == "waived" {
+			continue
 		}
-		remaining := amount + fee - paid + refund
+		remaining, err := sharingRemainingUnits(receivable)
+		if err != nil {
+			return 0, nil, 0, nil, err
+		}
 		if remaining > 0 {
 			outstanding += remaining
 			currency := strings.ToUpper(strings.TrimSpace(receivable.GetString("currency")))
@@ -85,4 +90,16 @@ func sharingSeatWithinPaidPeriod(seat *core.Record, today string) bool {
 	}
 	expiresAt := strings.TrimSpace(seat.GetString("expiresAt"))
 	return expiresAt == "" || expiresAt >= today
+}
+
+func sharingRemainingUnits(receivable *core.Record) (int64, error) {
+	amount, amountErr := moneyUnits(moneyForRecord(receivable.GetString("amount")))
+	paid, paidErr := moneyUnits(moneyForRecord(receivable.GetString("paidAmount")))
+	fee, feeErr := moneyUnits(moneyForRecord(receivable.GetString("feeAmount")))
+	refund, refundErr := moneyUnits(moneyForRecord(receivable.GetString("refundAmount")))
+	if amountErr != nil || paidErr != nil || feeErr != nil || refundErr != nil {
+		return 0, errInvalidMoney
+	}
+	remaining := amount + fee - paid + refund
+	return remaining, nil
 }

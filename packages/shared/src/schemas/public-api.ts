@@ -178,3 +178,45 @@ export type PublicApiSubscriptionResponse = z.infer<typeof publicApiSubscription
 export type PublicApiStatusResponse = z.infer<typeof publicApiStatusPayloadSchema>;
 export type PublicApiDueItem = z.infer<typeof publicApiDueItemSchema>;
 export type PublicApiDueResponse = z.infer<typeof publicApiDuePayloadSchema>;
+
+const sharingCount = z.number().int().nonnegative();
+const sharingMoney = z.string().regex(/^\d+(?:\.\d{1,6})?$/);
+const sharingTotals = z.record(z.string(), sharingMoney);
+const sharingCounts = { total: sharingCount, active: sharingCount, paused: sharingCount, archived: sharingCount };
+const sharingIdentity = {
+  accountId: z.string(), subscriptionId: z.string(), subscriptionName: z.string(),
+  seatId: z.string(), memberName: z.string(), currency: z.string(),
+};
+export const publicApiSharingSummaryResponseSchema = apiSuccessResponseSchema(z.object({
+  generatedAt: z.string(),
+  accounts: z.object({ ...sharingCounts, capacity: sharingCount }).strict(),
+  seats: z.object({
+    ...sharingCounts, vacant: sharingCount, expiring7Days: sharingCount, expiring30Days: sharingCount, expired: sharingCount,
+  }).strict(),
+  monthlyRevenueByCurrency: sharingTotals,
+  monthlyCostByCurrency: sharingTotals,
+  outstandingByCurrency: sharingTotals,
+  receivables: z.object({ pending: sharingCount, partial: sharingCount, overdue: sharingCount }).strict(),
+}).strict());
+
+export const publicApiSharingSeatsDueResponseSchema = apiSuccessResponseSchema(z.object({
+  generatedAt: z.string(), days: z.number().int().min(1).max(366),
+  items: z.array(z.object({
+    ...sharingIdentity, accountName: z.string(), seatNumber: z.number().int().positive(),
+    monthlyPrice: sharingMoney, billingMonths: z.number().int().positive(), startDate: z.string(),
+    expiresAt: z.string(), status: z.enum(["active", "paused"]), notes: z.string(),
+  }).strict()),
+}).strict());
+
+const billStatus = z.enum(["pending", "partial", "overdue", "paid", "waived", "void"]);
+export const publicApiSharingReceivablesQuerySchema = z.object({
+  status: z.string().regex(/^\s*(pending|partial|overdue|paid|waived|void)(\s*,\s*(pending|partial|overdue|paid|waived|void))*\s*$/).optional(),
+}).strict();
+export const publicApiSharingReceivablesResponseSchema = apiSuccessResponseSchema(z.object({
+  generatedAt: z.string(),
+  items: z.array(z.object({
+    ...sharingIdentity, id: z.string(), periodStart: z.string(), periodEnd: z.string(), dueDate: z.string(),
+    amount: sharingMoney, paidAmount: sharingMoney, feeAmount: sharingMoney, refundAmount: sharingMoney,
+    outstanding: z.string().regex(/^-?\d+(?:\.\d{1,6})?$/), status: billStatus,
+  }).strict()),
+}).strict());

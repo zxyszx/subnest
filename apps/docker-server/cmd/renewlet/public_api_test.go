@@ -278,3 +278,98 @@ func publicAPITestListContainsStartDateNull(items []publicAPISubscriptionRespons
 	}
 	return false
 }
+
+func TestPublicAPISharing(t *testing.T) {
+	f := newLedgerFixture(t)
+	other, _ := createRouteTestUser(t, f.app, "sharing-other")
+	settings := defaultAppSettings()
+	settings.Timezone = "Pacific/Kiritimati"
+	createCalendarFeedTestSettings(t, f.app, f.user, settings)
+	today := todayDateOnly(time.Now(), settings.Timezone)
+	token := func(owner string) string {
+		_, plain, err := createAPITokenRecord(f.app, owner, "Dashboard")
+		if err != nil {
+			t.Fatal(err)
+		}
+		return "Bearer " + plain
+	}
+	own, empty := token(f.user.Id), token(other.Id)
+	get := func(path, auth string, code int) map[string]any {
+		t.Helper()
+		res := serveTestRequest(t, f.app, http.MethodGet, "/api/public/v1/sharing/"+path, "", auth)
+		if res.Code != code {
+			t.Fatalf("%s: %d %s", path, res.Code, res.Body.String())
+		}
+		if code != 200 {
+			return nil
+		}
+		if res.Header().Get("Cache-Control") != "no-store" {
+			t.Fatal("missing no-store")
+		}
+		for _, key := range []string{"loginAccount", "encryptedCredentials", "verificationLink", "cardLast4", "contact", "memberContact", "memberContactType", "backupSourceId", "backupDigest", "familyVerification", "mailboxId", "totpAccountId", "ledger@example.test", "private-test"} {
+			if strings.Contains(res.Body.String(), key) {
+				t.Fatalf("%s leaked %s", path, key)
+			}
+		}
+		return decodeAPISuccessDataForTest[map[string]any](t, res.Body.Bytes())
+	}
+	f.seat.Set("startDate", today)
+	f.seat.Set("expiresAt", today)
+	f.seat.Set("contact", "private-test")
+	if err := f.app.Save(f.seat); err != nil {
+		t.Fatal(err)
+	}
+	for i, d := range []int{31, 30, -1, 7} {
+		saveInboxTestRecord(t, f.app, "sharing_seats", map[string]any{"user": f.user.Id, "sharingAccount": f.account.Id, "seatNumber": i + 2, "status": "paused", "expiresAt": addDateOnly(today, d), "monthlyPrice": "2.5", "currency": "USD"})
+	}
+	b := f.bill(t, "100.1", "60", "CNY", "partial")
+	b.Set("feeAmount", "2.25")
+	b.Set("refundAmount", "5")
+	b.Set("memberName", "Alice")
+	b.Set("memberContact", "private-test")
+	if err := f.app.Save(b); err != nil {
+		t.Fatal(err)
+	}
+	f.bill(t, "10", "10", "CNY", "paid")
+	for _, path := range []string{"summary", "seats/due", "receivables"} {
+		get(path, "", 401)
+		get(path, "Bearer invalid", 401)
+		data := get(path, empty, 200)
+		if path == "summary" {
+			if data["accounts"].(map[string]any)["total"] != float64(0) || data["seats"].(map[string]any)["total"] != float64(0) || len(data["outstandingByCurrency"].(map[string]any)) != 0 {
+				t.Fatal(data)
+			}
+		} else if len(data["items"].([]any)) != 0 {
+			t.Fatal(data)
+		}
+	}
+	for _, path := range []string{"seats/due?days=0", "seats/due?days=367", "seats/due?days=x", "receivables?status=partial,bad"} {
+		get(path, own, 400)
+	}
+	due := get("seats/due", own, 200)["items"].([]any)
+	if len(due) != 3 || due[0].(map[string]any)["seatId"] != f.seat.Id || due[2].(map[string]any)["expiresAt"] != addDateOnly(today, 30) {
+		t.Fatal(due)
+	}
+	bills := get("receivables", own, 200)["items"].([]any)
+	if len(bills) != 1 || bills[0].(map[string]any)["outstanding"] != "47.35" || bills[0].(map[string]any)["memberName"] != "Alice" {
+		t.Fatal(bills)
+	}
+	if len(get("receivables?status=paid,partial", own, 200)["items"].([]any)) != 2 || len(get("receivables?status=paid", own, 200)["items"].([]any)) != 1 {
+		t.Fatal("status filter")
+	}
+	data := get("summary", own, 200)
+	seats := data["seats"].(map[string]any)
+	rev := data["monthlyRevenueByCurrency"].(map[string]any)
+	if seats["expired"] != float64(1) || seats["expiring7Days"] != float64(2) || seats["expiring30Days"] != float64(3) || rev["USD"] != "7.5" || rev["CNY"] != "100" || data["monthlyCostByCurrency"].(map[string]any)["CNY"] != "1" || data["outstandingByCurrency"].(map[string]any)["CNY"] != "47.35" {
+		t.Fatal(data)
+	}
+	sub, err := f.app.FindRecordById("subscriptions", f.account.GetString("subscription"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	sub.Set("extra", map[string]any{"familyVerification": map[string]string{"mailboxId": "private-test"}, "safe": "ok", "nested": []any{map[string]string{"cardLast4": "private-test"}}})
+	extra := publicAPISubscriptionFromRecord(sub).Extra
+	if extra["safe"] != "ok" || extra["familyVerification"] != nil || len(extra["nested"].([]any)[0].(map[string]any)) != 0 {
+		t.Fatal(extra)
+	}
+}

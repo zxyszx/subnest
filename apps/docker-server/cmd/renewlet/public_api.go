@@ -498,7 +498,9 @@ func publicAPISubscriptionFromRecord(record *core.Record) publicAPISubscriptionR
 		out.OneTimeTermCount = record.GetInt("oneTimeTermCount")
 		out.OneTimeTermUnit = strings.TrimSpace(record.GetString("oneTimeTermUnit"))
 	}
+	stripPublicPrivateFields(out.Extra)
 	if costSharing := subscriptionRecordJSONMap(record, "costSharing"); len(costSharing) > 0 {
+		stripPublicPrivateFields(costSharing)
 		out.CostSharing = costSharing
 	}
 	if !record.GetDateTime("created").IsZero() {
@@ -615,4 +617,24 @@ func bearerTokenFromRequest(request *http.Request) string {
 func setPublicAPIHeaders(headers http.Header) {
 	headers.Set("Cache-Control", "no-store")
 	headers.Set("X-Content-Type-Options", "nosniff")
+}
+
+// Only dynamic subscription metadata needs recursive filtering. Sharing DTOs
+// explicitly select fields and never serialize PocketBase records.
+func stripPublicPrivateFields(value any) {
+	switch v := value.(type) {
+	case map[string]any:
+		for k, item := range v {
+			switch strings.ToLower(k) {
+			case "loginaccount", "encryptedcredentials", "verificationlink", "cardlast4", "contact", "membercontact", "membercontacttype", "backupsourceid", "backupdigest", "familyverification", "mailboxid", "totpaccountid":
+				delete(v, k)
+			default:
+				stripPublicPrivateFields(item)
+			}
+		}
+	case []any:
+		for _, item := range v {
+			stripPublicPrivateFields(item)
+		}
+	}
 }

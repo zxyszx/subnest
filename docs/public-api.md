@@ -242,3 +242,152 @@ Success response example:
 }
 ```
 
+### GET `/api/public/v1/sharing/summary`
+
+Counts all accounts and seats. Costs include all accounts. Revenue uses active and paused seats in their paid period. Expiration counts include active and paused seats with an expiry date, from today through day 7 or 30 inclusive in the owner's time zone. Outstanding excludes void and waived bills. Currency maps contain decimal strings without conversion.
+
+Parameters:
+
+None.
+
+Example:
+
+```bash
+curl -H "Authorization: Bearer rlt_your_token" "https://renewlet.example.com/api/public/v1/sharing/summary"
+```
+
+Success response example:
+
+```json
+{
+  "ok": true,
+  "data": {
+    "generatedAt": "2026-08-05T00:00:00Z",
+    "accounts": {
+      "total": 1,
+      "active": 1,
+      "paused": 0,
+      "archived": 0,
+      "capacity": 1
+    },
+    "seats": {
+      "total": 1,
+      "active": 1,
+      "paused": 0,
+      "vacant": 0,
+      "archived": 0,
+      "expiring7Days": 0,
+      "expiring30Days": 1,
+      "expired": 0
+    },
+    "monthlyRevenueByCurrency": {
+      "CNY": "30"
+    },
+    "monthlyCostByCurrency": {
+      "USD": "5"
+    },
+    "outstandingByCurrency": {
+      "CNY": "21"
+    },
+    "receivables": {
+      "pending": 0,
+      "partial": 1,
+      "overdue": 0
+    }
+  }
+}
+```
+
+### GET `/api/public/v1/sharing/seats/due`
+
+Active and paused seats ordered by expiresAt, from today through today + days inclusive in the owner's time zone. Member names and free-text notes are visible to read tokens.
+
+Parameters:
+
+| Name | In | Required | Description |
+| --- | --- | --- | --- |
+| `days` | `query` | no | Days ahead (1–366, default 30). |
+
+Example:
+
+```bash
+curl -H "Authorization: Bearer rlt_your_token" "https://renewlet.example.com/api/public/v1/sharing/seats/due?days=30"
+```
+
+Success response example:
+
+```json
+{
+  "ok": true,
+  "data": {
+    "generatedAt": "2026-08-05T00:00:00Z",
+    "days": 30,
+    "items": [
+      {
+        "seatId": "seat1",
+        "accountId": "account1",
+        "subscriptionId": "sub1",
+        "subscriptionName": "Video",
+        "accountName": "Video #1",
+        "seatNumber": 1,
+        "memberName": "Alex",
+        "monthlyPrice": "30",
+        "currency": "CNY",
+        "billingMonths": 1,
+        "startDate": "2026-08-01",
+        "expiresAt": "2026-09-01",
+        "status": "active",
+        "notes": ""
+      }
+    ]
+  }
+}
+```
+
+### GET `/api/public/v1/sharing/receivables`
+
+Ordered by dueDate. Outstanding is amount + feeAmount - paidAmount + refundAmount. Use the default filter for open bills.
+
+Parameters:
+
+| Name | In | Required | Description |
+| --- | --- | --- | --- |
+| `status` | `query` | no | Comma-separated stored statuses. Defaults to pending,partial,overdue. Also accepts paid,waived,void. |
+
+Example:
+
+```bash
+curl -H "Authorization: Bearer rlt_your_token" "https://renewlet.example.com/api/public/v1/sharing/receivables?status=pending,partial,overdue"
+```
+
+Success response example:
+
+```json
+{
+  "ok": true,
+  "data": {
+    "generatedAt": "2026-08-05T00:00:00Z",
+    "items": [
+      {
+        "id": "bill1",
+        "seatId": "seat1",
+        "accountId": "account1",
+        "subscriptionId": "sub1",
+        "subscriptionName": "Video",
+        "memberName": "Alex",
+        "periodStart": "2026-08-01",
+        "periodEnd": "2026-09-01",
+        "dueDate": "2026-08-10",
+        "amount": "30",
+        "paidAmount": "10",
+        "feeAmount": "1",
+        "refundAmount": "0",
+        "outstanding": "21",
+        "currency": "CNY",
+        "status": "partial"
+      }
+    ]
+  }
+}
+```
+
