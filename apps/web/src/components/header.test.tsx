@@ -74,6 +74,7 @@ vi.mock("@/i18n/I18nProvider", () => ({
         "nav.settings": "设置",
         "nav.sharing": "会员共享",
         "nav.funds": "资金管理",
+        "nav.expenses": "费用信息",
         "nav.statistics": "统计",
         "nav.subscriptions": "订阅服务",
         "system.badgeUpdate": "可更新到 v{version}",
@@ -321,8 +322,8 @@ describe("Header system version entry", () => {
     expect(subscriptionLabel).not.toHaveClass("sr-only", "xl:not-sr-only");
 
     expect(within(desktopNav).getByRole("link", { name: "统计" })).toBeInTheDocument();
-    expect(within(desktopNav).getAllByRole("link")).toHaveLength(8);
-    expect(screen.getByTestId("app-header").querySelector('a[href="/expenses"], a[href="/members"]')).toBeNull();
+    expect(within(desktopNav).getAllByRole("link")).toHaveLength(9);
+    expect(screen.getByTestId("app-header").querySelector('a[href="/members"]')).toBeNull();
     expect(within(desktopNav).queryByRole("button", { name: "更多" })).not.toBeInTheDocument();
     expect(within(desktopNav).getByRole("link", { name: "设置" })).toBeInTheDocument();
     expect(screen.getByTestId("account-menu-trigger")).not.toHaveClass("lg:hidden");
@@ -336,8 +337,8 @@ describe("Header system version entry", () => {
     const trigger = screen.getByTestId("app-header-mobile-menu");
     await user.click(trigger);
     const nav = screen.getByTestId("app-header-mobile-nav");
-    expect(within(nav).getAllByRole("link")).toHaveLength(8);
-    expect(nav.querySelector('a[href="/expenses"], a[href="/members"]')).toBeNull();
+    expect(within(nav).getAllByRole("link")).toHaveLength(9);
+    expect(nav.querySelector('a[href="/members"]')).toBeNull();
     expect(nav).not.toHaveClass("fixed", "bottom-0");
     expect(within(nav).getByRole("link", { name: "订阅服务" })).toHaveAttribute("href", "/subscriptions");
     expect(within(nav).getByRole("link", { name: "会员共享" })).toBeInTheDocument();

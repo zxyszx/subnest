@@ -617,6 +617,14 @@ msgstr "Purple"
 
 #. js-lingui-explicit-id
 #: src/i18n/descriptors/common.ts:57
+msgid "nav.expenses"
+msgstr "Expense information"
+
+#. js-lingui-explicit-id
+msgid "expensePreview.text97"
+msgstr "Expense navigation"
+
+#. js-lingui-explicit-id
 msgid "nav.statistics"
 msgstr "Statistics"
 

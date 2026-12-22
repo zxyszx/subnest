@@ -466,7 +466,7 @@ test("funds records balances, pools subscriptions and adapts to mobile", async (
       });
     }
     await page.reload();
-    const row = page.locator("article").filter({ hasText: "gomoney" });
+    const row = page.locator("article").filter({ hasText: "gomoney" }).filter({ hasText: "NGN" });
     await expect(row).toContainText("29,500");
     await row.getByRole("button", { name: "录入余额" }).click();
     const dialog = page.getByRole("dialog");

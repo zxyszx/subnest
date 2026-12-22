@@ -617,6 +617,14 @@ msgstr "紫"
 
 #. js-lingui-explicit-id
 #: src/i18n/descriptors/common.ts:57
+msgid "nav.expenses"
+msgstr "费用信息"
+
+#. js-lingui-explicit-id
+msgid "expensePreview.text97"
+msgstr "费用信息导航"
+
+#. js-lingui-explicit-id
 msgid "nav.statistics"
 msgstr "统计"
 

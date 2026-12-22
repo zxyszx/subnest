@@ -54,6 +54,8 @@ export const messages = [
   msg({ id: "nav.online2fa", message: "在线 2FA" }),
   msg({ id: "nav.sharedInbox", message: "共享收件箱" }),
   msg({ id: "nav.calendar", message: "日历" }),
+  msg({ id: "nav.expenses", message: "费用信息" }),
+  msg({ id: "expensePreview.text97", message: "费用信息导航" }),
   msg({ id: "nav.statistics", message: "统计" }),
   msg({ id: "nav.settings", message: "设置" }),
   msg({ id: "nav.more", message: "更多" }),
