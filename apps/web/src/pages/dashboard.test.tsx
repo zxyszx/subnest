@@ -1,5 +1,5 @@
 // Dashboard 页面测试保护首页 hook 装配和统计入口，避免页面层绕过 domain 模型直接计算金额。
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -442,7 +442,7 @@ describe("Dashboard operations overview", () => {
     expect(screen.getByText("已过期 1 天")).toBeInTheDocument();
     await userEvent
       .setup()
-      .click(screen.getByRole("button", { name: "管理车友" }));
+      .click(within(document.getElementById("dashboard-member-renewals")!).getByRole("button", { name: "续费" }));
     expect(
       await screen.findByRole("dialog", { name: "家庭共享 2" }),
     ).toHaveTextContent("netflix@example.com");

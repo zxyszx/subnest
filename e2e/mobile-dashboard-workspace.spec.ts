@@ -13,7 +13,7 @@ for (const mode of ["light", "dark"] as const) {
     await page.goto("/");
     await page.evaluate(() => localStorage.setItem("subnest_interface_style", "classic"));
     await page.reload();
-    await expect(page.getByRole("heading", { name: "经营总览" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "续费提醒" })).toBeVisible();
     const root = page.locator("html");
     await expect(root).toHaveAttribute("data-interface-style", "pixel");
     const menuTrigger = page.getByTestId("account-menu-trigger");
@@ -152,6 +152,11 @@ test("dashboard supports horizontal desktop navigation, manual renewal and mobil
     notes: null,
     createdAt: "2026-10-12T08:00:00Z",
   }));
+  await page.route("**/api/app/funds", route => route.fulfill({ json: {
+    ok: true, data: { accounts: [
+      { method: "gomoney", currency: "CNY", balance: 200_000_000, reserve: 0, revision: 1 },
+    ] },
+  } }));
   let memberDueSoon = false;
   await page.route("**/api/app/sharing/accounts**", async (route) => {
     const account = accounts.find((item) =>
@@ -199,7 +204,7 @@ test("dashboard supports horizontal desktop navigation, manual renewal and mobil
   for (const name of names)
     await createProductSubscriptionSeed(page, {
       name,
-      price: "40",
+      price: "40", paymentMethod: "gomoney",
       startDate: "2026-10-01",
       nextBillingDate: "2026-10-16",
       autoRenew: false,
@@ -207,24 +212,25 @@ test("dashboard supports horizontal desktop navigation, manual renewal and mobil
     });
   await createProductSubscriptionSeed(page, {
     name: "Renew Today",
-    price: "40",
+    price: "40", paymentMethod: "gomoney",
     startDate: "2026-10-01",
     nextBillingDate: "2026-10-15",
     autoRenew: false,
   });
   await createProductSubscriptionSeed(page, {
     name: "Renew Overdue",
-    price: "40",
+    price: "40", paymentMethod: "gomoney",
     startDate: "2026-10-01",
     nextBillingDate: "2026-10-14",
     autoRenew: false,
   });
   await page.reload();
-  await expect(page.getByRole("heading", { name: "经营总览" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "续费提醒" })).toBeVisible();
   await expect(page.getByTestId("dashboard-revenue-chart")).toHaveCount(0);
   await expect(page.getByText("扣款失败", { exact: true })).toHaveCount(0);
   const output = "artifacts/dashboard";
   await mkdir(output, { recursive: true });
+  await expect(page.locator("#dashboard-subscription-renewals").getByRole("link",{name:/1 个账户余额不足/})).toHaveAttribute("href","/funds");
   const originalViewport = page.viewportSize()!;
   for (const path of ["/", "/subscriptions", "/sharing"]) {
     await page.goto(path);
@@ -257,6 +263,7 @@ test("dashboard supports horizontal desktop navigation, manual renewal and mobil
   await page.goto("/");
   await page.setViewportSize(originalViewport);
   const sidebar = page.getByTestId("workspace-sidebar");
+  await expect(page.locator("time.dashboard-period")).toHaveText(/^\d{2}:00:00$/);
   const renewalWorkspace = page.getByTestId("dashboard-renewal-workspace");
   await expect(renewalWorkspace).toBeVisible();
   await expect(renewalWorkspace).toHaveCSS("border-top-width", "0px");
@@ -355,6 +362,9 @@ test("dashboard supports horizontal desktop navigation, manual renewal and mobil
   await page.getByRole("button", { name: /订阅续费\s*7/ }).click();
   const worklist = page.getByRole("dialog", { name: "订阅续费" });
   await expect(worklist).toBeVisible();
+  await expect(worklist.getByText(/余额不足 · 累计差/)).toHaveCount(2);
+  await expect(worklist.getByText(/余额不足 · 累计差 CNY 40/)).toBeVisible();
+  await expect(worklist.getByText(/余额不足 · 累计差 CNY 80/)).toBeVisible();
   await expect(
     worklist.getByRole("button", { name: "续费", exact: true }),
   ).toHaveCount(7);
@@ -449,5 +459,11 @@ test("dashboard supports horizontal desktop navigation, manual renewal and mobil
     await page.screenshot({ path: `${output}/screenshot-renewal-accounts-mobile.png`, fullPage: true, animations: "disabled" });
     await page.setViewportSize({ width: 844, height: 375 });
     await expectNoHorizontalOverflow(page, "dashboard renewal landscape");
+    await page.route("**/api/app/sharing/seats/dashboard-account-0-1/renewal-bills?*", route =>
+      route.fulfill({ json: { ok: true, data: { bills: [] } } }));
+    await page.locator("#dashboard-member-renewals").getByRole("button", { name: "续费", exact: true }).first().click();
+    const memberForm = page.getByRole("dialog", { name: "续费 #1" });
+    await expect(memberForm).toContainText("member0@example.test");
+    await expect(memberForm).toContainText("从原到期日期开始顺延");
   }
 });

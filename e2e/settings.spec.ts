@@ -32,7 +32,7 @@ test("eight styles keep dashboard navigation usable on mobile and desktop", asyn
       if (mobile) await page.getByTestId("app-header-mobile-menu").click();
       const nav = page.getByTestId(mobile ? "app-header-mobile-nav" : "app-header-desktop-nav");
       await expect(nav.getByRole("link", { name: "仪表盘", exact: true })).toHaveAttribute("aria-current", "page");
-      await expect(page.getByTestId("app-header").locator('a[href="/expenses"], a[href="/members"]')).toHaveCount(0);
+      await expect(page.getByTestId("app-header").locator('a[href="/members"]')).toHaveCount(0);
       await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
       await page.screenshot({ path: `artifacts/themes/${style}-${width}.png`, animations: "disabled" });
       if (mobile) await page.keyboard.press("Escape");
@@ -40,9 +40,17 @@ test("eight styles keep dashboard navigation usable on mobile and desktop", asyn
   }
 });
 
-test("retired preview bookmarks redirect and system user management stays in settings", async ({ page }) => {
+test("expense tabs work and the retired members bookmark redirects and system user management stays in settings", async ({ page }) => {
   await page.goto("/expenses");
-  await expect(page).toHaveURL("/");
+  const expenses = page.getByTestId("expense-dashboard");
+  await expect(expenses).toBeVisible();
+  await expect(expenses.getByRole("tab")).toHaveCount(4);
+  for (const tab of await expenses.getByRole("tab").all()) {
+    await tab.click();
+    await expect(tab).toHaveAttribute("aria-selected", "true");
+  }
+  await expenses.getByRole("button", { name: "本周" }).click();
+  await expect(expenses.getByRole("button", { name: "本周" })).toHaveAttribute("aria-pressed", "true");
   await page.goto("/members");
   await expect(page).toHaveURL("/sharing");
   await gotoSettingsSectionAfterHydration(page, "settings-account");
@@ -98,7 +106,8 @@ test("interface styles apply to navigation and dialogs and survive reload", asyn
   await page.getByRole("button", { name: "切换到侧边栏" }).click();
   const sidebar = page.getByTestId("app-header-sidebar");
   await expect(sidebar.getByRole("link", { name: "设置", exact: true })).toHaveAttribute("aria-current", "page");
-  await expect(sidebar.locator('a[href="/expenses"], a[href="/members"]')).toHaveCount(0);
+  await expect(sidebar.locator('a[href="/expenses"]')).toBeVisible();
+  await expect(sidebar.locator('a[href="/members"]')).toHaveCount(0);
   await expect(sidebar).toHaveCSS("width", "208px");
   await page.getByRole("button", { name: "收起侧边栏" }).click();
   await expect(sidebar).toHaveCSS("width", "64px");

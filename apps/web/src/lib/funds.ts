@@ -38,10 +38,11 @@ export function planFunds(
   funds: Fund[],
   today: string,
   next: boolean,
+  through?: string,
 ) {
   const month = today.slice(0, 7) + "-01";
   const start = next ? addDateOnly(month, { months: 1 }) : month;
-  const end = addDateOnly(start, { months: 1 });
+  const end = through ? addDateOnly(through, { days: 1 }) : addDateOnly(start, { months: 1 });
   const groups = new Map<string, Bucket>();
   function group(method: string, currency: string) {
     const key = fundKey(method, currency);

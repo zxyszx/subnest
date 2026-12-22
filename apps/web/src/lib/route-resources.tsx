@@ -129,6 +129,12 @@ export const routeResources = {
     loadData: loadCalendarData,
     usesPrivateShell: true,
   },
+  expenses: {
+    path: "/expenses",
+    load: () => import("@/expense-preview/reference-dashboard"),
+    fallback: LightweightRouteFallback,
+    usesPrivateShell: true,
+  },
   statistics: {
     path: "/statistics",
     load: loadStatistics,

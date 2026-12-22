@@ -617,6 +617,14 @@ msgstr "紫"
 
 #. js-lingui-explicit-id
 #: src/i18n/descriptors/common.ts:57
+msgid "nav.expenses"
+msgstr "费用信息"
+
+#. js-lingui-explicit-id
+msgid "expensePreview.text97"
+msgstr "费用信息导航"
+
+#. js-lingui-explicit-id
 msgid "nav.statistics"
 msgstr "统计"
 
@@ -818,11 +826,23 @@ msgstr "私有工作空间"
 
 #. js-lingui-explicit-id
 msgid "dashboard.overview"
-msgstr "经营总览"
+msgstr "续费提醒"
 
 #. js-lingui-explicit-id
 msgid "dashboard.overviewHint"
-msgstr "续费、车位与平台经营，一处掌握。"
+msgstr "已逾期和未来 7 天的订阅与车友续费。"
+
+#. js-lingui-explicit-id
+msgid "dashboard.fundTask"
+msgstr "{count} 个账户余额不足，去充值"
+
+#. js-lingui-explicit-id
+msgid "dashboard.fundError"
+msgstr "无法获取余额，查看资金管理"
+
+#. js-lingui-explicit-id
+msgid "dashboard.fundShort"
+msgstr "余额不足 · 累计差 {currency} {amount}"
 
 #. js-lingui-explicit-id
 msgid "dashboard.active"

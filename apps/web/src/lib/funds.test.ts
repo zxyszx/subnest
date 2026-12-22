@@ -107,3 +107,11 @@ it("keeps independent shortfalls even when another account has spare funds", () 
     { currency: "NGN", due: 44250 * scale, prior: 0, gap: 14250 * scale, unknown: 1 },
   ]);
 });
+
+it("flags the sixth debit across months, including day seven and excluding day eight", () => {
+  const dates = ["02-02", "01-30", "02-01", "01-31", "02-03", "02-04", "02-06", "02-07"];
+  const items = dates.map((d) => bill({ startDate: "2026-" + d, nextBillingDate: "2027-" + d, price: "100" }));
+  const [row] = planFunds(items, [saved], "2027-01-30", false, "2027-02-06");
+  expect(row?.first).toBe("2027-02-04");
+  expect(row?.charges.map((c) => c.remaining)).toEqual([400, 300, 200, 100, 0, -100, -200].map((v) => v * scale));
+});

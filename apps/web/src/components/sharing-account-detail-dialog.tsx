@@ -44,6 +44,7 @@ interface SharingAccountDetailDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   mode?: SharingAccountDetailMode;
+  startRenew?: boolean;
   initialAction?: "ledger" | "move" | "links" | SharingSeat | null;
   onEditAccount?: () => void;
 }
@@ -132,7 +133,7 @@ function SeatExpiry({ expiresAt, today }: { expiresAt: SharingSeat["expiresAt"];
   );
 }
 
-export function SharingAccountDetailDialog({ account, open, onOpenChange, mode = "account", initialAction, onEditAccount }: SharingAccountDetailDialogProps) {
+export function SharingAccountDetailDialog({ account, open, onOpenChange, mode = "account", startRenew, initialAction, onEditAccount }: SharingAccountDetailDialogProps) {
   const { t, formatCurrency } = useI18n();
   const detailQuery = useSharingAccountDetail(open ? account?.id ?? null : null);
   const settingsQuery = useSettingsEnvelope();
@@ -167,7 +168,7 @@ export function SharingAccountDetailDialog({ account, open, onOpenChange, mode =
   const movingInFlight = useRef(false);
   const [moveConflict, setMoveConflict] = useState(false);
   const [moveRefreshing, setMoveRefreshing] = useState(false);
-  const [seatDialogMode, setSeatDialogMode] = useState<"edit" | "renew">("edit");
+  const [seatDialogMode, setSeatDialogMode] = useState<"edit" | "renew">(startRenew ? "renew" : "edit");
   const [password, setPassword] = useState<string | null>(null);
   const [passwordVisible, setPasswordVisible] = useState(false);
   const [passwordLoading, setPasswordLoading] = useState(false);

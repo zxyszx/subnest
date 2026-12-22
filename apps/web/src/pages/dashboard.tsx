@@ -1,7 +1,7 @@
 /**
  * 仪表盘首页（/）。
  *
- * 经营总览与手动续费入口：
+ * 续费提醒与手动续费入口：
  * - 财务摘要：月均支出/合租月收入/合租月净利润
  * - 需要处理的订阅续费
  * - 需要处理的车友续费与收费
@@ -10,6 +10,7 @@
 
 import type { SubscriptionCollectionItem } from "@/types/subscription";
 import type { SharingAccount } from "@renewlet/shared/schemas/sharing";
+import { useDashboardFunding } from "@/components/dashboard/funding";
 import { Header } from "@/components/header";
 import { WorkspacePageHeading } from "@/components/workspace-page-heading";
 import { StatCard } from "@/components/ui/stat-card";
@@ -22,6 +23,7 @@ import {
   CircleDollarSign,
   ReceiptText,
   CalendarClock,
+  Clock,
   UsersRound,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -47,7 +49,7 @@ import {
   sharingUpcomingSeatRenewals,
 } from "@/lib/sharing-financials";
 import { buildUpcomingReminderItems } from "@/modules/subscriptions/domain/upcoming-reminders";
-import { lazy, Suspense, useMemo, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { OperationsPanel } from "@/components/dashboard/operations-panels";
 import { buildOperationsOverview } from "@/modules/subscriptions/domain/operations-overview";
 import Link from "@/components/router-link";
@@ -65,11 +67,46 @@ const SharingAccountDetailDialog = lazy(() =>
   })),
 );
 
+function DashboardClock({ timeZone }: { timeZone: string }) {
+  const [now, setNow] = useState(() => new Date());
+  const formatter = useMemo(
+    () =>
+      new Intl.DateTimeFormat("en-GB", {
+        timeZone,
+        hourCycle: "h23",
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit",
+      }),
+    [timeZone],
+  );
+  useEffect(() => {
+    const tick = () => setNow(new Date());
+    const timer = window.setInterval(tick, 1000);
+    document.addEventListener("visibilitychange", tick);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", tick);
+    };
+  }, []);
+  return (
+    <time
+      dateTime={now.toISOString()}
+      title={timeZone}
+      className="dashboard-period inline-flex min-h-11 items-center gap-2 rounded-full border border-border bg-card px-4 text-lg font-semibold tabular-nums"
+    >
+      <Clock className="size-4 text-primary" aria-hidden="true" />
+      {formatter.format(now)}
+    </time>
+  );
+}
+
 const EMPTY_SUBSCRIPTIONS: SubscriptionCollectionItem[] = [];
 const EMPTY_ACCOUNTS: SharingAccount[] = [];
 
 /** 仪表盘页面组件。 */
 export default function Index() {
+  const days = 7;
   const [subscriptionRenewalsOpen, setSubscriptionRenewalsOpen] =
     useState(false);
   const [renewalScope, setRenewalScope] = useState<"all" | "today" | "overdue">(
@@ -82,8 +119,9 @@ export default function Index() {
     setSubscriptionRenewalsOpen(true);
   };
   const [memberRenewalsOpen, setMemberRenewalsOpen] = useState(false);
-  const [selectedSharingAccount, setSelectedSharingAccount] =
-    useState<SharingAccount | null>(null);
+  const [selected, setSelected] = useState<
+    import("@/lib/sharing-financials").SharingUpcomingSeatRenewal | null
+  >(null);
   const subscriptionsQuery = useSubscriptionAnalytics();
   const subscriptions = subscriptionsQuery.data ?? EMPTY_SUBSCRIPTIONS;
   const facetsQuery = useSubscriptionFacets();
@@ -95,7 +133,7 @@ export default function Index() {
       sharingQuery.isPending,
   );
   const settings = settingsQuery.data;
-  const { t, locale, formatDateTime } = useI18n();
+  const { t, locale } = useI18n();
   const exchangeRateProvider = settings?.exchangeRateProvider;
   const { convert, loading: ratesLoading } =
     useReportExchangeRates(exchangeRateProvider);
@@ -122,12 +160,13 @@ export default function Index() {
     today,
     inheritedReminderDays,
   );
+  const forecast = useDashboardFunding(subscriptions, today, days);
   const subscriptionCrud = useSubscriptionCrud(subscriptions);
   const { handleAddSubscription, handleRenewSubscription } = subscriptionCrud;
   const sharingRenewals = sharingUpcomingSeatRenewals(
     sharingDetailQueries.flatMap((query) => (query.data ? [query.data] : [])),
     today,
-    7,
+    days,
     true,
   );
   const sharingRenewalsPending = sharingDetailQueries.some(
@@ -136,7 +175,7 @@ export default function Index() {
   const subscriptionRenewals = buildUpcomingReminderItems({
     subscriptions,
     today,
-    notificationReminderDays: 7,
+    notificationReminderDays: days,
     includeExpired: true,
     ignoreSubscriptionReminder: true,
   });
@@ -207,10 +246,118 @@ export default function Index() {
         className="app-main mx-auto max-w-[120rem]"
         data-testid="operations-dashboard"
       >
-        <WorkspacePageHeading title={t("dashboard.overview")} description={t("dashboard.overviewHint")}
-          actions={<span className="dashboard-period flex min-h-11 items-center gap-2 rounded-full border border-border bg-card px-4 text-sm text-muted-foreground"><CalendarClock className="h-4 w-4" />{formatDateTime(new Date(today + "T12:00:00"), { year: "numeric", month: "long" })}</span>} />
+        <WorkspacePageHeading
+          title={t("dashboard.overview")}
+          description={t("dashboard.overviewHint")}
+          actions={<DashboardClock timeZone={timeZone} />}
+        />
+        {detailsIncomplete && (
+          <p className="mt-3 text-sm text-destructive" role="status">
+            {t("dashboard.detailsIncomplete")}
+          </p>
+        )}
+
+        <div className="mb-5 shrink-0">
+          <OperationsPanel
+            todayCount={
+              subscriptionRenewals.filter((item) => item.daysUntil === 0).length
+            }
+            upcomingCount={subscriptionRenewals.length}
+            overdueCount={
+              subscriptionRenewals.filter((item) => item.daysUntil < 0).length
+            }
+            memberCount={sharingRenewals.length}
+            onSubscriptions={openSubscriptionRenewals}
+            onMembers={() => setMemberRenewalsOpen(true)}
+          />
+        </div>
         <div
-          className="workspace-summary mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4"
+          data-testid="dashboard-renewal-workspace"
+          className="grid min-h-0 min-w-0 gap-4 text-card-foreground lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] lg:items-start"
+        >
+          <section
+            className="dashboard-renewal-panel flex min-h-0 min-w-0 flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-card"
+            id="dashboard-subscription-renewals"
+          >
+            <div className="dashboard-renewal-heading flex min-h-14 shrink-0 items-center justify-between gap-2 border-b border-border bg-muted/30 px-4">
+              <h2 className="flex items-center gap-2 text-sm font-semibold">
+                <CalendarClock
+                  className="h-4 w-4 text-muted-foreground"
+                  aria-hidden="true"
+                />
+                {t("dashboard.subscriptionRenewals")}
+              </h2>
+              <Button
+                variant="ghost"
+                size="sm"
+                className="h-11 px-2 text-xs text-muted-foreground"
+                onClick={() => openSubscriptionRenewals()}
+              >
+                {t("dashboard.viewAll", { count: subscriptionRenewals.length })}
+              </Button>
+            </div>
+            <div className="flex flex-1 flex-col px-4">
+              {(forecast.failed || forecast.shortCount > 0) && (
+                <Link
+                  href="/funds"
+                  className="flex min-h-11 items-center border-b text-sm font-medium text-destructive hover:underline"
+                >
+                  {forecast.failed
+                    ? t("dashboard.fundError")
+                    : t("dashboard.fundTask", {
+                        count: forecast.shortCount,
+                      })}{" "}
+                  →
+                </Link>
+              )}
+              <UpcomingRenewals
+                deficits={forecast.failed ? undefined : forecast.deficits}
+                subscriptions={subscriptions}
+                today={today}
+                notificationReminderDays={inheritedReminderDays}
+                includeExpired
+                windowDays={days}
+                limit={5}
+                onRenew={handleRenewSubscription}
+                density="compact"
+              />
+            </div>
+          </section>
+          <section
+            id="dashboard-member-renewals"
+            className="dashboard-renewal-panel flex min-h-0 min-w-0 flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-card"
+          >
+            <div className="dashboard-renewal-heading flex min-h-14 shrink-0 items-center justify-between gap-2 border-b border-border bg-muted/30 px-4">
+              <h2 className="flex items-center gap-2 text-sm font-semibold">
+                <UsersRound
+                  className="h-4 w-4 text-muted-foreground"
+                  aria-hidden="true"
+                />
+                {t("dashboard.memberRenewals")}
+              </h2>
+              <Button
+                variant="ghost"
+                size="sm"
+                className="h-11 px-2 text-xs text-muted-foreground"
+                onClick={() => setMemberRenewalsOpen(true)}
+              >
+                {t("dashboard.viewAll", { count: sharingRenewals.length })}
+              </Button>
+            </div>
+            <div className="flex flex-1 flex-col px-4">
+              <SharingUpcomingRenewals
+                items={sharingRenewals}
+                pending={sharingRenewalsPending}
+                limit={5}
+                showFooter={false}
+                density="compact"
+                onRenew={setSelected}
+              />
+            </div>
+          </section>
+        </div>
+        <div
+          className="workspace-summary mt-5 grid grid-cols-2 gap-3 lg:grid-cols-4"
           data-testid="dashboard-stat-grid"
         >
           <StatCard
@@ -259,92 +406,6 @@ export default function Index() {
             />
           </Link>
         </div>
-        <div className="mb-5 shrink-0">
-          <OperationsPanel
-            todayCount={
-              subscriptionRenewals.filter((item) => item.daysUntil === 0).length
-            }
-            upcomingCount={subscriptionRenewals.length}
-            overdueCount={
-              subscriptionRenewals.filter((item) => item.daysUntil < 0).length
-            }
-            memberCount={sharingRenewals.length}
-            onSubscriptions={openSubscriptionRenewals}
-            onMembers={() => setMemberRenewalsOpen(true)}
-          />
-        </div>
-        {detailsIncomplete && (
-          <p className="mt-3 text-sm text-destructive" role="status">
-            {t("dashboard.detailsIncomplete")}
-          </p>
-        )}
-        <div
-          data-testid="dashboard-renewal-workspace"
-          className="grid min-h-0 min-w-0 gap-4 text-card-foreground lg:grid-cols-2"
-        >
-          <section
-            className="dashboard-renewal-panel flex min-h-0 min-w-0 flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-card"
-            id="dashboard-subscription-renewals"
-          >
-            <div className="dashboard-renewal-heading flex min-h-14 shrink-0 items-center justify-between gap-2 border-b border-border bg-muted/30 px-4">
-              <h2 className="flex items-center gap-2 text-sm font-semibold">
-                <CalendarClock className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
-                {t("dashboard.subscriptionRenewals")}
-              </h2>
-              <Button
-                variant="ghost"
-                size="sm"
-                className="h-11 px-2 text-xs text-muted-foreground"
-                onClick={() => openSubscriptionRenewals()}
-              >
-                {t("dashboard.viewAll", { count: subscriptionRenewals.length })}
-              </Button>
-            </div>
-            <div className="flex flex-1 flex-col px-4">
-              <UpcomingRenewals
-                subscriptions={
-                  subscriptions
-                }
-                today={today}
-                notificationReminderDays={inheritedReminderDays}
-                includeExpired
-                windowDays={7}
-                limit={5}
-                onRenew={handleRenewSubscription}
-                density="compact"
-              />
-            </div>
-          </section>
-          <section
-            id="dashboard-member-renewals"
-            className="dashboard-renewal-panel flex min-h-0 min-w-0 flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-card"
-          >
-            <div className="dashboard-renewal-heading flex min-h-14 shrink-0 items-center justify-between gap-2 border-b border-border bg-muted/30 px-4">
-              <h2 className="flex items-center gap-2 text-sm font-semibold">
-                <UsersRound className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
-                {t("dashboard.memberRenewals")}
-              </h2>
-              <Button
-                variant="ghost"
-                size="sm"
-                className="h-11 px-2 text-xs text-muted-foreground"
-                onClick={() => setMemberRenewalsOpen(true)}
-              >
-                {t("dashboard.viewAll", { count: sharingRenewals.length })}
-              </Button>
-            </div>
-            <div className="flex flex-1 flex-col px-4">
-              <SharingUpcomingRenewals
-                items={sharingRenewals}
-                pending={sharingRenewalsPending}
-                limit={5}
-                showFooter={false}
-                density="compact"
-                onManageAccount={setSelectedSharingAccount}
-              />
-            </div>
-          </section>
-        </div>
       </main>
 
       <Dialog
@@ -371,13 +432,14 @@ export default function Index() {
           </DialogHeader>
           <div className="max-h-[60dvh] overflow-y-auto px-1 pb-2 pt-2 scrollbar-gutter-stable sm:pr-4">
             <UpcomingRenewals
+              deficits={forecast.failed ? undefined : forecast.deficits}
               subscriptions={subscriptions}
               today={today}
               notificationReminderDays={inheritedReminderDays}
               includeExpired
               scope={renewalScope}
-              windowDays={7}
-              limit={100}
+              windowDays={days}
+              limit={subscriptions.length}
               onRenew={(id) => {
                 setSubscriptionRenewalsOpen(false);
                 handleRenewSubscription(id);
@@ -402,24 +464,26 @@ export default function Index() {
             <SharingUpcomingRenewals
               items={sharingRenewals}
               pending={sharingRenewalsPending}
-              limit={100}
+              limit={sharingRenewals.length}
               showFooter={false}
-              onManageAccount={(account) => {
+              onRenew={(item) => {
                 setMemberRenewalsOpen(false);
-                setSelectedSharingAccount(account);
+                setSelected(item);
               }}
             />
           </div>
         </DialogContent>
       </Dialog>
 
-      {selectedSharingAccount ? (
+      {selected ? (
         <Suspense fallback={null}>
           <SharingAccountDetailDialog
-            account={selectedSharingAccount}
+            account={selected.account}
+            initialAction={selected.seat}
+            startRenew
             mode="seats"
             open
-            onOpenChange={(open) => !open && setSelectedSharingAccount(null)}
+            onOpenChange={(open) => !open && setSelected(null)}
           />
         </Suspense>
       ) : null}

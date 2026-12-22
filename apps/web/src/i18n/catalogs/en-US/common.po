@@ -617,6 +617,14 @@ msgstr "Purple"
 
 #. js-lingui-explicit-id
 #: src/i18n/descriptors/common.ts:57
+msgid "nav.expenses"
+msgstr "Expense information"
+
+#. js-lingui-explicit-id
+msgid "expensePreview.text97"
+msgstr "Expense navigation"
+
+#. js-lingui-explicit-id
 msgid "nav.statistics"
 msgstr "Statistics"
 
@@ -818,11 +826,23 @@ msgstr "Private workspace"
 
 #. js-lingui-explicit-id
 msgid "dashboard.overview"
-msgstr "Operations overview"
+msgstr "Renewal reminders"
 
 #. js-lingui-explicit-id
 msgid "dashboard.overviewHint"
-msgstr "Renewals, seats and platform performance at a glance."
+msgstr "Overdue subscription and member renewals and those due in the next 7 days."
+
+#. js-lingui-explicit-id
+msgid "dashboard.fundTask"
+msgstr "Accounts with insufficient funds: {count} · Top up"
+
+#. js-lingui-explicit-id
+msgid "dashboard.fundError"
+msgstr "Balances unavailable · View funds"
+
+#. js-lingui-explicit-id
+msgid "dashboard.fundShort"
+msgstr "Insufficient balance · Short by {currency} {amount}"
 
 #. js-lingui-explicit-id
 msgid "dashboard.active"

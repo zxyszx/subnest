@@ -11,7 +11,7 @@
 
 import Link, { NavLink } from '@/components/router-link';
 import { usePathname, useRouter } from '@/lib/router';
-import { Wallet, LayoutDashboard, List, CalendarDays, BarChart3, Settings, UsersRound, ShieldCheck, Inbox, MoreHorizontal, Menu, Moon, Sun, PanelLeft, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Wallet, Activity, LayoutDashboard, List, CalendarDays, BarChart3, Settings, UsersRound, ShieldCheck, Inbox, MoreHorizontal, Menu, Moon, Sun, PanelLeft, ChevronLeft, ChevronRight } from 'lucide-react';
 import { lazy, Suspense, useState, useEffect, useRef } from 'react';
 import type { ReactNode } from 'react';
 import type { SubscriptionFormSubmission } from '@/types/subscription';
@@ -44,11 +44,12 @@ interface HeaderProps {
   pageActions?: ReactNode;
 }
 
-type NavIconKey = "dashboard" | "subscriptions" | "funds" | "sharing" | "sharedInbox" | "online2fa" | "calendar" | "statistics" | "settings";
+type NavIconKey = "expenses" | "dashboard" | "subscriptions" | "funds" | "sharing" | "sharedInbox" | "online2fa" | "calendar" | "statistics" | "settings";
 type NavItem = { path: string; labelKey: MessageKey; icon: NavIconKey; adminOnly?: boolean };
 
 /** 导航项配置：路径 / 文案 / 图标 key。 */
 const navItems: NavItem[] = [
+  { path: '/expenses', labelKey: 'nav.expenses', icon: "expenses" },
   { path: '/', labelKey: 'nav.dashboard', icon: "dashboard" },
   { path: '/subscriptions', labelKey: 'nav.subscriptions', icon: "subscriptions" },
   { path: '/funds', labelKey: 'nav.funds', icon: "funds" },
@@ -60,7 +61,7 @@ const navItems: NavItem[] = [
   { path: '/settings', labelKey: 'nav.settings', icon: "settings" },
 ];
 const illustratedNavIcons: Record<NavIconKey, string> = {
-  dashboard: "home", subscriptions: "subscription", funds: "packages", sharing: "nodes", sharedInbox: "subscribe-files",
+  expenses: "home", dashboard: "home", subscriptions: "subscription", funds: "packages", sharing: "nodes", sharedInbox: "subscribe-files",
   online2fa: "certificates", calendar: "templates", statistics: "logs", settings: "settings",
 };
 
@@ -73,6 +74,8 @@ function HeaderNavIcon({ icon, className }: { icon: NavIconKey; className: strin
 
 function renderNavIcon(icon: NavIconKey, className: string) {
   switch (icon) {
+    case "expenses":
+      return <Activity className={className} />;
     case "dashboard":
       return <LayoutDashboard className={className} />;
     case "subscriptions":
