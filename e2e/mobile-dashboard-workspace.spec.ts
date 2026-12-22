@@ -33,7 +33,7 @@ for (const mode of ["light", "dark"] as const) {
     await expect(page.locator(".interface-style-menu").getByRole("menuitemradio")).toHaveCount(8);
 
     for (const [label, style, wallpaper, radius] of [
-      ["妙妙屋像素", "pixel", "none", "0px"], ["扁平", "flat", "none", "10px"],
+      ["妙妙屋像素", "pixel", /radial-gradient/, "0px"], ["扁平", "flat", "none", "10px"],
       ["幻想", "anime", /repeating-conic-gradient/, "14px"],
       ["高级黑金", "premium", /radial-gradient/, "2px"],
       ["液态玻璃", "glass", /radial-gradient.*radial-gradient/, "12px"],
