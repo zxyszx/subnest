@@ -8,6 +8,7 @@ allowBuilds:
   sharp: true
 # pnpm 11.20 无法定向更新未直接声明的传递依赖；只将 Browserslist 漏洞范围重定向到官方修复线，不能用 audit ignore 绕过。
 overrides:
+  "es-toolkit@<1.53.1": "1.53.1"
   "undici@<8.12.2": "8.12.2"
   "tinypool@<2.1.2": "2.1.2"
   "brace-expansion@<5.0.11": "5.0.11"
