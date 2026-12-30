@@ -97,7 +97,7 @@ export function UpcomingRenewals({
                 accountNumber={item.subscription.accountNumber ?? 1}
                 size="sm"
                 logoContrast={false}
-                secondaryText={item.subscription.familySharingLoginAccount?.trim() || undefined}
+                secondaryText={item.subscription.familySharingLoginAccount?.trim() || item.subscription.noteDomain}
               />
               {item.subscription.paymentMethod || item.subscription.cardLast4 ? (
                 <div className="mt-0.5 flex min-w-0 flex-wrap items-center gap-2 pl-13 text-xs text-muted-foreground">

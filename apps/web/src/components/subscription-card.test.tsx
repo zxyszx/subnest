@@ -197,6 +197,14 @@ describe("SubscriptionCard", () => {
     expect(screen.getByText("服务器")).toBeInTheDocument();
   });
 
+  it.each(["grid", "list"] as const)("shows a domain instead of a duplicate platform in %s", (viewMode) => {
+    renderSubscriptionCard({
+      name: "Cloudflare", platformName: "cloudflare", noteDomain: "example.org", familySharingLoginAccount: undefined,
+    }, {}, { viewMode });
+    expect(screen.getByText("example.org")).toBeInTheDocument();
+    expect(screen.queryByText("cloudflare")).not.toBeInTheDocument();
+  });
+
   it("shows the family account only when the private collection includes its enabled summary", () => {
     const enabled = renderSubscriptionCard({ familySharingLoginAccount: "netflix17@example.com" });
 
@@ -660,7 +668,10 @@ describe("SubscriptionCard", () => {
     renderSubscriptionCard({ status: "active", nextBillingDate: assertDateOnly("2026-05-15") });
 
     const statusBadge = screen.getByText("已过期").closest("div");
-    const expiredDateText = screen.getByText("已过期 3 天");
+    const expiredDateText = within(screen.getByTestId("subscription-card-renewal-banner")).getByText("已过期 3 天");
+    const mobileExpiry = screen.getByTestId("subscription-card-mobile-expiry");
+    expect(mobileExpiry).toHaveTextContent("已过期 3 天");
+    expect(mobileExpiry).toHaveClass("text-destructive");
     const card = statusBadge?.closest(".group");
 
     expect(statusBadge).toHaveClass("bg-destructive/10", "text-destructive", "border-destructive/25");

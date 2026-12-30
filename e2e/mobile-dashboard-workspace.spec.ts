@@ -212,6 +212,8 @@ test("dashboard supports horizontal desktop navigation, manual renewal and mobil
     });
   await createProductSubscriptionSeed(page, {
     name: "Renew Today",
+    cardLast4: "0456",
+    notes: "域名：renew.example.org\nprivate memo",
     price: "40", paymentMethod: "gomoney",
     startDate: "2026-10-01",
     nextBillingDate: "2026-10-15",
@@ -219,6 +221,7 @@ test("dashboard supports horizontal desktop navigation, manual renewal and mobil
   });
   await createProductSubscriptionSeed(page, {
     name: "Renew Overdue",
+    notes: "very-long-subdomain-for-a-narrow-screen.example.org",
     price: "40", paymentMethod: "gomoney",
     startDate: "2026-10-01",
     nextBillingDate: "2026-10-14",
@@ -259,6 +262,23 @@ test("dashboard supports horizontal desktop navigation, manual renewal and mobil
       await accountDialog.getByRole("button", { name: "取消", exact: true }).click();
     }
     await page.screenshot({ path: `${output}/screenshot-wide-${path.slice(1) || "dashboard"}.png`, animations: "disabled" });
+  }
+  await page.goto("/subscriptions");
+  const mobileCards = testInfo.project.name === "mobile";
+  await page.setViewportSize({ width: mobileCards ? 320 : 1248, height: 880 });
+  const todayCard = page.getByTestId("subscription-card").filter({ hasText: "Renew Today" });
+  await expect(todayCard.getByText("renew.example.org")).toBeVisible();
+  await expect(todayCard.getByText(/0456/).filter({ visible: true }).first()).toBeVisible();
+  const longDomain = page.getByText("very-long-subdomain-for-a-narrow-screen.example.org", { exact: true });
+  await expect(longDomain).toBeVisible();
+  expect(await longDomain.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+  await expectNoHorizontalOverflow(page, "subscription domains");
+  for (const mode of ["light", "dark"]) {
+    await page.evaluate(mode => {
+      document.documentElement.dataset.interfaceStyle = "glass";
+      document.documentElement.classList.toggle("dark", mode === "dark");
+    }, mode);
+    await page.screenshot({ path: `${output}/subscriptions-${testInfo.project.name}-${mode}.png`, animations: "disabled" });
   }
   await page.goto("/");
   await page.setViewportSize(originalViewport);
@@ -410,6 +430,8 @@ test("dashboard supports horizontal desktop navigation, manual renewal and mobil
     await page.getByRole("button", { name: "今日续费", exact: true }).click();
     await expect(page.getByTestId("subscription-card")).toHaveCount(1);
     await expect(page.getByTestId("subscription-card")).toContainText("Renew Today");
+    await expect(page.getByTestId("subscription-card")).toContainText("renew.example.org");
+    await expect(page.getByTestId("subscription-card")).not.toContainText("private memo");
     await page.getByRole("button", { name: "全部状态", exact: true }).click();
     await page.screenshot({ path: `${output}/screenshot-subscriptions-workspace.png`, animations: "disabled" });
     await expect(page.getByTestId("virtualized-subscription-list")).toBeVisible();
