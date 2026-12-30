@@ -10,6 +10,7 @@ export type ProductSubscriptionSeed = {
   category?: string;
   status?: "active" | "trial" | "expired" | "paused" | "cancelled";
   paymentMethod?: string | null;
+  cardLast4?: string;
   startDate: string | null;
   nextBillingDate: string;
   notes?: string;
@@ -165,6 +166,7 @@ export async function createProductSubscriptionSeed(page: Page, seed: ProductSub
       category: seed.category ?? "productivity",
       status: seed.status ?? "active",
       paymentMethod: seed.paymentMethod ?? null,
+      cardLast4: seed.cardLast4,
       startDate: seed.startDate,
       nextBillingDate: seed.nextBillingDate,
       autoRenew: seed.autoRenew ?? false,

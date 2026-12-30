@@ -230,21 +230,21 @@ function SubscriptionCardGridMeta({
 
       <div
         data-testid="subscription-card-meta-date-group"
-        className="grid min-h-18 min-w-0 grid-cols-2 divide-x divide-border/60 rounded-md border border-border/60 bg-muted/15"
+        className="grid min-h-12 min-w-0 grid-cols-2 divide-x divide-border/60"
       >
-        <div data-testid="subscription-card-meta-start-date" className="flex min-w-0 items-center gap-2.5 px-3 py-2.5">
+        <div data-testid="subscription-card-meta-start-date" className="flex min-w-0 items-center gap-2 px-2 py-1">
           <Calendar className="h-4 w-4 shrink-0 text-muted-foreground" />
           <div className="min-w-0">
             <p className="text-[11px] leading-4 text-muted-foreground">{startDateLabel}</p>
             <span className="block truncate text-xs text-foreground tabular-nums">{startDateValue}</span>
           </div>
         </div>
-        <div data-testid="subscription-card-meta-payment-method" className="flex min-w-0 items-center gap-2.5 px-3 py-2.5">
+        <div data-testid="subscription-card-meta-payment-method" className="flex min-w-0 items-center gap-2 px-2 py-1">
           {paymentMethod?.icon ?? <CreditCard className="h-4 w-4 shrink-0 text-muted-foreground" />}
           <div className="min-w-0 flex-1">
             <p className="text-[11px] leading-4 text-muted-foreground">{paymentMethodLabel}</p>
             {paymentMethod ? (
-              <span className="block min-w-0 text-xs leading-4 text-foreground">
+              <span className="flex min-w-0 flex-wrap items-center gap-x-1 text-xs leading-4 text-foreground">
                 {paymentMethodName ? <TruncatedTooltipText text={paymentMethodName} className="block min-w-0 truncate" /> : null}
                 {cardLast4 ? <span className="block whitespace-nowrap tabular-nums text-muted-foreground">•••• {cardLast4}</span> : null}
               </span>
@@ -477,7 +477,7 @@ function SubscriptionCardComponent({
         "group relative h-full overflow-hidden border border-border bg-card transition-colors duration-200 hover:bg-card-hover",
         viewMode === "list"
           ? cn("rounded-2xl shadow-card sm:p-5", "p-4")
-          : cn("rounded-2xl shadow-card sm:p-5", "p-4"),
+          : "rounded-2xl p-4 shadow-card",
         onViewDetails && "cursor-pointer",
         isInactive && "border-muted bg-muted/20 hover:bg-muted/30",
 
@@ -507,7 +507,7 @@ function SubscriptionCardComponent({
       </span>
       <div className={cn(
         "relative z-10 items-start pr-11 sm:pr-0",
-        viewMode === "grid" ? "grid grid-cols-[auto_minmax(0,1fr)] gap-x-3.5 gap-y-3" : "flex gap-4",
+        viewMode === "grid" ? "grid grid-cols-[auto_minmax(0,1fr)] gap-x-3.5 gap-y-2 sm:h-full sm:grid-rows-[1fr_auto]" : "flex gap-4",
         onViewDetails && "pointer-events-none",
       )}>
         <div className="relative shrink-0">
@@ -543,12 +543,17 @@ function SubscriptionCardComponent({
                   </span>
                 ) : null}
               </div>
-              {platformName && platformName !== displayName ? (
+              {platformName && platformName.toLowerCase() !== displayName.toLowerCase() && platformName.toLowerCase() !== subscription.noteDomain ? (
                 <TruncatedTooltipText
                   as="p"
                   text={platformName}
                   className="mt-0.5 min-w-0 text-xs text-muted-foreground"
                 />
+              ) : null}
+              {!familyAccount && subscription.noteDomain ? (
+                <p className="mt-1 text-sm font-medium wrap-anywhere text-primary" dir="ltr">
+                  {subscription.noteDomain}
+                </p>
               ) : null}
               {familyAccount ? (
                   <p
@@ -563,15 +568,23 @@ function SubscriptionCardComponent({
                     {familyAccount}
                   </p>
               ) : null}
-                <p className="mt-1 truncate text-xs font-medium tabular-nums text-foreground/80 sm:hidden" data-testid="subscription-card-mobile-expiry">
-                  {billingDateText ?? formatDateOnly(subscription.nextBillingDate)}
-                </p>
+              <p
+                className={cn(
+                  "mt-1 flex flex-wrap gap-x-1.5 text-xs font-medium tabular-nums text-foreground/80 sm:hidden",
+                  billingStatusTone === "danger" && "text-destructive",
+                  billingStatusTone === "warning" && "text-warning",
+                )}
+                data-testid="subscription-card-mobile-expiry"
+              >
+                {relativeBillingText ? <span>{relativeBillingText}</span> : null}
+                <span>{relativeBillingText ? formatDateOnly(subscription.nextBillingDate) : billingDateText ?? formatDateOnly(subscription.nextBillingDate)}</span>
+              </p>
             </div>
 
             <div className={cn(
               "min-w-0 shrink-0",
               viewMode === "grid"
-                ? "col-span-2 row-start-2 flex items-baseline justify-between gap-3 border-t border-border/60 pt-2 text-left"
+                ? "col-span-2 row-start-2 flex items-baseline justify-between gap-3 text-left"
                 : "max-w-35 text-right sm:max-w-40",
               "flex",
             )}>

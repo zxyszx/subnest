@@ -3,6 +3,7 @@ package main
 import (
 	"errors"
 	"net/http"
+	"regexp"
 	"strings"
 	"time"
 
@@ -60,6 +61,7 @@ type subscriptionCollectionItemResponse struct {
 	TrialEndDate                 *string                `json:"trialEndDate,omitempty"`
 	ReminderDays                 int                    `json:"reminderDays"`
 	CostSharing                  map[string]interface{} `json:"costSharing,omitempty"`
+	NoteDomain                   string                 `json:"noteDomain,omitempty"`
 	FamilySharingLoginAccount    *string                `json:"familySharingLoginAccount,omitempty"`
 	Tags                         []string               `json:"tags,omitempty"`
 }
@@ -299,7 +301,24 @@ func subscriptionCollectionAPIFromRecord(record *core.Record) subscriptionCollec
 	if record.GetBool("familySharingEnabled") {
 		out.FamilySharingLoginAccount = trimmedSubscriptionString(record.GetString("sharingLoginAccount"))
 	}
+	if out.FamilySharingLoginAccount == nil {
+		out.NoteDomain = subscriptionNoteDomain(record.GetString("notes"))
+	}
 	return out
+}
+
+// Only use a standalone hostname or an explicitly labelled domain line.
+// Do not surface emails, arbitrary prose, or verification links as subtitles.
+var subscriptionDomainLine = regexp.MustCompile(`(?i)^(?:(?:域名|domain)[ \t]*[:：][ \t]*)?(?:https?://)?((?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+(?:[a-z]{2,63}|xn--[a-z0-9-]{1,58}[a-z0-9]))/?$`)
+
+func subscriptionNoteDomain(notes string) string {
+	for _, line := range strings.Split(notes, "\n") {
+		match := subscriptionDomainLine.FindStringSubmatch(strings.TrimSpace(line))
+		if match != nil && len(match[1]) <= 253 {
+			return strings.ToLower(match[1])
+		}
+	}
+	return ""
 }
 
 func trimmedSubscriptionString(value string) *string {

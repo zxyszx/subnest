@@ -100,6 +100,7 @@ func TestSubscriptionCollectionMapperExposesOnlyEnabledFamilyLoginAccount(t *tes
 	}
 
 	disabled := createRouteTestSubscription(t, app, user.Id, map[string]interface{}{
+		"notes":                "域名：Example.com\nprivate note",
 		"familySharingEnabled": false,
 		"sharingLoginAccount":  "disabled@example.com",
 	})
@@ -110,6 +111,9 @@ func TestSubscriptionCollectionMapperExposesOnlyEnabledFamilyLoginAccount(t *tes
 	actual = map[string]interface{}{}
 	if err := json.Unmarshal(encoded, &actual); err != nil {
 		t.Fatal(err)
+	}
+	if actual["noteDomain"] != "example.com" || actual["notes"] != nil {
+		t.Fatalf("expected only the domain: %#v", actual)
 	}
 	if _, exposed := actual["familySharingLoginAccount"]; exposed {
 		t.Fatalf("disabled family account must be omitted: %#v", actual)
@@ -334,4 +338,20 @@ func loadSubscriptionCollectionContractFixture(t *testing.T) subscriptionCollect
 		t.Fatalf("invalid subscription collection contract fixture: %#v", fixture)
 	}
 	return fixture
+}
+
+func TestSubscriptionNoteDomain(t *testing.T) {
+	for notes, want := range map[string]string{
+		" newszxcn.com ":                         "newszxcn.com",
+		"Domain: https://my-site.example.org/":   "my-site.example.org",
+		"user@example.org":                       "",
+		"https://example.org/reset?token=secret": "",
+		"a..com":                                 "",
+		"private text example.com":               "",
+		"192.168.1.1":                            "",
+	} {
+		if got := subscriptionNoteDomain(notes); got != want {
+			t.Errorf("%q: got %q, want %q", notes, got, want)
+		}
+	}
 }

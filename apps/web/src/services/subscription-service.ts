@@ -60,6 +60,7 @@ type SubscriptionCollectionBaseForService = Pick<
   | "trialEndDate"
   | "reminderDays"
   | "costSharing"
+  | "noteDomain"
   | "familySharingLoginAccount"
   | "tags"
 >;
@@ -139,6 +140,7 @@ function fromApiSubscriptionCollectionBase(
     trialEndDate: parsedRow.trialEndDate ? assertDateOnly(parsedRow.trialEndDate) : undefined,
     reminderDays: parsedRow.reminderDays,
     costSharing: parsedRow.costSharing,
+    noteDomain: parsedRow.noteDomain,
     familySharingLoginAccount: parsedRow.familySharingLoginAccount,
     tags: parsedRow.tags ?? [],
   };
