@@ -38,9 +38,9 @@ function SubscriptionIdentity({ item }: { item: SubscriptionCollectionItem }) {
           )}
         </div>
         <div className="truncate text-xs text-muted-foreground">
-          {platform && platform !== item.name && <span className="mr-2">{platform}</span>}
+          {platform && platform.toLowerCase() !== item.name.toLowerCase() && <span className="mr-2">{platform}</span>}
           {item.cardLast4 && <span className="mr-2">•••• {item.cardLast4.slice(-4)}</span>}
-          {item.familySharingLoginAccount}
+          {item.familySharingLoginAccount || item.noteDomain}
         </div>
       </div>
     </div>
@@ -101,18 +101,20 @@ export function UnboundList({
 
 export function FundDetails({
   row,
+  chargesOnly,
   month,
   edit,
   fmt,
 }: {
   row: FundRow;
+  chargesOnly?: boolean;
   month: string;
   edit: SubscriptionEdit;
   fmt: (n: number) => string;
 }) {
   const { t, formatDateOnly } = useI18n();
   const scheduled = new Set(row.charges.map((c) => c.subscription.id));
-  const later = row.linked.filter((s) => !scheduled.has(s.id));
+  const later = chargesOnly ? [] : row.linked.filter((s) => !scheduled.has(s.id));
   const lines = [
     ...row.charges.map((c) => ({
       item: c.subscription,

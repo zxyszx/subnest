@@ -33,7 +33,9 @@ import { getConfigItemLabel } from "@/types/config";
 import { useI18n } from "@/i18n/I18nProvider";
 import { useSettings } from "@/hooks/use-settings";
 import { useSubscriptionAnalytics } from "@/hooks/use-subscriptions";
-import { todayDateOnlyInTimeZone, addDateOnly } from "@/lib/time/date-only";
+import { useSearchParams } from "react-router";
+import { useZonedToday } from "@/hooks/use-zoned-today";
+import { addDateOnly } from "@/lib/time/date-only";
 import {
   fundsResponse,
   savedFundResponse,
@@ -61,21 +63,32 @@ export default function Funds() {
     queryFn: ({ signal }) => apiFetch("/api/app/funds", fundsResponse, { signal }),
     refetchOnMount: "always",
   });
-  const [next, setNext] = useState(false);
+  const [params, setParams] = useSearchParams();
+  const week = params.get("period") === "week";
+  const next = params.get("period") === "next";
+  const period = week ? "week" : next ? "next" : "month";
+  const requested = params.get("filter");
+  const filter = requested && ["short", "unknown", "audit"].includes(requested) ? requested : "all";
+  function setFilter(value: string) {
+    const url = new URLSearchParams(params);
+    if (value === "all") url.delete("filter");
+    else url.set("filter", value);
+    setParams(url, { replace: true });
+  }
   const [selectedCurrency, setSelectedCurrency] = useState("");
   const [search, setSearch] = useState("");
-  const [filter, setFilter] = useState("all");
-  const [expanded, setExpanded] = useState("");
+  const [expanded, setExpanded] = useState<string | null>(null);
   const [editor, setEditor] = useState<Editor | null>(null);
   const loading = pending || subscriptions.isPending || settings.isPending || accounts.isPending;
   useRouteReady(loading);
-  const today = String(todayDateOnlyInTimeZone(new Date(), settings.data?.timezone ?? "UTC"));
+  const today = useZonedToday(settings.data?.timezone ?? "UTC");
+  const through = week ? addDateOnly(today, { days: 7 }) : undefined;
   const month = addDateOnly(today.slice(0, 7) + "-01", {
     months: next ? 1 : 0,
   }).slice(0, 7);
   const rows = useMemo(
-    () => planFunds(subscriptions.data ?? [], accounts.data?.accounts ?? [], today, next),
-    [subscriptions.data, accounts.data, today, next],
+    () => planFunds(subscriptions.data ?? [], accounts.data?.accounts ?? [], today, next, through),
+    [subscriptions.data, accounts.data, today, next, through],
   );
   const methods = new Map(config.paymentMethods.map((item) => [item.value, item]));
   function label(method: string) {
@@ -88,9 +101,13 @@ export default function Funds() {
   const [showAll, setShowAll] = useState(false);
   const [showInfo, setShowInfo] = useState(false);
   const missing = useMemo(() => unboundSubscriptions(subscriptions.data ?? []), [subscriptions.data]);
-  const totals = summarizeFunds(rows);
-  const short = rows.filter((r) => r.gap);
-  const review = rows.filter((r) => !r.saved && r.charges.length);
+  // Dashboard alerts concern failed coverage, while regular plans include reserve-only gaps.
+  const focused = week && filter === "short";
+  const needsTopUp = (r: FundRow) => week ? Boolean(r.first) : Boolean(r.gap);
+  const short = rows.filter(needsTopUp);
+  const totals = summarizeFunds(focused ? short : rows);
+  const reserveOnly = week && !focused && rows.some(r => r.gap && !r.first);
+  const review = focused ? [] : rows.filter((r) => !r.saved && r.charges.length);
 
   const currencies = [...new Set(rows.map((r) => r.currency))].sort();
   const currency = currencies.includes(selectedCurrency) ? selectedCurrency : "";
@@ -100,6 +117,7 @@ export default function Funds() {
       s.name,
       s.platformName,
       s.familySharingLoginAccount,
+      s.noteDomain,
       s.cardLast4,
       s.accountNumber && "#" + s.accountNumber,
       s.currency,
@@ -119,13 +137,13 @@ export default function Funds() {
       );
   const filters = [
     { id: "all", title: t("funds.all"), items: scoped },
-    { id: "short", title: t("funds.short"), items: scoped.filter((r) => r.gap) },
+    { id: "short", title: t("funds.short"), items: scoped.filter(needsTopUp) },
     { id: "unknown", title: t("funds.unrecorded"), items: scoped.filter((r) => !r.saved) },
   ];
   const visible = filters.find((f) => f.id === filter)?.items ?? [];
   const failed = accounts.isError || settings.isError || subscriptions.isError;
-  function reset() {
-    setFilter("all");
+  function reset(value = "all") {
+    setFilter(value);
     setSelectedCurrency("");
     setSearch("");
     setExpanded("");
@@ -166,13 +184,13 @@ export default function Funds() {
             {!audit && (
               <section
                 className="min-w-0 rounded-xl border bg-card/90 shadow-sm"
-                aria-label={t("funds.summary")}
+                aria-label={t(week ? "dashboard.withinSevenDays" : "funds.summary")}
               >
                 <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 sm:px-5 sm:py-3">
                   <div className="flex items-center gap-1 sm:gap-2">
                     <CalendarDays className="hidden size-4 text-primary min-[360px]:block" />
                     <strong className="text-sm sm:text-base">
-                      {t("funds.dateTitle", { year: month.slice(0, 4), month: Number(month.slice(5)) })}
+                      {through ? today + " – " + through : t("funds.dateTitle", { year: month.slice(0, 4), month: Number(month.slice(5)) })}
                     </strong>
                     <button
                       className="inline-flex size-8 cursor-pointer items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
@@ -184,19 +202,20 @@ export default function Funds() {
                     </button>
                   </div>
                   <div className="flex gap-1 rounded-lg bg-secondary p-1">
-                    {[false, true].map((v) => (
+                    {(["week", "month", "next"] as const).map((v) => (
                       <Button
                         key={String(v)}
                         size="sm"
                         className="h-9 px-2 sm:h-8 sm:px-4"
-                        variant={v === next ? "default" : "ghost"}
-                        aria-pressed={v === next}
+                        variant={v === period ? "default" : "ghost"}
+                        aria-pressed={v === period}
                         onClick={() => {
-                          setNext(v);
+                          setParams(v === "month" ? {} : { period: v }, { replace: true });
+                          setExpanded(null);
                           setShowAll(false);
                         }}
                       >
-                        {t(v ? "funds.next" : "funds.now")}
+                        {t(v === "week" ? "dashboard.withinSevenDays" : v === "next" ? "funds.next" : "funds.now")}
                       </Button>
                     ))}
                   </div>
@@ -241,8 +260,7 @@ export default function Funds() {
                       <button
                         type="button"
                         onClick={() => {
-                          reset();
-                          setFilter("unknown");
+                          reset("unknown");
                         }}
                         className="flex min-w-0 flex-[1_1_16rem] cursor-pointer flex-col justify-center gap-2 rounded-xl border border-amber-500/30 bg-amber-500/5 p-4 text-left hover:border-amber-500"
                       >
@@ -252,7 +270,12 @@ export default function Funds() {
                         <span className="text-xs leading-5 text-muted-foreground">{t("funds.review")}</span>
                       </button>
                     )}
-                    {!short.length && !review.length && (
+                    {reserveOnly && (
+                      <span className="self-center text-sm text-muted-foreground">
+                        {t("funds.reserveOnly")} · {t("funds.accountCount", { count: rows.filter(r => r.gap && !r.first).length })}
+                      </span>
+                    )}
+                    {!short.length && !review.length && !reserveOnly && (
                       <span className="flex items-center gap-2 text-sm text-emerald-700 dark:text-emerald-400">
                         <CircleCheck className="size-4" />
                         {t("funds.ready")}
@@ -278,8 +301,7 @@ export default function Funds() {
                         size="sm"
                         variant="link"
                         onClick={() => {
-                          reset();
-                          setFilter("short");
+                          reset("short");
                         }}
                       >
                         {t("funds.seeShort", { count: short.length })}
@@ -383,8 +405,9 @@ export default function Funds() {
                     variant={filter === f.id ? "default" : "ghost"}
                     aria-pressed={filter === f.id}
                     onClick={() => {
-                      if (audit) reset();
-                      setFilter(f.id);
+                      if (audit) reset(f.id);
+                      else setFilter(f.id);
+                      setExpanded(null);
                     }}
                   >
                     {f.title}
@@ -400,8 +423,7 @@ export default function Funds() {
                   variant={audit ? "default" : "outline"}
                   aria-pressed={audit}
                   onClick={() => {
-                    reset();
-                    if (!audit) setFilter("audit");
+                    reset(audit ? "all" : "audit");
                   }}
                 >
                   {missing.length ? <Link2Off /> : <CircleCheck />}
@@ -442,7 +464,7 @@ export default function Funds() {
                     <div className="flex flex-col items-center gap-2 p-7 text-center text-muted-foreground">
                       {rows.length ? t("funds.empty") : t("funds.noAccount")}
                       {(filter !== "all" || currency || query) && (
-                        <Button variant="link" onClick={reset}>
+                        <Button variant="link" onClick={() => reset()}>
                           {t("funds.reset")}
                         </Button>
                       )}
@@ -450,7 +472,7 @@ export default function Funds() {
                   )}
                   {visible.map((r) => {
                     const icon = methods.get(r.method)?.icon,
-                      open = expanded === r.key;
+                      open = expanded === null ? focused && visible[0] === r : expanded === r.key;
                     return (
                       <article
                         key={r.key}
@@ -576,7 +598,7 @@ export default function Funds() {
                             </Button>
                           </div>
                         </div>
-                        {open && <FundDetails row={r} month={month} fmt={fmt} edit={editSubscription} />}
+                        {open && <FundDetails chargesOnly={focused} row={r} month={month} fmt={fmt} edit={editSubscription} />}
                       </article>
                     );
                   })}

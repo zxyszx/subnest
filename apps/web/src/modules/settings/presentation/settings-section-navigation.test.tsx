@@ -107,7 +107,7 @@ describe("SettingsScreen section navigation", () => {
     expect(accountSection).not.toBeNull();
     expect(mobileHeader.compareDocumentPosition(accountSection as Element)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
     const mobileTrigger = within(mobileHeader).getByRole("button", { name: /打开设置目录/ });
-    expect(mobileTrigger).toHaveClass("h-10", "w-10", "shrink-0", "rounded-lg", "border", "border-border", "bg-card/80");
+    expect(mobileTrigger).toHaveClass("h-11", "w-11", "shrink-0", "rounded-lg", "border", "border-border", "bg-card/80");
     expect(mobileTrigger).not.toHaveTextContent("目录");
     expect(mobileTrigger).not.toHaveTextContent("时区设置");
     expect(within(mobileHeader).getByTestId("settings-mobile-page-subtitle")).toHaveTextContent("账号与安全");
@@ -115,7 +115,7 @@ describe("SettingsScreen section navigation", () => {
 
     ["账号与安全", "外观与图标", "数据与智能", "分享与集成", "区域与通知"].forEach((label) => {
       const groupLabel = sectionNav.getByText(label);
-      expect(groupLabel).toHaveClass("text-[10px]", "tracking-[0.08em]", "text-muted-foreground/75");
+      expect(groupLabel).toHaveClass("text-xs", "text-muted-foreground");
       expect(groupLabel.nextElementSibling).toHaveClass("border-l", "pl-2");
     });
 
@@ -143,6 +143,19 @@ describe("SettingsScreen section navigation", () => {
     expect(SETTINGS_SECTION_IDS.map((id) => container.querySelector(`section#${id}`)?.id)).toEqual([...SETTINGS_SECTION_IDS]);
   });
 
+  it("finds controls by keyword and navigates to a single match on Enter", async () => {
+    const user = userEvent.setup();
+    renderSettingsScreen();
+    const nav = within(screen.getByTestId("settings-section-nav-desktop"));
+    const search = nav.getByRole("searchbox");
+    await user.type(search, "xyz999");
+    expect(nav.getByRole("status")).toHaveTextContent("没有匹配结果");
+    await user.clear(search);
+    await user.type(search, "API token{Enter}");
+    expect(window.location.hash).toBe("#settings-public-api");
+    expect(nav.getByRole("link", { name: "开放接口" })).toHaveAttribute("aria-current", "location");
+  });
+
   it("opens mobile section navigation as a centered window", async () => {
     const user = userEvent.setup();
     renderSettingsScreen();
@@ -159,9 +172,9 @@ describe("SettingsScreen section navigation", () => {
       "bg-card",
     );
     const notificationLink = within(drawer).getByRole("link", { name: "通知设置" });
-    expect(notificationLink).toHaveClass("rounded-md", "px-3", "py-2", "text-sm");
+    expect(notificationLink).toHaveClass("rounded-md", "px-3", "min-h-11", "text-sm");
     expect(notificationLink).toHaveClass("text-foreground/80");
-    expect(within(drawer).getByText("区域与通知")).toHaveClass("text-[10px]", "tracking-[0.08em]");
+    expect(within(drawer).getByText("区域与通知")).toHaveClass("text-xs", "tracking-wide");
     expect(notificationLink).not.toHaveClass("h5-mobile-option-item");
     expect(notificationLink).not.toHaveClass("border", "bg-secondary/30");
     expect(drawer.querySelector(".overflow-x-auto")).toBeNull();
@@ -257,7 +270,7 @@ describe("SettingsScreen section navigation", () => {
     expect(activeNotificationLink).toHaveAttribute("aria-current", "location");
     expect(activeNotificationLink).toHaveClass("bg-primary/10", "text-primary");
     expect(activeNotificationLink.querySelector(".absolute.left-0")).not.toBeNull();
-    expect(activeNotificationLink.querySelector("svg")).toBeNull();
+    expect(activeNotificationLink.querySelector("svg")).toHaveAttribute("aria-hidden", "true");
   });
 
   it("does not ask for leave confirmation when unsaved changes navigate within settings hash", async () => {

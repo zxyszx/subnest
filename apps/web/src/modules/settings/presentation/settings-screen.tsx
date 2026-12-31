@@ -262,9 +262,14 @@ export function SettingsScreen() {
           className="h5-bottom-bar fixed bottom-0 left-0 right-0 z-40 border-t border-border bg-card/95 shadow-[0_-8px_30px_rgba(0,0,0,0.08)] backdrop-blur-sm"
           data-testid="settings-save-bar"
         >
-          <div className="mx-auto flex max-w-[120rem] flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <p className="text-sm font-medium text-foreground">{t("settings.unsavedChanges")}</p>
-            <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+          <div className="mx-auto flex max-w-384 flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            {monthlyBudgetError ? (
+              <button type="button" onClick={() => handleSectionClick("settings-budget")}
+                className="text-left text-sm font-medium text-destructive underline underline-offset-4">
+                {t("settings.monthlyBudget")} · {monthlyBudgetError}
+              </button>
+            ) : <p role="status" className="text-sm font-medium text-foreground">{t("settings.unsavedChanges")}</p>}
+            <div className="grid grid-cols-2 gap-2 sm:flex sm:justify-end">
               <Button
                 type="button"
                 variant="outline"

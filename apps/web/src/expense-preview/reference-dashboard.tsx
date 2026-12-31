@@ -82,6 +82,9 @@ export default function ReferenceDashboard() {
           </div>
         </div>
 
+        <p className="mt-3 text-sm text-muted-foreground">
+          {label(["尚未接入流量数据，横线表示暂无记录。", "Traffic data is not connected. A dash indicates unavailable data."])}
+        </p>
         {Object.entries(tabs).map(([id, tab]) => <TabsContent key={id} value={id} className="mt-4">
           <div className="traffic-reference-metrics">
             {tab.metrics.map((metric, index) => {

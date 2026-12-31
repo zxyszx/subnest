@@ -299,7 +299,7 @@ export default function Index() {
             <div className="flex flex-1 flex-col px-4">
               {(forecast.failed || forecast.shortCount > 0) && (
                 <Link
-                  href="/funds"
+                  href={forecast.failed ? "/funds" : "/funds?period=week&filter=short"}
                   className="flex min-h-11 items-center border-b text-sm font-medium text-destructive hover:underline"
                 >
                   {forecast.failed

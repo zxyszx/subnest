@@ -1,4 +1,5 @@
-import { subtractMoney, addMoney, compareMoney, canonicalizeMoneyString } from "@renewlet/shared/money";
+import { previewLedgerChange } from "./sharing-ledger-preview";
+import { subtractMoney, addMoney, compareMoney } from "@renewlet/shared/money";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { sharingLedgerCommandSchema, type SharingAccount, type SharingLedgerBill, type SharingLedgerCommand, type SharingSeat } from "@renewlet/shared/schemas/sharing";
@@ -23,7 +24,7 @@ const statusKeys: Record<SharingLedgerBill["status"], MessageKey> = {
 };
 
 function canSync(bill: SharingLedgerBill) {
-  return bill.status === "paid" && Number(bill.amount) > 0 && bill.amount === bill.paidAmount && !Number(bill.feeAmount) && !Number(bill.refundAmount);
+  return bill.status === "paid" && Number(bill.amount) > 0 && compareMoney(bill.amount, bill.paidAmount) === 0 && !Number(bill.feeAmount) && !Number(bill.refundAmount);
 }
 
 function canVoid(bill: SharingLedgerBill) {
@@ -82,13 +83,16 @@ export function SharingLedgerDialog({ quickFix, account, onClose, initialBillId,
     request.current = null;
   };
   const correcting = action === "correct_amount" || action === "correct_paid";
-  const value = canonicalizeMoneyString(amount);
-  const belowPaid = selection && value && action === "correct_amount" &&
-    compareMoney(addMoney(value, selection.feeAmount, selection.refundAmount), selection.paidAmount) < 0;
-  const invalidFix = correcting && (!value || value === selection?.amount || (action === "correct_paid" && value === "0"));
+  const preview = selection ? previewLedgerChange(selection, action, amount) : null;
+  const invalid = !preview?.after;
+  const blocked = command.isPending || invalid;
   const submit = async (event: FormEvent) => {
     event.preventDefault();
-    if (!selection || command.isPending || invalidFix || belowPaid) return;
+    if (!selection || blocked) return;
+    if (Array.from(reason.trim()).length < 2) {
+      toast.error(t("sharing.ledgerValidation"));
+      return;
+    }
     const fields = { expectedVersion: selection.version, action, amount: action === "void" ? "0" : amount, reason: reason.trim(), replacementId: action === "void" ? replacementId.trim() : "" };
     const key = JSON.stringify([selection.id, fields]);
     if (request.current?.key !== key) request.current = { key, id: crypto.randomUUID() };
@@ -106,8 +110,7 @@ export function SharingLedgerDialog({ quickFix, account, onClose, initialBillId,
       {selection ? <form onSubmit={submit} className="flex min-h-0 flex-1 flex-col overflow-hidden" aria-busy={command.isPending}>
         <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-4 sm:p-5">
           <p className="text-sm font-semibold">{t("sharing.seatNumber")} #{selection.seatNumber ?? "-"} · {selection.periodStart} → {selection.periodEnd}</p>
-          <p className="text-sm tabular-nums">{selection.memberName} · {t("sharing.calculatedReceivable")} {formatCurrency(selection.amount, selection.currency)} · {t("sharing.collectedRevenue")} {formatCurrency(selection.paidAmount, selection.currency)}</p>
-          {(Number(selection.feeAmount) > 0 || Number(selection.refundAmount) > 0) && <p className="text-sm">{t("sharing.ledgerFee")} {formatCurrency(selection.feeAmount, selection.currency)} · {t("sharing.ledgerRefund")} {formatCurrency(selection.refundAmount, selection.currency)}</p>}
+          <p className="text-sm font-medium wrap-anywhere">{selection.memberName || t("sharing.ledgerLegacyMember")}</p>
           {correcting && canSync(selection) && <label className="flex min-h-11 items-start gap-3 rounded-lg bg-muted p-3 text-sm">
             <input className="mt-1" type="checkbox" checked={action === "correct_paid"} onChange={e => setAction(e.target.checked ? "correct_paid" : "correct_amount")} />
             <span>{t("sharing.fixBoth")}<span className="block text-xs text-muted-foreground">{t("sharing.fixBothHint")}</span></span>
@@ -116,21 +119,43 @@ export function SharingLedgerDialog({ quickFix, account, onClose, initialBillId,
             <p className="rounded-lg border border-warning/40 bg-warning/10 p-3 text-sm">{t("sharing.ledgerVoidHelp")}</p>
             <details><summary className="cursor-pointer py-2 text-sm">{t("sharing.ledgerReplacement")}</summary><FormField id="ledger-replacement" label={t("sharing.ledgerReplacement")} description={t("sharing.ledgerReplacementHelp")}>{(field) => <Input id={field.id} value={replacementId} onChange={(event) => setReplacementId(event.target.value)} maxLength={128} />}</FormField></details>
           </> : <FormField id="ledger-amount" label={`${t(correcting ? "sharing.fixAmount" : actionKeys[action])} · ${selection.currency}`}>{(field) => <Input id={field.id} inputMode="decimal" value={amount} onChange={(event) => setAmount(event.target.value)} required />}</FormField>}
-          {belowPaid && <p role="alert" className="text-sm text-destructive">{t(canSync(selection) ? "sharing.fixLimit" : "sharing.fixLimitSimple")}</p>}
-          {invalidFix && amount !== selection.amount && <p role="alert" className="text-sm text-destructive">{t("sharing.fixInvalid")}</p>}
-          {correcting && !invalidFix && !belowPaid && value && <div className="rounded-lg bg-muted p-3 text-sm tabular-nums" aria-live="polite">
-            {t("sharing.calculatedReceivable")} {formatCurrency(value, selection.currency)} · {t("sharing.collectedRevenue")} {formatCurrency(action === "correct_paid" ? value : selection.paidAmount, selection.currency)}
+          {invalid && amount && (!correcting || amount !== selection.amount) && <p role="alert" className="text-sm text-destructive">
+            {preview?.belowPaid ? t(canSync(selection) ? "sharing.fixLimit" : "sharing.fixLimitSimple")
+              : correcting ? t("sharing.fixInvalid")
+              : preview?.limit != null ? t("sharing.ledgerAmountRange", { action: t(actionKeys[action]), limit: formatCurrency(preview.limit, selection.currency) })
+              : t("sharing.ledgerValidation")}
+          </p>}
+          {preview && <div className="rounded-lg border bg-muted/40 p-3 text-sm tabular-nums" aria-live="polite">
+            {(["sharing.calculatedReceivable", "sharing.collectedRevenue", "sharing.outstandingAmount"] as const).map((key, index) => (
+              <div key={key} className="flex flex-wrap items-baseline justify-between gap-1 py-1">
+                <span className="text-muted-foreground">{t(key)}</span>
+                <span className="flex flex-wrap items-center justify-end gap-2 wrap-anywhere">
+                  {formatCurrency(preview.before[index]!, selection.currency)}
+                  {preview.after && compareMoney(preview.before[index], preview.after[index]) !== 0 && <>
+                    <span>→</span>
+                    <strong className="text-primary">{formatCurrency(preview.after[index]!, selection.currency)}</strong>
+                  </>}
+                </span>
+              </div>
+            ))}
+            {(Number(selection.feeAmount) > 0 || Number(selection.refundAmount) > 0) &&
+              <p className="mt-2 border-t pt-2 text-xs text-muted-foreground">
+                {t("sharing.ledgerFee")} +{formatCurrency(selection.feeAmount, selection.currency)} · {t("sharing.ledgerRefund")} −{formatCurrency(selection.refundAmount, selection.currency)}
+              </p>}
           </div>}
           <FormField id="ledger-reason" label={t("sharing.ledgerReason")} description={t("sharing.ledgerReasonHelp")}>{(field) => <Textarea id={field.id} value={reason} onChange={(event) => setReason(event.target.value)} minLength={2} maxLength={correcting ? 900 : 1000} required />}</FormField>
           {action === "refund" && <p className="text-xs leading-5 text-muted-foreground">{t("sharing.ledgerRefundHelp")}</p>}
         </div>
         <DialogFooter className="grid shrink-0 grid-cols-2 border-t p-4 [&_button]:min-h-11 sm:flex">
           <Button type="button" variant="outline" disabled={command.isPending} onClick={() => quickFix ? onClose() : setSelection(null)}>{t("sharing.cancel")}</Button>
-          <Button type="submit" disabled={command.isPending || invalidFix || Boolean(belowPaid)}>{t(command.isPending ? "sharing.saving" : "sharing.ledgerConfirm")}</Button>
+          <Button type="submit" disabled={blocked}>{t(command.isPending ? "sharing.saving" : "sharing.ledgerConfirm")}</Button>
         </DialogFooter>
       </form> : <>
         <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-4 sm:p-5">
           {billId ? <Button variant="outline" onClick={() => { setBillId(undefined); setPage(1); }}>{t("sharing.ledgerAllBills")}</Button> : null}
+          {!billId && filters && <Button variant="outline" onClick={() => {
+            setMember(""); setMemberSeat(""); setPeriod(""); setStatus(""); setPage(1);
+          }}>{t("subscriptions.clearFilters")}</Button>}
           {!billId ? <details open={Boolean(filters)}><summary className="min-h-11 cursor-pointer py-2 text-sm">{t("sharing.filterBills")}</summary><div className="grid gap-2 sm:grid-cols-2">
             {seats.some((seat) => seat.memberName) ? <Select value={memberSeat || "all"} onValueChange={(value) => { setMemberSeat(value === "all" ? "" : value); setMember(""); setPage(1); }}>
               <SelectTrigger className="w-full min-w-0" aria-label={t("sharing.seatNumber")}><SelectValue /></SelectTrigger>
@@ -139,7 +164,7 @@ export function SharingLedgerDialog({ quickFix, account, onClose, initialBillId,
                 {seats.filter((seat) => seat.memberName).map((seat) => <SelectItem key={seat.id} value={seat.id}>{t("sharing.seatNumber")} #{seat.seatNumber} · {seat.memberName}{seat.contact ? ` · ${seat.contact}` : ""}</SelectItem>)}
               </SelectContent>
             </Select> : null}
-            <Input aria-label={t("sharing.memberName")} placeholder={t("sharing.memberName")} maxLength={100} value={member} onChange={(event) => { setMember(event.target.value); setPage(1); }} />
+            <Input aria-label={t("sharing.memberName")} placeholder={t("sharing.memberName")} maxLength={100} value={member} onChange={(event) => { setMember(event.target.value); setMemberSeat(""); setPage(1); }} />
             <Input type="date" aria-label={t("sharing.startDate")} value={period} onChange={(event) => { setPeriod(event.target.value); setPage(1); }} />
             <Select value={status || "all"} onValueChange={(value) => { setStatus(value === "all" ? "" : value); setPage(1); }}>
               <SelectTrigger aria-label={t("sharing.paymentStatus")}><SelectValue /></SelectTrigger>
@@ -147,7 +172,7 @@ export function SharingLedgerDialog({ quickFix, account, onClose, initialBillId,
             </Select>
           </div></details> : null}
           {ledger.isPending ? <p role="status">{t("common.loading")}</p> : ledger.isError ? <div role="alert" className="space-y-3"><p>{t("sharing.ledgerLoadFailed")}</p><Button variant="outline" onClick={() => void ledger.refetch()}>{t("sharing.retryLinks")}</Button></div> : ledger.data.bills.length === 0 ? <p>{t("sharing.ledgerEmpty")}</p> : ledger.data.bills.map((bill) => <article key={bill.id} className="space-y-3 rounded-xl border p-3 sm:p-4">
-            <div className="flex flex-wrap items-center justify-between gap-2 text-sm"><strong>{t("sharing.seatNumber")} #{bill.seatNumber ?? "-"} · {bill.periodStart} → {bill.periodEnd}</strong><span>{t(statusKeys[bill.status])}</span></div>
+            <div className="flex flex-wrap items-center justify-between gap-2 text-sm"><strong>{t("sharing.seatNumber")} #{bill.seatNumber ?? "-"} · {bill.periodStart} → {bill.periodEnd}</strong><span className={bill.status === "overdue" ? "font-medium text-destructive" : "rounded-md bg-secondary px-2 py-1 text-xs"}>{t(statusKeys[bill.status])}</span></div>
             <p className="wrap-break-word text-sm font-medium">{bill.memberName || t("sharing.ledgerLegacyMember")}{bill.memberContact ? ` · ${bill.memberContact}` : ""}</p>
             {bill.accountId && bill.accountId !== account.id ? <p className="text-xs text-muted-foreground">{t("sharing.ledgerOriginalAccount", { id: bill.accountName || t("sharing.ledgerOtherAccount") })}</p> : null}
             <dl className="grid grid-cols-3 gap-2 text-sm">

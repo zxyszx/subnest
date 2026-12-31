@@ -1682,3 +1682,7 @@ msgstr "筛选账单"
 #. js-lingui-explicit-id
 msgid "sharing.fixLimitSimple"
 msgstr "应收加费用不能低于净实收，请核对收款和退款记录。"
+
+#. js-lingui-explicit-id
+msgid "sharing.ledgerAmountRange"
+msgstr "{action}金额须大于 0，且不能超过 {limit}。"

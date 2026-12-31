@@ -1,3 +1,4 @@
+import { SubscriptionBalance } from "./subscription-balance";
 import { memo, useCallback, useEffect, useState } from "react";
 import { SubscriptionFormReminderFields } from "./subscription-form-reminder-fields";
 import { FileText, ReceiptText, UsersRound } from "lucide-react";
@@ -446,21 +447,6 @@ export const SubscriptionFormFields = memo(function SubscriptionFormFields({
         </FormField>
       </FormFieldRow>
 
-      <FormField id={id("cardLast4")} label={t("subscription.field.cardLast4")} description={t("subscription.cardLast4Help")}>
-        {(field) => (
-          <Input
-            id={field.id}
-            name={field.id}
-            value={formData.cardLast4}
-            onChange={(event) => update("cardLast4", event.target.value)}
-            maxLength={32}
-            placeholder={t("subscription.placeholder.cardLast4")}
-            aria-describedby={field.describedBy}
-            className="border-border bg-secondary"
-          />
-        )}
-      </FormField>
-
       <FormFieldRow
         alignAt="sm"
         rowClassName="sm:grid-cols-2"
@@ -661,6 +647,25 @@ export const SubscriptionFormFields = memo(function SubscriptionFormFields({
           />
         </div>
       )}
+
+      {formData.billingCycle !== "one-time" && formData.paymentMethod && (
+        <SubscriptionBalance method={formData.paymentMethod} currency={formData.currency} />
+      )}
+
+      <FormField id={id("cardLast4")} label={t("subscription.field.cardLast4")} description={t("subscription.cardLast4Help")}>
+        {(field) => (
+          <Input
+            id={field.id}
+            name={field.id}
+            value={formData.cardLast4}
+            onChange={(event) => update("cardLast4", event.target.value)}
+            maxLength={32}
+            placeholder={t("subscription.placeholder.cardLast4")}
+            aria-describedby={field.describedBy}
+            className="border-border bg-secondary"
+          />
+        )}
+      </FormField>
 
       {formData.billingCycle !== "one-time" ? (
         <div className="flex items-center justify-between gap-4 rounded-lg border border-border bg-secondary/30 p-3">

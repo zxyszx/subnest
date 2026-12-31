@@ -290,11 +290,12 @@ export function ThemeSelector({
     <div className="grid gap-6">
       <div className="grid gap-3">
         <label className="text-sm font-medium text-foreground">{t("theme.mode")}</label>
-        <div className="flex gap-3">
+        <div className="grid grid-cols-3 gap-2 sm:flex">
           <button
+            aria-pressed={mode === 'light'}
             onClick={() => onModeChange('light')}
             className={cn(
-              "flex items-center gap-2 px-4 py-2.5 rounded-lg border transition-all",
+              "flex min-h-11 flex-col items-center justify-center gap-1 rounded-lg border px-1 py-2 transition-colors sm:flex-row sm:gap-2 sm:px-4",
               mode === 'light'
                 ? "border-primary bg-primary/10 text-primary"
                 : "border-border bg-secondary hover:bg-secondary/80 text-muted-foreground"
@@ -304,9 +305,10 @@ export function ThemeSelector({
             <span className="text-sm font-medium">{t("theme.light")}</span>
           </button>
           <button
+            aria-pressed={mode === 'dark'}
             onClick={() => onModeChange('dark')}
             className={cn(
-              "flex items-center gap-2 px-4 py-2.5 rounded-lg border transition-all",
+              "flex min-h-11 flex-col items-center justify-center gap-1 rounded-lg border px-1 py-2 transition-colors sm:flex-row sm:gap-2 sm:px-4",
               mode === 'dark'
                 ? "border-primary bg-primary/10 text-primary"
                 : "border-border bg-secondary hover:bg-secondary/80 text-muted-foreground"
@@ -316,9 +318,10 @@ export function ThemeSelector({
             <span className="text-sm font-medium">{t("theme.dark")}</span>
           </button>
           <button
+            aria-pressed={mode === 'system'}
             onClick={() => onModeChange('system')}
             className={cn(
-              "flex items-center gap-2 px-4 py-2.5 rounded-lg border transition-all",
+              "flex min-h-11 flex-col items-center justify-center gap-1 rounded-lg border px-1 py-2 transition-colors sm:flex-row sm:gap-2 sm:px-4",
               mode === 'system'
                 ? "border-primary bg-primary/10 text-primary"
                 : "border-border bg-secondary hover:bg-secondary/80 text-muted-foreground"

@@ -143,6 +143,7 @@ describe("SharingAccountDetailDialog account credentials", () => {
     const received = within(renewal).getByLabelText("sharing.receivedAmount");
     await user.clear(received);
     await user.type(received, "20");
+    expect(within(renewal).getByText(/sharing.balanceDue · 30.00 CNY/)).toBeVisible();
     await user.click(within(renewal).getByRole("button", { name: "sharing.renewalReceiveAndExtend" }));
     expect(mocks.updateSeat).toHaveBeenCalledTimes(1);
     const submitted = mocks.updateSeat.mock.calls[0]?.[0];

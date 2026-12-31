@@ -262,7 +262,7 @@
 :root[data-interface-style]:not([data-interface-style="classic"])
   :is([data-ui-card], [data-modal-content], [data-testid="subscription-card"], [data-testid="sharing-mobile-account"],
       .workspace-summary > [data-testid], [data-testid="dashboard-stat-grid"] [data-testid],
-      [data-testid="settings-section-content"] > section.bg-card, [data-testid="settings-section-nav-aside"] > div,
+      [data-testid="settings-section-content"] > section.bg-card, [data-testid="settings-section-nav-desktop"],
       .dashboard-renewal-panel) {
   border-radius: var(--style-radius);
   border-width: var(--style-border-width, 1px);

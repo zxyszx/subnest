@@ -64,13 +64,13 @@ export default function InterfaceStyleSelector({ menu = false }: { menu?: boolea
   );
 
   return (
-    <fieldset className="grid gap-2">
+    <fieldset className="mb-5 grid min-w-0 gap-2">
       <legend className="mb-2 text-sm font-medium">{t("theme.style")}</legend>
-      <div className="flex flex-wrap gap-2">
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 xl:grid-cols-8">
         {options.map((option) => {
           const Icon = styles[option][1];
           return (
-          <Button key={option} type="button" size="sm" className="min-h-11"
+          <Button key={option} type="button" size="sm" className="h-auto min-h-11 gap-1 px-1 py-2 text-center whitespace-normal"
             variant={style === option ? "default" : "outline"} aria-pressed={style === option}
             onClick={() => selectStyle(option)}>
             <Icon data-style-icon={option} className="size-4" aria-hidden="true" />{t(styles[option][0])}

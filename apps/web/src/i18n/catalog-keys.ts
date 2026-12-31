@@ -2020,6 +2020,7 @@ export const MESSAGE_KEYS = [
   "sharing.joinedAt",
   "sharing.ledgerAction",
   "sharing.ledgerAllBills",
+  "sharing.ledgerAmountRange",
   "sharing.ledgerBillId",
   "sharing.ledgerConfirm",
   "sharing.ledgerCorrectAmount",

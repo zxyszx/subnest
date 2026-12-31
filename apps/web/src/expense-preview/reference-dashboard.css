@@ -144,6 +144,17 @@
     padding-top: 1rem;
   }
 
+  .traffic-reference-toolbar [role="tablist"],
+  .traffic-reference-periods {
+    display: grid;
+    width: 100%;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .traffic-reference-periods {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
   .traffic-reference-toolbar [role="tab"],
   .traffic-reference-periods button {
     min-height: 44px;
