@@ -323,6 +323,8 @@ describe("SettingsScreen SMTP email settings", () => {
     expect(budgetInput).toHaveValue("");
     expect(budgetInput).not.toHaveValue("0");
     expect(screen.getByText("预算金额无效")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: /月度预算金额.*预算金额无效/ }));
+    expect(window.location.hash).toBe("#settings-budget");
     expect(screen.getByRole("button", { name: "保存更改" })).toBeDisabled();
 
     await user.type(budgetInput, "10000");

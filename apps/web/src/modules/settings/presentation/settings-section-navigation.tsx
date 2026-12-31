@@ -14,6 +14,7 @@ import {
 } from '@/components/ui/side-drawer';
 import { cn } from '@/lib/utils';
 import { useI18n } from '@/i18n/I18nProvider';
+import { directory } from './settings-directory';
 import { settingsLayout } from './settings-layout';
 
 const PROGRAMMATIC_SCROLL_IDLE_MS = 160;
@@ -381,9 +382,26 @@ export function useSettingsSectionNavigation(
   const handleSectionClick = useCallback((id: SettingsSectionId) => {
     window.history.replaceState(null, "", `${window.location.pathname}${window.location.search}#${id}`);
     beginProgrammaticNavigation(id);
-  }, [beginProgrammaticNavigation]);
+    if (paged) {
+      const root = getAppScrollRoot();
+      if (root) root.scrollTop = 0;
+    }
+  }, [beginProgrammaticNavigation, paged]);
 
   return { activeSectionId, handleSectionClick, markDeferredSectionsReady };
+}
+
+function useDirectorySearch(sections: SettingsSectionList, query: string) {
+  const { t } = useI18n();
+  return useMemo(() => {
+    const terms = query.trim().toLowerCase().split(/\s+/);
+    if (!query.trim()) return sections;
+    return sections.filter((section) => {
+      const group = SETTINGS_SECTION_GROUPS.find(item => item.id === section.group);
+      const index = [t(section.labelKey), group && t(group.labelKey), directory[section.id][1]].join(" ").toLowerCase();
+      return terms.every(term => index.includes(term));
+    });
+  }, [query, sections, t]);
 }
 
 function SettingsSectionNavLink({
@@ -400,6 +418,7 @@ function SettingsSectionNavLink({
   variant: "desktop" | "mobileDrawer";
 }) {
   const { t } = useI18n();
+  const Icon = directory[section.id][0];
   const handleClick = (event: ReactMouseEvent<HTMLAnchorElement>) => {
     event.preventDefault();
     onSectionClick(section.id);
@@ -414,21 +433,13 @@ function SettingsSectionNavLink({
       onFocus={() => onSectionIntent?.(section.id)}
       className={cn(
         "group relative transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
-        variant === "desktop"
-          ? "block rounded-md px-3 py-1.5 text-sm font-medium"
-          : "block rounded-md px-3 py-2 text-sm font-medium",
-        active && variant === "desktop" && "bg-primary/10 text-primary",
-        !active && variant === "desktop" && "text-foreground/80 hover:bg-secondary/70 hover:text-foreground",
-        active && variant === "mobileDrawer" && "bg-primary/10 text-primary",
-        !active && variant === "mobileDrawer" && "text-foreground/80 hover:bg-secondary/70 hover:text-foreground",
+        "flex items-center gap-2.5 rounded-md px-3 text-sm font-medium",
+        variant === "desktop" ? "min-h-9" : "min-h-11",
+        active ? "bg-primary/10 text-primary" : "text-foreground/80 hover:bg-secondary/70 hover:text-foreground",
       )}
     >
-      {variant === "desktop" && active ? (
-        <span className="absolute left-0 top-1/2 h-5 w-0.5 -translate-y-1/2 rounded-full bg-primary" />
-      ) : null}
-      {variant === "mobileDrawer" && active ? (
-        <span className="absolute left-0 top-1/2 h-5 w-0.5 -translate-y-1/2 rounded-full bg-primary" />
-      ) : null}
+      {active && <span className="absolute left-0 top-1/2 h-5 w-0.5 -translate-y-1/2 rounded-full bg-primary" />}
+      <Icon aria-hidden="true" className="size-4 shrink-0" />
       <span className="min-w-0 truncate">{t(section.labelKey)}</span>
     </a>
   );
@@ -442,38 +453,58 @@ export function DesktopSettingsSectionNav({
 }: SettingsSectionNavigationProps) {
   const { t } = useI18n();
   const [query, setQuery] = useState("");
-  const filteredSections = useMemo(() => {
-    const needle = query.trim().toLocaleLowerCase();
-    if (!needle) return sections;
-    return sections.filter((section) => t(section.labelKey).toLocaleLowerCase().includes(needle));
-  }, [query, sections, t]);
+  const filteredSections = useDirectorySearch(sections, query);
   const groupedSections = groupSettingsSections(filteredSections);
+  const navRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const nav = navRef.current;
+    if (!nav) return;
+    if (query) {
+      nav.scrollTop = 0;
+      return;
+    }
+    const active = nav.querySelector('[aria-current="location"]');
+    if (!active) return;
+    const item = active.getBoundingClientRect();
+    const bounds = nav.getBoundingClientRect();
+    const top = nav.querySelector("input")?.getBoundingClientRect().bottom ?? bounds.top;
+    if (item.top < top + 8 || item.bottom > bounds.bottom - 8) {
+      nav.scrollTop += item.top - (top + bounds.bottom - item.height) / 2;
+    }
+  }, [activeSectionId, query]);
 
   return (
     <nav
       aria-label={t("settings.sectionNavLabel")}
       className={settingsLayout.desktopNav}
+      ref={navRef}
       data-testid="settings-section-nav-desktop"
     >
       <div className="grid gap-3">
         <p className="px-3 pt-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
           {t("settings.sectionNavTitle")}
         </p>
-        <div className="relative px-2">
+        <div className="sticky -top-3 z-10 rounded-md bg-card px-2 py-1">
           <Search className="pointer-events-none absolute left-5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
           <Input
             type="search"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key !== "Enter" || event.nativeEvent.isComposing || filteredSections.length !== 1) return;
+              const result = filteredSections[0];
+              if (result) onSectionClick(result.id);
+            }}
             placeholder={t("common.searchPlaceholder")}
             aria-label={t("common.searchPlaceholder")}
             className="h-9 bg-secondary pl-9 text-sm"
           />
         </div>
         <div className="grid gap-3">
-          {groupedSections.map((group, index) => (
+          {!filteredSections.length && <p role="status" className="px-3 py-4 text-sm text-muted-foreground">{t("common.noMatches")}</p>}
+            {groupedSections.map((group, index) => (
             <div key={group.id} className={cn("grid gap-1", index > 0 && "border-t border-border/70 pt-3")}>
-              <p className="px-3 text-[10px] font-semibold tracking-[0.08em] text-muted-foreground/75">
+              <p className="px-3 text-xs font-semibold tracking-wide text-muted-foreground">
                 {t(group.labelKey)}
               </p>
               <div className="ml-3 grid gap-0.5 border-l border-border/80 pl-2">
@@ -509,13 +540,10 @@ export function MobileSettingsSectionDrawer({
 }) {
   const { t } = useI18n();
   const [query, setQuery] = useState("");
-  const filteredSections = useMemo(() => {
-    const needle = query.trim().toLocaleLowerCase();
-    if (!needle) return sections;
-    return sections.filter((section) => t(section.labelKey).toLocaleLowerCase().includes(needle));
-  }, [query, sections, t]);
+  const filteredSections = useDirectorySearch(sections, query);
   const groupedSections = groupSettingsSections(filteredSections);
   const handleSectionClick = (id: SettingsSectionId) => {
+    setQuery("");
     onSectionClick(id);
     onOpenChange(false);
   };
@@ -551,6 +579,11 @@ export function MobileSettingsSectionDrawer({
             type="search"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key !== "Enter" || event.nativeEvent.isComposing || filteredSections.length !== 1) return;
+              const result = filteredSections[0];
+              if (result) handleSectionClick(result.id);
+            }}
             placeholder={t("common.searchPlaceholder")}
             aria-label={t("common.searchPlaceholder")}
             className="h-11 bg-secondary pl-9"
@@ -559,9 +592,10 @@ export function MobileSettingsSectionDrawer({
 
         <nav aria-label={t("settings.sectionNavLabel")} className="min-h-0 flex-1 overflow-y-auto px-3 py-3">
           <div className="grid gap-4">
+            {!filteredSections.length && <p role="status" className="px-3 py-4 text-sm text-muted-foreground">{t("common.noMatches")}</p>}
             {groupedSections.map((group, index) => (
               <div key={group.id} className={cn("grid gap-1", index > 0 && "border-t border-border/70 pt-4")}>
-                <p className="px-3 text-[10px] font-semibold tracking-[0.08em] text-muted-foreground/75">{t(group.labelKey)}</p>
+                <p className="px-3 text-xs font-semibold tracking-wide text-muted-foreground">{t(group.labelKey)}</p>
                 <ul className="ml-3 grid gap-0.5 border-l border-border/80 pl-2">
                   {group.sections.map((section) => (
                     <li key={section.id}>

@@ -32,7 +32,7 @@ import { sharingRenewalBillSchema, type SharingRenewalBill } from "@renewlet/sha
 import { copyTextToClipboard } from "@/shared/browser/clipboard";
 import { sharingService } from "@/services/sharing-service";
 import { CurrentReceipt } from "@/components/sharing-current-receipt";
-import { divideMoney, moneyStringSchema } from "@renewlet/shared/money";
+import { divideMoney, moneyStringSchema, subtractMoney } from "@renewlet/shared/money";
 import { getDisplayErrorMessage } from "@/lib/display-error";
 import { daysBetweenDateOnly, type DateOnly } from "@/lib/time/date-only";
 import { matchesSearchableOption } from "@/lib/searchable-options";
@@ -774,10 +774,11 @@ export function SharingSeatDialog({ today, account, seat: originalSeat, refreshe
             ) : !existingBill && !(mode === "edit" && seat.currentReceivable && ["pending", "partial", "overdue"].includes(seat.currentReceivable.status)) ? (
               <FormField id="sharing-seat-payment" label={t("sharing.paymentStatus")}>{(field) => <Select value={draft.paymentStatus} onValueChange={(value) => update("paymentStatus", value as SharingSeatUpdate["paymentStatus"])}><SelectTrigger className="bg-secondary" id={field.id} aria-describedby={field.describedBy}><SelectValue /></SelectTrigger><SelectContent><SelectItem value="pending">{t(mode === "edit" && seat.currentReceivable ? receivableLabels[seat.currentReceivable.status] : "sharing.pending")}</SelectItem><SelectItem value="paid">{t("sharing.paid")}</SelectItem></SelectContent></Select>}</FormField>
             ) : null}
+            {addingReceipt && !invalidReceipt && <p role="status" className="rounded-md bg-muted p-3 text-sm font-medium tabular-nums">{t("sharing.balanceDue")} · {formatCurrency(subtractMoney(existingBill.remainingAmount, receivedAmount), existingBill.currency)}</p>}
             {!existingBill ? <div className="flex flex-wrap items-center justify-between gap-2 rounded-md bg-muted/50 px-4 py-3 text-sm">
               {enteringReceipt && !invalidReceipt && !errors.amount ? <div className="flex w-full justify-between gap-2 font-medium tabular-nums">
                 <span>{t("sharing.balanceDue")}</span>
-                <span>{formatCurrency(calculatedReceivable - Number(receivedAmount), draft.currency)}</span>
+                <span>{formatCurrency(subtractMoney(calculatedReceivable, receivedAmount), draft.currency)}</span>
               </div> : null}
               <span className="text-muted-foreground">{t("sharing.calculatedReceivable")}</span>
               <strong className="tabular-nums">{formatCurrency(calculatedReceivable, draft.currency)}</strong>

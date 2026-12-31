@@ -92,8 +92,8 @@ describe("SettingsScreen SMTP email settings continued", () => {
     const pageLayout = screen.getByTestId("settings-page-layout");
     const content = screen.getByTestId("settings-section-content");
     expect(screen.getByTestId("settings-main")).toHaveClass("flex-1");
-    expect(pageLayout).toHaveClass("grid", "min-w-0", "gap-4", "lg:gap-6", "lg:grid-cols-[13rem_minmax(0,1fr)]");
-    expect(pageLayout.className).toContain("[--settings-mobile-header-offset:calc(8.25rem+env(safe-area-inset-top))]");
+    expect(pageLayout).toHaveClass("grid", "min-w-0", "gap-4", "lg:gap-6", "lg:grid-cols-[15rem_minmax(0,1fr)]");
+    expect(pageLayout.className).toContain("[--settings-mobile-header-offset:calc(4rem+env(safe-area-inset-top))]");
     expect(pageLayout.className).toContain("[--settings-desktop-sticky-top:7rem]");
     expect(pageLayout.className).toContain("[--settings-desktop-section-scroll-offset:var(--settings-desktop-sticky-top)]");
     expect(pageLayout.className).toContain("[--settings-section-scroll-offset:calc(var(--settings-mobile-header-offset)+var(--settings-mobile-sticky-gap)+var(--settings-mobile-header-height)+0.5rem)]");

@@ -8,7 +8,7 @@ import type { SharingAccount, SharingLedgerBill } from "@renewlet/shared/schemas
 const mocks = vi.hoisted(() => ({ ledger: vi.fn(), command: vi.fn(), toast: { success: vi.fn(), error: vi.fn() } }));
 vi.mock("@/services/sharing-service", () => ({ sharingService: { ledger: mocks.ledger, ledgerCommand: mocks.command } }));
 vi.mock("@/components/ui/sonner", () => ({ toast: mocks.toast }));
-vi.mock("@/i18n/I18nProvider", () => ({ useI18n: () => ({ t: (key: string) => key, formatCurrency: (value: number | string, currency: string) => `${Number(value).toFixed(2)} ${currency}` }) }));
+vi.mock("@/i18n/I18nProvider", () => ({ useI18n: () => ({ t: (key: string, params?: { limit?: string }) => params?.limit ? `${key} ${params.limit}` : key, formatCurrency: (value: number | string, currency: string) => `${Number(value).toFixed(2)} ${currency}` }) }));
 const bill: SharingLedgerBill = {
   id: "bill-one", seatId: "seat-one", seatNumber: 1, periodStart: "2026-11-01", periodEnd: "2026-12-01", dueDate: "2026-11-01",
   amount: "100", paidAmount: "20", feeAmount: "0", refundAmount: "0", remainingAmount: "80", currency: "CNY", status: "partial", paidAt: null,
@@ -80,4 +80,32 @@ it("requires an explicit choice before reducing a fully paid amount and prevents
   await user.click(confirm);
   await waitFor(() => expect(mocks.command).toHaveBeenCalledWith(bill.id,
     expect.objectContaining({ action: "correct_paid", amount: "75", expectedVersion: bill.version })));
+});
+
+it("previews net receipts and total due after fees and refunds and rejects excessive receipts", async () => {
+  mocks.ledger.mockResolvedValue({ bills: [{ ...bill, feeAmount: "10", refundAmount: "5", remainingAmount: "95" }], page: 1, total: 1 });
+  const user = renderLedger();
+  await user.click(await screen.findByRole("button", { name: "sharing.ledgerReceive" }));
+  const input = screen.getByLabelText("sharing.ledgerReceive · CNY");
+  const confirm = screen.getByRole("button", { name: "sharing.ledgerConfirm" });
+  await user.clear(input);
+  await user.type(input, "95.01");
+  expect(confirm).toBeDisabled();
+  expect(screen.getByRole("alert")).toHaveTextContent("95.00 CNY");
+  await user.clear(input);
+  await user.type(input, "25.50");
+  expect(screen.getByText("110.00 CNY")).toBeVisible();
+  expect(screen.getByText("40.50 CNY")).toBeVisible();
+  expect(screen.getByText("69.50 CNY")).toBeVisible();
+  expect(mocks.command).not.toHaveBeenCalled();
+});
+
+it("limits refunds to the net amount already received", async () => {
+  mocks.ledger.mockResolvedValue({ bills: [{ ...bill, refundAmount: "5", remainingAmount: "85" }], page: 1, total: 1 });
+  const user = renderLedger();
+  await user.click(await screen.findByText("nav.more"));
+  await user.click(screen.getByRole("button", { name: "sharing.ledgerRefund" }));
+  await user.type(screen.getByLabelText("sharing.ledgerRefund · CNY"), "16");
+  expect(screen.getByRole("alert")).toHaveTextContent("15.00 CNY");
+  expect(screen.getByRole("button", { name: "sharing.ledgerConfirm" })).toBeDisabled();
 });

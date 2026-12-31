@@ -21,6 +21,7 @@ export const messages = [
   msg({ id: "sharing.fixBoth", message: "同步更正应收和实收" }),
   msg({ id: "sharing.fixBothHint", message: "仅用于金额录错。保存后仍为已收，不产生新收款或退款。" }),
   msg({ id: "sharing.fixLimitSimple", message: "应收加费用不能低于净实收，请核对收款和退款记录。" }),
+  msg({ id: "sharing.ledgerAmountRange", message: "{action}金额须大于 0，且不能超过 {limit}。" }),
   msg({ id: "sharing.fixReason", message: "金额录入错误" }),
   msg({ id: "sharing.fixInvalid", message: "请输入不同于原金额的有效金额。同步更正时金额需大于零。" }),
   msg({ id: "sharing.fixLimit", message: "应收加费用不能低于净实收。若应收和实收都录错，请同步更正。" }),

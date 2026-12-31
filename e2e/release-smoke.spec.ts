@@ -481,6 +481,10 @@ test("funds records balances, pools subscriptions and adapts to mobile", async (
     await expect(row.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "1");
     await row.getByRole("button", { name: /gomoney/i }).click();
     await expect(row).toContainText("-14,250");
+    await row.getByRole("button", { name: /编辑/ }).first().click();
+    await expect(dialog.getByRole("status").filter({ hasText: "账面余额" })).toContainText("NGN");
+    await expect(dialog.getByRole("status").filter({ hasText: "账面余额" })).toContainText("500");
+    await dialog.getByRole("button", { name: "取消", exact: true }).click();
     await page.getByRole("button", { name: "按币种汇总" }).click();
     await page.getByRole("button", { name: /gomoney.*29,000/i }).click();
     await dialog.getByRole("spinbutton").first().fill("12");
@@ -490,7 +494,10 @@ test("funds records balances, pools subscriptions and adapts to mobile", async (
     await row.getByRole("button", { name: "充值" }).click();
     await dialog.getByRole("button", { name: "保存" }).click();
     await expect(row).toContainText("充足");
-    await page.reload();
+    await page.goto("/funds?period=week&filter=short");
+    await expect(page.getByRole("button", { name: /需补款/ })).toHaveAttribute("aria-pressed", "true");
+    await expect(row).toHaveCount(0);
+    await page.goto("/funds");
     await expect(row).toContainText("充足");
   } finally {
     await deleteProductSubscriptionsByName(page, names);

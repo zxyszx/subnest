@@ -3,8 +3,8 @@ import { cn } from "@/lib/utils";
 export const settingsLayout = {
   // Settings 锚点、H5 sticky 标题、桌面目录和 #root 滚动面共用这些变量；改 Header 高度时只同步这一处。
   pageGrid:
-    "[--settings-mobile-header-offset:calc(8.25rem+env(safe-area-inset-top))] [--settings-mobile-sticky-gap:0.5rem] [--settings-mobile-header-height:5rem] [--settings-desktop-sticky-top:7rem] [--settings-desktop-section-scroll-offset:var(--settings-desktop-sticky-top)] [--settings-section-scroll-offset:calc(var(--settings-mobile-header-offset)+var(--settings-mobile-sticky-gap)+var(--settings-mobile-header-height)+0.5rem)] lg:[--settings-section-scroll-offset:var(--settings-desktop-section-scroll-offset)] grid min-w-0 gap-4 lg:grid-cols-[13rem_minmax(0,1fr)] lg:gap-6",
-  content: "grid min-w-0 gap-4 lg:gap-5",
+    "[--settings-mobile-header-offset:calc(4rem+env(safe-area-inset-top))] [--settings-mobile-sticky-gap:0.5rem] [--settings-mobile-header-height:5rem] [--settings-desktop-sticky-top:7rem] [--settings-desktop-section-scroll-offset:var(--settings-desktop-sticky-top)] [--settings-section-scroll-offset:calc(var(--settings-mobile-header-offset)+var(--settings-mobile-sticky-gap)+var(--settings-mobile-header-height)+0.5rem)] lg:[--settings-section-scroll-offset:var(--settings-desktop-section-scroll-offset)] grid min-w-0 gap-4 lg:grid-cols-[15rem_minmax(0,1fr)] lg:gap-6",
+  content: "grid content-start min-w-0 gap-4 lg:gap-5",
   desktopHeader: "hidden lg:block",
   desktopNav:
     "sticky top-(--settings-desktop-sticky-top) max-h-[calc(var(--app-viewport-height)-var(--settings-desktop-sticky-top)-1rem)] overflow-y-auto rounded-lg border border-border bg-card/70 p-3 shadow-card backdrop-blur",
@@ -15,7 +15,7 @@ export const settingsLayout = {
   mobileHeaderTitle: "min-w-0 truncate text-xl font-bold text-foreground",
   mobileHeaderSubtitle: "text-sm leading-5 text-muted-foreground",
   mobileHeaderTrigger:
-    "h-10 w-10 shrink-0 rounded-lg border border-border bg-card/80 text-muted-foreground hover:border-primary/40 hover:bg-secondary/80 hover:text-foreground",
+    "h-11 w-11 shrink-0 rounded-lg border border-border bg-card/80 text-muted-foreground hover:border-primary/40 hover:bg-secondary/80 hover:text-foreground",
   sectionCard: "min-w-0 w-full rounded-lg border border-border bg-card p-4 sm:p-5",
 } as const;
 

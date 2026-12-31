@@ -233,7 +233,12 @@ test("dashboard supports horizontal desktop navigation, manual renewal and mobil
   await expect(page.getByText("扣款失败", { exact: true })).toHaveCount(0);
   const output = "artifacts/dashboard";
   await mkdir(output, { recursive: true });
-  await expect(page.locator("#dashboard-subscription-renewals").getByRole("link",{name:/1 个账户余额不足/})).toHaveAttribute("href","/funds");
+  await expect(page.locator("#dashboard-subscription-renewals").getByRole("link",{name:/1 个账户余额不足/})).toHaveAttribute("href","/funds?period=week&filter=short");
+  await page.locator("#dashboard-subscription-renewals").getByRole("link", { name: /账户余额不足/ }).click();
+  await expect(page.getByRole("button", { name: /需补款/ })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator("article")).toHaveCount(1);
+  await expect(page.locator("article")).toContainText("-80");
+  await page.goto("/");
   const originalViewport = page.viewportSize()!;
   for (const path of ["/", "/subscriptions", "/sharing"]) {
     await page.goto(path);
