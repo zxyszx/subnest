@@ -53,8 +53,8 @@ describe("SettingsPageSkeleton", () => {
     const desktopNav = screen.getByTestId("settings-page-skeleton-desktop-nav");
     const firstSection = grid.querySelector("section");
 
-    expect(grid).toHaveClass("grid", "min-w-0", "gap-4", "lg:gap-6", "lg:grid-cols-[13rem_minmax(0,1fr)]");
-    expect(grid.className).toContain("[--settings-mobile-header-offset:calc(8.25rem+env(safe-area-inset-top))]");
+    expect(grid).toHaveClass("grid", "min-w-0", "gap-4", "lg:gap-6", "lg:grid-cols-[15rem_minmax(0,1fr)]");
+    expect(grid.className).toContain("[--settings-mobile-header-offset:calc(4rem+env(safe-area-inset-top))]");
     expect(grid.className).toContain("[--settings-desktop-sticky-top:7rem]");
     expect(grid.className).toContain("[--settings-desktop-section-scroll-offset:var(--settings-desktop-sticky-top)]");
     expect(grid.className).toContain("lg:[--settings-section-scroll-offset:var(--settings-desktop-section-scroll-offset)]");
