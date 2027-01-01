@@ -15,3 +15,10 @@ it("skips other senders, ambiguous codes and non-login messages", () => {
     expect(netflixLoginCode({ ...mail, snippet: "012345", ...change })).toBeUndefined();
   }
 });
+
+it("requires a code context and rejects years, invoice numbers and numeric passwords", () => {
+  expect(netflixLoginCode({ ...mail, snippet: "Sent in 2026" })).toBeUndefined();
+  expect(netflixLoginCode({ ...mail, subject: "Your verification code", snippet: "Invoice 123456" })).toBeUndefined();
+  expect(netflixLoginCode({ ...mail, subject: "Netflix 登录密码", snippet: "您的密码是 123456" })).toBeUndefined();
+  expect(netflixLoginCode({ ...mail, subject: "Netflix 登录验证码", snippet: "您的验证码是 012345，如非本人请重置密码" })).toBe("012345");
+});
