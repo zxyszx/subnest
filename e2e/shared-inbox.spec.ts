@@ -36,3 +36,51 @@ test("shared mailbox retries failed reads and opens older messages", async ({ pa
   await page.locator("article").getByRole("button", { name: "刷新邮件" }).click();
   await expect(page.getByText("Older verification message")).toBeVisible();
 });
+
+test("shared mail respects narrow layouts and reflows desktop-only tables", async ({ page }) => {
+  const item = { id: "responsive", subject: "Responsive mail" };
+  const bodyHtml = `<head><style>@media(max-width:600px){.desktop{display:none!important}}</style></head>
+    <body><span class="desktop">Desktop only</span>
+    <table width="640" style="min-width:640px;width:640px"><tr><td nowrap width="640" style="padding:0 48px">
+    <div style="width:600px;min-width:600px"><table width="600"><tr><td>
+    <a href="https://example.test" style="white-space:nowrap">${"long-link-".repeat(12)}</a>
+    </td></tr></table></div></td></tr></table></body>`;
+  await page.route("**/api/shared-inbox/browser-test/messages**", (route) =>
+    route.fulfill({ json: { ok: true, data: new URL(route.request().url()).pathname.endsWith("/responsive")
+      ? { ...item, bodyHtml } : { items: [item] } } }));
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto("/s/browser-test");
+  await page.getByRole("button", { name: /Responsive mail/ }).click();
+  const frame = page.frameLocator("article iframe");
+  await expect(frame.locator("a")).toBeVisible();
+  for (const width of [375, 320, 430, 768]) {
+    await page.setViewportSize({ width, height: 812 });
+    await expect(frame.locator(".desktop")).toBeHidden();
+    for (const root of [page.locator("html"), frame.locator("html")]) {
+      await expect.poll(() => root.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+    }
+  }
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await expect(frame.locator(".desktop")).toBeVisible();
+  await expect(frame.locator("table").first()).toHaveCSS("min-width", "640px");
+});
+
+test.describe("touch inbox", () => {
+  test.use({ isMobile: true, hasTouch: true, viewport: { width: 390, height: 844 } });
+
+  test("opens a fixed-width message without media queries and returns to the list", async ({ page }) => {
+    const item = { id: "fixed", subject: "Touch mail" };
+    const bodyHtml = '<table width="100%"><tr><td><table style="width:680px"><tr><td><p>Mobile message</p></td></tr></table></td></tr></table>';
+    await page.route("**/api/shared-inbox/browser-test/messages**", (route) =>
+      route.fulfill({ json: { ok: true, data: new URL(route.request().url()).pathname.endsWith("/fixed")
+        ? { ...item, bodyHtml } : { items: [item] } } }));
+    await page.goto("/s/browser-test");
+    const row = page.getByRole("button", { name: /Touch mail/ });
+    await row.tap();
+    const frame = page.frameLocator("article iframe");
+    await expect(frame.getByText("Mobile message")).toBeVisible();
+    expect(await frame.locator("html").evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+    await page.getByRole("button", { name: "返回列表" }).tap();
+    await expect(row).toBeVisible();
+  });
+});

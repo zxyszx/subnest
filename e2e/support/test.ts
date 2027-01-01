@@ -41,6 +41,9 @@ export async function installE2EPageGuards(page: Page, exchangeRateCacheDay?: st
   const recordConsoleMessage = (message: ConsoleMessage) => {
     const level = message.type();
     if (level !== "error" && level !== "warning") return;
+    // Chromium reports Playwright's injected scripts being blocked by the read-only mail sandbox.
+    if (expectedFailedResource === "/api/shared-inbox/browser-test/messages" && level === "error" &&
+      message.text() === "Blocked script execution in 'about:srcdoc' because the document's frame is sandboxed and the 'allow-scripts' permission is not set.") return;
     if (expectedFailedResource && level === "error" &&
       message.text() === "Failed to load resource: the server responded with a status of 502 (Bad Gateway)") {
       const path = URL.canParse(message.location().url) ? new URL(message.location().url).pathname : "";
