@@ -1,3 +1,4 @@
+import { netflixLoginCode } from "./shared-inbox-code";
 import { ApiError } from "@/lib/api-client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowLeft, BadgeInfo, Check, ChevronDown, Copy, Download, Eye, EyeOff, FileText, FolderOpen, Inbox, KeyRound, Mail, Paperclip, RefreshCw, ShieldCheck, UserRound } from "lucide-react";
@@ -174,8 +175,55 @@ export default function SharedInbox() {
       </div> : null}
     </header>
     <div className="grid min-h-0 flex-1 grid-cols-1 md:grid-cols-[minmax(18rem,23rem)_minmax(0,1fr)]">
-      <section className={cn("min-h-0 border-r bg-card", mobileDetail && "hidden md:block")}><div className="flex h-12 items-center justify-between border-b pl-4 pr-2"><span className="flex items-center gap-2 text-sm font-semibold"><Inbox className="h-4 w-4" />{copy.latest}</span><div className="flex items-center gap-1"><span className="mr-1 text-xs text-muted-foreground">{messages.length} {copy.mailUnit}</span><Button variant="ghost" size="icon" onClick={() => void load(true)} disabled={loading || refreshing} aria-label={copy.refresh}><RefreshCw className={cn("h-4 w-4", (loading || refreshing) && "animate-spin")} /></Button></div></div><div className="h5-mobile-sheet-scroll h-[calc(100%-3rem)] overflow-y-auto overscroll-contain touch-pan-y">{loading ? <div className="p-8 text-center text-sm text-muted-foreground">{copy.loading}</div> : messages.length === 0 ? <div className="p-10 text-center text-sm text-muted-foreground">{copy.empty}</div> : messages.map((message) => <button key={message.id} type="button" className={cn("block w-full border-b p-4 text-left hover:bg-muted/50", selectedId === message.id && "bg-muted")} onClick={() => { selectedIdRef.current = message.id; setSelectedId(message.id); setMobileDetail(true); }}><div className="flex items-center justify-between gap-3"><span className="min-w-0 truncate text-sm font-medium">{message.fromName || message.from || copy.unknown}</span><time className="shrink-0 text-xs text-muted-foreground">{timeLabel(message.receivedAt)}</time></div><p className="mt-1 flex items-center gap-1 truncate text-sm"><span className="truncate">{message.subject || copy.noSubject}</span>{message.hasAttachments ? <Paperclip className="h-3.5 w-3.5 shrink-0" /> : null}</p><p className="mt-1 truncate text-xs text-muted-foreground">{message.snippet}</p></button>)}{list.nextCursor ? <div className="p-3"><Button variant="outline" className="min-h-11 w-full" disabled={refreshing} onClick={() => void load(true, list.nextCursor ?? undefined)}>{t("sharing.loadMoreMail")}</Button></div> : null}</div></section>
+      <section className={cn("min-h-0 border-r bg-card", mobileDetail && "hidden md:block")}><div className="flex h-12 items-center justify-between border-b pl-4 pr-2"><span className="flex items-center gap-2 text-sm font-semibold"><Inbox className="h-4 w-4" />{copy.latest}</span><div className="flex items-center gap-1"><span className="mr-1 text-xs text-muted-foreground">{messages.length} {copy.mailUnit}</span><Button variant="ghost" size="icon" onClick={() => void load(true)} disabled={loading || refreshing} aria-label={copy.refresh}><RefreshCw className={cn("h-4 w-4", (loading || refreshing) && "animate-spin")} /></Button></div></div><div className="h5-mobile-sheet-scroll h-[calc(100%-3rem)] overflow-y-auto overscroll-contain touch-pan-y">{loading ? <div className="p-8 text-center text-sm text-muted-foreground">{copy.loading}</div> : messages.length === 0 ? <div className="p-10 text-center text-sm text-muted-foreground">{copy.empty}</div> : messages.map((message) => (
+        <MailRow key={message.id} message={message} selected={selectedId === message.id}
+          code={netflixLoginCode(detail?.id === message.id ? { ...message, ...detail } : message)}
+          onOpen={() => { selectedIdRef.current = message.id; setSelectedId(message.id); setMobileDetail(true); }} />
+      ))}{list.nextCursor ? <div className="p-3"><Button variant="outline" className="min-h-11 w-full" disabled={refreshing} onClick={() => void load(true, list.nextCursor ?? undefined)}>{t("sharing.loadMoreMail")}</Button></div> : null}</div></section>
       <section className={cn("h5-mobile-sheet-scroll min-h-0 min-w-0 overflow-y-auto overscroll-contain touch-pan-y", !mobileDetail && "hidden md:block")}>{!selectedId ? <div className="grid h-full place-items-center text-sm text-muted-foreground">{copy.select}</div> : <article className="mx-auto max-w-4xl p-2 sm:p-8"><Button variant="ghost" size="sm" className="-ml-2 mb-3 md:hidden" onClick={() => setMobileDetail(false)}><ArrowLeft className="mr-1 h-4 w-4" />{copy.back}</Button>{detail ? <><div className="rounded-xl border bg-card p-3 shadow-sm sm:p-7"><h2 className="wrap-break-word text-xl font-semibold sm:text-2xl">{detail.subject || copy.noSubject}</h2><div className="mt-4 border-b pb-4 text-sm"><p className="font-medium">{detail.fromName || detail.from}</p><p className="break-all text-muted-foreground">{detail.fromName ? detail.from : ""}</p><p className="mt-1 text-muted-foreground">{timeLabel(detail.receivedAt)}{detail.folder ? ` · ${detail.folder}` : ""}</p></div><div className="-mx-3 mt-3 overflow-hidden border-y bg-white text-black sm:mx-0 sm:mt-5 sm:rounded-lg sm:border">{detail.bodyHtml ? <iframe title={copy.body} sandbox="allow-popups allow-popups-to-escape-sandbox" referrerPolicy="no-referrer" srcDoc={srcDoc} className="block min-h-112 w-full border-0 bg-white" /> : <pre className="whitespace-pre-wrap wrap-anywhere p-4 font-sans text-sm leading-7 sm:p-5">{detail.bodyText || detail.snippet}</pre>}</div>{detail.attachments?.length ? <div className="mt-5"><h3 className="mb-2 text-sm font-semibold">{copy.attachments}</h3><div className="divide-y rounded-md border">{detail.attachments.map((attachment) => <a key={attachment.id} href={`/api/shared-inbox/${encodeURIComponent(shortKey)}/attachments/${encodeURIComponent(attachment.id)}`} className="flex min-h-12 items-center gap-2 px-3 py-2 text-sm hover:bg-muted/40"><FileText className="h-4 w-4" /><span className="min-w-0 flex-1 truncate">{attachment.filename || copy.attachments}</span><Download className="h-4 w-4" /></a>)}</div></div> : null}<p className="mt-6 flex items-center gap-2 text-xs text-muted-foreground"><ShieldCheck className="h-4 w-4" />{copy.readonlyHelp}</p></div></> : <div className="py-16 text-center text-sm text-muted-foreground">{detailError ? <><p role="alert">{detailError}</p><Button variant="outline" className="mt-3 min-h-11" onClick={() => setDetailRevision((value) => value + 1)}>{copy.refresh}</Button></> : copy.loadingDetail}</div>}</article>}</section>
     </div>
   </main>;
+}
+
+function MailRow({ message, selected, code, onOpen }: {
+  message: Message; selected: boolean; code: string | undefined; onOpen: () => void;
+}) {
+  const { t } = useI18n();
+  const [copied, setCopied] = useState(false);
+  useEffect(() => {
+    if (!copied) return;
+    const timer = window.setTimeout(() => setCopied(false), 1800);
+    return () => window.clearTimeout(timer);
+  }, [copied]);
+  const copyCode = async () => {
+    if (!code) return;
+    const result = await copyTextToClipboard(code);
+    if (result.ok) setCopied(true);
+    else toast.error(t("sharing.copyFailed"));
+  };
+  return (
+    <div className={cn("relative border-b p-4 hover:bg-muted/50", selected && "bg-muted")}>
+      <button type="button" onClick={onOpen} className="block w-full text-left after:absolute after:inset-0">
+        <span className="flex items-center justify-between gap-3">
+          <span className="min-w-0 truncate text-sm font-medium">{message.fromName || message.from || copy.unknown}</span>
+          <time className="shrink-0 text-xs text-muted-foreground">{timeLabel(message.receivedAt)}</time>
+        </span>
+        <span className="mt-1 flex items-center gap-1 truncate text-sm">
+          <span className="truncate">{message.subject || copy.noSubject}</span>
+          {message.hasAttachments && <Paperclip className="h-3.5 w-3.5 shrink-0" />}
+        </span>
+      </button>
+      <div className="mt-1 flex min-w-0 items-center gap-2">
+        {code && <button type="button" onClick={() => void copyCode()}
+          aria-label={copied ? t("sharing.copySuccess") : t("subscription.copy") + t("auth.mfaCode")}
+          className="relative z-10 inline-flex min-h-11 shrink-0 items-center gap-2 rounded-lg border border-primary/25 bg-primary/10 px-3 text-xs font-medium text-primary hover:bg-primary/15">
+          <KeyRound className="size-4" />
+          <span aria-live="polite">{copied ? t("sharing.copySuccess") : t("auth.mfaCode")}</span>
+          <strong className="font-mono text-base tracking-wider">{code}</strong>
+          {copied ? <Check className="size-4" /> : <Copy className="size-4" />}
+        </button>}
+        <span className="truncate text-xs text-muted-foreground">{message.snippet}</span>
+      </div>
+    </div>
+  );
 }

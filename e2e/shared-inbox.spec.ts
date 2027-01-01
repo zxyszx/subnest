@@ -84,3 +84,26 @@ test.describe("touch inbox", () => {
     await expect(row).toBeVisible();
   });
 });
+
+test("copies the login code from the mobile list without opening the message", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 700 });
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "clipboard", { value: { writeText: async (value: string) => {
+      document.documentElement.dataset.copied = value;
+    } } });
+  });
+  const item = { id: "login", from: "info@account.netflix.com", subject: "Your Netflix sign-in code" };
+  await page.route("**/api/shared-inbox/browser-test/messages**", (route) =>
+    route.fulfill({ json: { ok: true, data: new URL(route.request().url()).pathname.endsWith("/login")
+      ? { ...item, bodyHtml: "<p>Sign-in code</p><div>012345</div>" }
+      : { items: [item, { ...item, id: "invoice", subject: "Invoice 123456" }] } } }));
+  await page.goto("/s/browser-test");
+  const badge = page.getByRole("button", { name: "复制验证码" });
+  await expect(badge).toContainText("012345");
+  await badge.click();
+  await expect(page.locator("html")).toHaveAttribute("data-copied", "012345");
+  await expect(page.getByRole("button", { name: "已复制" })).toBeVisible();
+  await expect(page.locator("article")).toBeHidden();
+  await page.getByRole("button", { name: /Your Netflix sign-in code/ }).click();
+  await expect(page.locator("article")).toBeVisible();
+});
