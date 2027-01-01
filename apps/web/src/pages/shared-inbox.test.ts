@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { mailDocument } from "@/pages/shared-inbox";
+import { mailDocument, relativeMailTime } from "@/pages/shared-inbox";
 
 describe("shared inbox email rendering", () => {
   it("keeps responsive styles but excludes head scripts and redirects", () => {
@@ -32,4 +32,12 @@ describe("shared inbox email rendering", () => {
     expect(html).not.toContain("javascript:");
     expect(html).not.toContain("data:text/html");
   });
+});
+
+it("formats recent mail without negative ages or invalid dates", () => {
+  const now = Date.parse("2027-01-01T12:00:00Z");
+  expect(relativeMailTime("2027-01-01T11:59:01Z", now, "zh-CN")).toBe("刚刚");
+  expect(relativeMailTime("2027-01-01T11:59:00Z", now, "zh-CN")).toBe("1分钟前");
+  expect(relativeMailTime("2027-01-01T11:00:00Z", now, "en-US")).toBe("1 hour ago");
+  expect(relativeMailTime("bad", now, "zh-CN")).toBe("");
 });

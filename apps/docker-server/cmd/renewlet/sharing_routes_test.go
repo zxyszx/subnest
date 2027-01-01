@@ -2,8 +2,11 @@ package main
 
 import (
 	"encoding/json"
+	"fmt"
 	"net/http"
+	"strings"
 	"testing"
+	"time"
 
 	"github.com/pocketbase/pocketbase/core"
 )
@@ -231,22 +234,25 @@ func TestSharingAccountCreateListAndCredentialAccess(t *testing.T) {
 	if len(seats) != 5 {
 		t.Fatalf("seat count = %d, want 5", len(seats))
 	}
-	paidSeatBody := `{
+	now := time.Now().UTC()
+	start := now.AddDate(0, 0, -30).Format(time.DateOnly)
+	end := now.AddDate(0, 0, 60).Format(time.DateOnly)
+	paidSeatBody := fmt.Sprintf(`{
 		"memberName":"Alice","contact":"alice@example.com","contactType":"email",
 		"monthlyPrice":"15","currency":"CNY","billingMonths":3,
-		"startDate":"2026-10-01","expiresAt":"2026-12-31","status":"active",
+		"startDate":"%s","expiresAt":"%s","status":"active",
 		"paymentStatus":"paid","notes":"quarterly"
-	}`
+	}`, start, end)
 	paidSeat := serveTestRequest(t, app, http.MethodPut, "/api/app/sharing/seats/"+seats[0].Id, paidSeatBody, token)
 	if paidSeat.Code != http.StatusOK {
 		t.Fatalf("paid seat update status = %d body=%s", paidSeat.Code, paidSeat.Body.String())
 	}
-	pendingSeatBody := `{
+	pendingSeatBody := fmt.Sprintf(`{
 		"memberName":"Bob","contact":"bob","contactType":"wechat",
 		"monthlyPrice":"15","currency":"CNY","billingMonths":3,
-		"startDate":"2026-10-01","expiresAt":"2026-12-31","status":"active",
+		"startDate":"%s","expiresAt":"%s","status":"active",
 		"paymentStatus":"pending","notes":"quarterly"
-	}`
+	}`, start, end)
 	pendingSeat := serveTestRequest(t, app, http.MethodPut, "/api/app/sharing/seats/"+seats[1].Id, pendingSeatBody, token)
 	if pendingSeat.Code != http.StatusOK {
 		t.Fatalf("pending seat update status = %d body=%s", pendingSeat.Code, pendingSeat.Body.String())
@@ -419,12 +425,7 @@ func TestSharingAccountCreateListAndCredentialAccess(t *testing.T) {
 	if foreignSeatUpdate.Code != http.StatusNotFound {
 		t.Fatalf("foreign seat update status = %d, want 404", foreignSeatUpdate.Code)
 	}
-	crossCurrencyBody := `{
-		"memberName":"Alice","contact":"alice@example.com","contactType":"email",
-		"monthlyPrice":"15","currency":"USD","billingMonths":3,
-		"startDate":"2026-10-01","expiresAt":"2026-12-31","status":"active",
-		"paymentStatus":"paid","notes":"quarterly"
-	}`
+	crossCurrencyBody := strings.Replace(paidSeatBody, `"currency":"CNY"`, `"currency":"USD"`, 1)
 	crossCurrency := serveTestRequest(t, app, http.MethodPut, "/api/app/sharing/seats/"+seats[0].Id, crossCurrencyBody, token)
 	if crossCurrency.Code != http.StatusBadRequest {
 		t.Fatalf("cross-currency seat update status = %d body=%s", crossCurrency.Code, crossCurrency.Body.String())
