@@ -225,7 +225,7 @@ test("mobile subscription and sharing everyday operation audit", async ({ page }
     await registered.getByRole("button", { name: "管理车位", exact: true }).click();
     const registeredEditor = page.getByRole("dialog").filter({ has: page.getByRole("heading", { name: /编辑成员.*#2/ }) });
     await expect(registeredEditor.locator("#sharing-seat-contact")).toHaveValue("mobile-contact");
-    await expect(registeredEditor.locator("#sharing-seat-price")).toHaveValue("18");
+    await expect(registeredEditor.locator("dl > div").filter({ has: page.getByText("本期收费", { exact: true }) }).locator("dd")).toHaveText("₦18 NGN");
     await checkEditorLayout(registeredEditor, "edit-seat");
     await registeredEditor.getByRole("button", { name: "全部到账", exact: true }).click();
     await registeredEditor.getByRole("button", { name: "登记收款", exact: true }).click();
@@ -276,9 +276,10 @@ test("mobile subscription and sharing everyday operation audit", async ({ page }
     expect((persisted.json as { data: { account: { outstandingAmountByCurrency: Record<string, string> } } }).data.account.outstandingAmountByCurrency).toEqual({});
     await seats.getByRole("button", { name: /管理车位/ }).first().click();
     const editSeat = page.getByRole("dialog").filter({ has: page.getByRole("heading", { name: /编辑成员.*#1/ }) });
-    await expect(editSeat.locator("#sharing-seat-price")).toHaveValue("15");
+    const periodTotal = editSeat.locator("dl > div").filter({ has: page.getByText("本期收费", { exact: true }) }).locator("dd");
+    await expect(periodTotal).toHaveText("¥15 CNY");
     await expect(editSeat.locator("#sharing-seat-payment")).toHaveCount(0);
-    await expect(editSeat.locator("#sharing-seat-price")).toBeDisabled();
+    await expect(editSeat.locator("#sharing-seat-price")).toHaveCount(0);
     await expect(editSeat.getByRole("button", { name: "历史账单与收款" })).toBeVisible();
     await editSeat.getByRole("button", { name: "更正金额" }).click();
     const fix = page.getByRole("dialog", { name: "更正金额", exact: true });
@@ -286,8 +287,8 @@ test("mobile subscription and sharing everyday operation audit", async ({ page }
     await expect(fix.getByRole("button", { name: "确认登记" })).toBeDisabled();
     await fix.getByRole("checkbox").check();
     await fix.getByRole("button", { name: "确认登记" }).click();
-    await expect(editSeat.locator("#sharing-seat-price")).toHaveValue("12");
-    await expect(editSeat.getByText("¥12 CNY", { exact: true })).toBeVisible();
+    await expect(periodTotal).toHaveText("¥12 CNY");
+    await expect(periodTotal).toBeVisible();
     await editSeat.locator("form").getByRole("button", { name: "取消", exact: true }).click();
     await seats.getByRole("button", { name: /续费/ }).first().click();
     // A new renewal intentionally starts a new pending period; capture it separately.
