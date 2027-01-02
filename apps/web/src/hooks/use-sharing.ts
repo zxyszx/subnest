@@ -1,6 +1,6 @@
 import { queryOptions, useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { sharingService } from "@/services/sharing-service";
-import type { SharingAccountCreate, SharingAccountUpdate, SharingSeatMove, SharingSeatUpdate } from "@renewlet/shared/schemas/sharing";
+import type { SharingAccountCreate, SharingAccountUpdate, SharingSeatMove, SharingSeatUpdate, JoinCorrection } from "@renewlet/shared/schemas/sharing";
 
 export const sharingQueryKeys = {
   all: ["sharing"] as const,
@@ -50,7 +50,7 @@ export function useSharingAccountDetails(ids: readonly string[]) {
 export function useUpdateSharingSeat(accountId: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ seatId, input }: { seatId: string; input: SharingSeatUpdate }) => sharingService.updateSeat(seatId, input),
+    mutationFn: ({ seatId, input }: { seatId: string; input: SharingSeatUpdate | JoinCorrection }) => sharingService.updateSeat(seatId, input),
     onSuccess: (detail) => {
       queryClient.setQueryData(sharingQueryKeys.detail(accountId), detail);
       void queryClient.invalidateQueries({ queryKey: sharingQueryKeys.all });

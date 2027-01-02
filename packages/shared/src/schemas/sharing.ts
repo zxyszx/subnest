@@ -94,6 +94,8 @@ export const sharingSeatSchema = z.object({
   currency: z.string().regex(/^[A-Z]{3}$/).nullable(),
   billingMonths: z.number().int().positive().nullable(),
   startDate: dateInputSchema.nullable(),
+  joinedAt: dateInputSchema.optional(),
+  joinDatePending: z.boolean().optional(),
   accessStart: dateInputSchema.optional(),
   expiresAt: dateInputSchema.nullable(),
   leaveAtExpiry: z.boolean().optional(),
@@ -161,6 +163,12 @@ export const sharingAccountUpdateSchema = z.object({
   status: z.enum(SHARING_ACCOUNT_STATUSES),
   notes: z.string().max(5000),
 }).strict();
+
+export const joinCorrectionSchema = z.object({
+  correctJoinedAt: dateInputSchema,
+  expectedVersion: z.string().length(64),
+}).strict();
+export type JoinCorrection = z.infer<typeof joinCorrectionSchema>;
 
 export const sharingSeatUpdateSchema = z.object({
   expectedVersion: z.string().length(64).optional(),

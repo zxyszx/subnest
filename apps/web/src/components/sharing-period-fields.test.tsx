@@ -14,7 +14,7 @@ vi.mock("./date-only-picker-field", () => ({
 
 function Period() {
   const [dates, setDates] = useState({ startDate: "2027-01-10", expiresAt: "2027-04-10" });
-  return <SharingPeriodFields draft={{
+  return <SharingPeriodFields joinedAt={undefined} draft={{
     ...dates, memberName: "Member", contactType: "", contact: "", monthlyPrice: "15", currency: "CNY",
     billingMonths: 3, billingAmount: "45", status: "active", paymentStatus: "paid", notes: "",
   }} error={undefined} onDates={(startDate, expiresAt) => setDates({ startDate, expiresAt })} />;

@@ -33,21 +33,23 @@ export function SavedBillSummary({ bill, months }: { bill: Bill; months: number 
   );
 }
 
-export function SharingPeriodFields({ draft, error, onDates }: {
+export function SharingPeriodFields({ draft, joinedAt, error, onDates }: {
+  joinedAt: string | null | undefined;
   draft: SharingSeatDraft;
   error: string | undefined;
   onDates: (start: string, end: string) => void;
 }) {
   const { t } = useI18n();
+  const startLabel = joinedAt ? t("sharing.periodStart") : t("sharing.firstJoined");
   const automaticEnd = sharingExpiryDate(draft.startDate, draft.billingMonths);
   const manual = automaticEnd && draft.expiresAt && draft.expiresAt !== automaticEnd;
   return (
     <>
       <FormFieldRow alignAt="sm" rowClassName="sm:grid-cols-2" errors={[{ id: "sharing-seat-dates-error", message: error }]}>
-        <FormField id="sharing-seat-start" label={t("sharing.startDate")}>{field =>
+        <FormField id="sharing-seat-start" label={startLabel}>{field =>
           <DateOnlyPickerField id={field.id} value={draft.startDate || undefined}
             onChange={date => onDates(date ?? "", sharingExpiryDate(date ?? "", draft.billingMonths))}
-            placeholder={t("sharing.startDate")} describedBy={field.describedBy} buttonClassName="bg-secondary" />
+            placeholder={startLabel} describedBy={field.describedBy} buttonClassName="bg-secondary" />
         }</FormField>
         <FormField id="sharing-seat-expiry" label={t("sharing.expiresAt")}>{field =>
           <DateOnlyPickerField id={field.id} value={draft.expiresAt || undefined}

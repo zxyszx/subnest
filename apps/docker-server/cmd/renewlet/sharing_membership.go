@@ -1,6 +1,7 @@
 package main
 
 import (
+	"errors"
 	"fmt"
 	"strings"
 
@@ -8,6 +9,8 @@ import (
 	"github.com/pocketbase/pocketbase/core"
 	"github.com/pocketbase/pocketbase/tools/security"
 )
+
+var errSharingDateOrder = errors.New("invalid membership date order")
 
 // A membership identifies one occupancy, rather than the reusable physical seat.
 // Bills retain their original account/seat and the member details recorded at issue.
@@ -63,4 +66,31 @@ func sharingLedgerScope(app core.App, userID, accountID string) (string, dbx.Exp
 		conditions = append(conditions, dbx.HashExp{"membershipId": id})
 	}
 	return "user = {:user} && (" + strings.Join(filters, " || ") + ")", dbx.And(dbx.HashExp{"user": userID}, dbx.Or(conditions...)), params, nil
+}
+
+// Older seats only stored the latest period. Never infer an earlier date from
+// a physical seat number or from a bill without a matching member snapshot.
+func sharingJoinedAt(app core.App, seat *core.Record) string {
+	if seat.GetString("status") == "vacant" || seat.GetString("memberName") == "" {
+		return ""
+	}
+	if joined := seat.GetString("joinedAt"); joined != "" {
+		return joined
+	}
+	start := seat.GetString("startDate")
+	if seat.GetString("membershipId") == "" || start == "" {
+		return start
+	}
+	bills, err := app.FindRecordsByFilter("sharing_receivables",
+		"user={:user} && membershipId={:membership} && status!='void' && periodStart!='' && periodStart<{:start} && memberContact={:contact} && memberContactType={:kind} && (memberContact!='' || memberName={:name})",
+		"periodStart", 1, 0, dbx.Params{"user": seat.GetString("user"), "membership": seat.GetString("membershipId"), "start": start, "contact": seat.GetString("contact"), "kind": seat.GetString("contactType"), "name": seat.GetString("memberName")})
+	if err == nil && len(bills) > 0 {
+		return bills[0].GetString("periodStart")
+	}
+	return start
+}
+
+// A reconstructed date is a candidate until an operator checks the history.
+func sharingJoinDatePending(seat *core.Record) bool {
+	return memberOccupied(seat) && (seat.GetString("joinedAt") == "" || seat.GetBool("joinDatePending"))
 }

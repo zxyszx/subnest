@@ -299,13 +299,13 @@ function Portfolio({ token }: { token: string }) {
                           <dd>{current.number}</dd>
                         </div>
                       )}
-                      {current.start && (
+                      {(current.joinedAt ?? current.start) && (
                         <div className="flex justify-between">
                           <dt className="flex items-center gap-2 text-muted-foreground">
                             <CalendarDays className="size-4" />
-                            {t("sharing.startDate")}
+                            {t("sharing.firstJoined")}
                           </dt>
-                          <dd>{current.start}</dd>
+                          <dd>{current.joinedAt ?? current.start}</dd>
                         </div>
                       )}
                     </dl>
@@ -338,9 +338,9 @@ function Portfolio({ token }: { token: string }) {
                     />
                   </section>
                 )}
-                {current.start && current.status !== "future" && (
+                {(current.joinedAt ?? current.start) && current.status !== "future" && (
                   <p className="flex justify-between px-2 text-xs text-muted-foreground md:hidden">
-                    {t("sharing.startDate")} <time>{current.start}</time>
+                    {t("sharing.firstJoined")} <time>{current.joinedAt ?? current.start}</time>
                   </p>
                 )}
               </div>

@@ -341,6 +341,7 @@ func memberPageWithRequest(app core.App, e *core.RequestEvent, request memberInb
 		item["today"] = today
 		start := memberAccessStart(app, s, today)
 		item["start"] = start
+		item["joinedAt"] = sharingJoinedAt(app, s)
 		if item["status"] == "active" && start > today {
 			item["status"] = "future"
 		}

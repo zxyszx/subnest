@@ -1857,7 +1857,7 @@ msgstr "This seat or bill changed. Refresh and check it again."
 
 #. js-lingui-explicit-id
 msgid "sharing.memberDateHelp"
-msgstr "Changing the start date or cycle updates expiry and preserves the total and payments. Use Renew for a new period."
+msgstr "Changing the billing period start or cycle recalculates expiry. The original join date, total and payments stay unchanged. Use Renew for a new period."
 
 #. js-lingui-explicit-id
 msgid "sharing.memberUnlink"
@@ -1986,3 +1986,63 @@ msgstr "Not configured"
 #. js-lingui-explicit-id
 msgid "sharing.mailWindowHint"
 msgstr "The window rolls forward with time. Email remains available through the last day of the seat period."
+
+#. js-lingui-explicit-id
+msgid "sharing.firstJoined"
+msgstr "First joined"
+
+#. js-lingui-explicit-id
+msgid "sharing.periodStart"
+msgstr "Billing period start"
+
+#. js-lingui-explicit-id
+msgid "sharing.dateReview"
+msgstr "Review dates"
+
+#. js-lingui-explicit-id
+msgid "sharing.reviewJoin"
+msgstr "Review first join date"
+
+#. js-lingui-explicit-id
+msgid "sharing.joinHint"
+msgstr "This legacy date is estimated from matching bills or the current period. Check the original records."
+
+#. js-lingui-explicit-id
+msgid "sharing.joinOnly"
+msgstr "Only the join date will be saved. The editor will close and discard other unsaved edits. Bills and receipts stay unchanged."
+
+#. js-lingui-explicit-id
+msgid "sharing.joinSave"
+msgstr "Confirm and save date"
+
+#. js-lingui-explicit-id
+msgid "sharing.correctPeriod"
+msgstr "Correct current period"
+
+#. js-lingui-explicit-id
+msgid "sharing.nextPeriod"
+msgstr "Next period charge"
+
+#. js-lingui-explicit-id
+msgid "sharing.periodPreview"
+msgstr "Period after saving"
+
+#. js-lingui-explicit-id
+msgid "sharing.applyRate"
+msgstr "Use previous monthly rate · {amount}"
+
+#. js-lingui-explicit-id
+msgid "sharing.unchangedTotal"
+msgstr "The total remains {amount}. Use Correct amount to adjust it."
+
+#. js-lingui-explicit-id
+msgid "sharing.renewGap"
+msgstr "The current period ends on {date}. Check the new start date."
+
+#. js-lingui-explicit-id
+msgid "sharing.joinAfter"
+msgstr "The first join date cannot be later than the period start."
+
+#. js-lingui-explicit-id
+msgid "sharing.renewEarlier"
+msgstr "Renewal cannot shorten the current term. Edit the member to correct this period."

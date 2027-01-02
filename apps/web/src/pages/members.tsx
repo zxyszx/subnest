@@ -1,3 +1,4 @@
+import { needsDateReview } from "@/lib/sharing-billing";
 import { SharingSeatPicker } from "@/components/sharing-seat-picker";
 import { MemberPlatforms } from "@/components/member-platforms";
 import { useIsMobileOverlay } from "@/components/ui/mobile-overlay";
@@ -65,6 +66,7 @@ type Edit = {
 };
 const quickFilters = [
   "sharing.memberRecent",
+  "sharing.dateReview",
   "dashboard.dueToday",
   "sharing.memberPending",
   "status.paused",
@@ -178,9 +180,11 @@ export default function Members() {
   const quickCounts = new Map(quickFilters.map((key) => [key, new Set<string>()]));
   const matched = searched.filter((row) => {
     const { seat, account } = row;
+    const joinedAt = seat.joinedAt ?? seat.startDate;
     const flags = {
+      "sharing.dateReview": needsDateReview(seat),
       "sharing.memberRecent":
-        !!seat.startDate && seat.startDate <= today && daysBetweenDateOnly(seat.startDate, today) < 7,
+        !!joinedAt && joinedAt <= today && daysBetweenDateOnly(joinedAt, today) < 7,
       "dashboard.dueToday": seat.status === "active" && seat.expiresAt === today,
       "sharing.memberPending": ["pending", "partial", "overdue"].includes(seat.currentReceivable?.status ?? ""),
       "status.paused": seat.status === "paused",
@@ -441,6 +445,7 @@ export default function Members() {
                                 <td className="expiry-date">
                                   <div className="member-expiry">
                                     {seat.expiresAt || t("sharing.linkLongTerm")}
+                                    {needsDateReview(seat) && <span className="text-xs text-destructive">{t("sharing.dateReview")}</span>}
                                     {days !== null && (
                                       <span data-days={days <= 3 ? "urgent" : days <= 7 ? "soon" : "normal"}>
                                         {days < 0
