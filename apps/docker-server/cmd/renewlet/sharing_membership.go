@@ -1,6 +1,7 @@
 package main
 
 import (
+	"errors"
 	"fmt"
 	"strings"
 
@@ -8,6 +9,8 @@ import (
 	"github.com/pocketbase/pocketbase/core"
 	"github.com/pocketbase/pocketbase/tools/security"
 )
+
+var errSharingDateOrder = errors.New("invalid membership date order")
 
 // A membership identifies one occupancy, rather than the reusable physical seat.
 // Bills retain their original account/seat and the member details recorded at issue.

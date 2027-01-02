@@ -2234,6 +2234,7 @@ export const MESSAGE_KEYS = [
   "sharing.remainingDaysColumn",
   "sharing.remainingTime",
   "sharing.rememberRate",
+  "sharing.renewEarlier",
   "sharing.renewGap",
   "sharing.renewSeat",
   "sharing.renewSeatDescription",

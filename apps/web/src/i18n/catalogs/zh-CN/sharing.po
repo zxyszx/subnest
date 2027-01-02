@@ -2042,3 +2042,7 @@ msgstr "本期到期日为 {date}，新账期未接续，请核对。"
 #. js-lingui-explicit-id
 msgid "sharing.joinAfter"
 msgstr "首次上车日期不能晚于本期开始日期。"
+
+#. js-lingui-explicit-id
+msgid "sharing.renewEarlier"
+msgstr "续费不能缩短已保存的有效期。如需更正本期，请编辑成员。"

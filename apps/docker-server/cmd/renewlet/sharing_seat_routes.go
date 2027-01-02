@@ -124,6 +124,9 @@ func handleSharingSeatUpdate(app core.App, e *core.RequestEvent) error {
 		if errors.As(err, &overlap) {
 			return apiErrorJSON(e, http.StatusConflict, overlap.Error(), overlap.Error(), overlap)
 		}
+		if errors.Is(err, errSharingDateOrder) {
+			return apiErrorJSON(e, http.StatusConflict, "SHARING_DATE_ORDER", "SHARING_DATE_ORDER", nil)
+		}
 		if errors.Is(err, errSharingSeatConflict) {
 			return apiErrorJSON(e, http.StatusConflict, "SHARING_SEAT_CONFLICT", "SHARING_SEAT_CONFLICT", nil)
 		}
@@ -396,8 +399,14 @@ func saveSharingSeatAndReceivable(app core.App, userID string, original *core.Re
 		}
 		// Freeze the original date before a correction can change the first bill.
 		joinedAt := sharingJoinedAt(txApp, seat)
-		if joinedAt == "" {
+		if joinedAt == "" || (seat.GetString("joinedAt") == "" && body.CorrectBill == "" && !body.Renewal && body.StartDate < joinedAt) {
 			joinedAt = body.StartDate
+		}
+		if body.Status != "vacant" && memberOccupied(seat) {
+			if (body.StartDate != seat.GetString("startDate") && body.StartDate < joinedAt) ||
+				(body.Renewal && body.ExpiresAt < seat.GetString("expiresAt")) {
+				return errSharingDateOrder
+			}
 		}
 		if body.CorrectBill != "" {
 			if body.ExpectedVersion == "" || body.Renewal || body.Status == "vacant" || body.ReceivedAmount != "" {

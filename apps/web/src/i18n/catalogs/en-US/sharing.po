@@ -2042,3 +2042,7 @@ msgstr "The current period ends on {date}. Check the new start date."
 #. js-lingui-explicit-id
 msgid "sharing.joinAfter"
 msgstr "The first join date cannot be later than the period start."
+
+#. js-lingui-explicit-id
+msgid "sharing.renewEarlier"
+msgstr "Renewal cannot shorten the current term. Edit the member to correct this period."

@@ -237,3 +237,42 @@ func TestMembershipJoinDateCorrectionDoesNotChangeBilling(t *testing.T) {
 		t.Fatal("mixed correction and payment accepted")
 	}
 }
+
+func TestMembershipRejectsRewindingDates(t *testing.T) {
+	f := newLedgerFixture(t)
+	save := func(b sharingSeatUpdateRequest) error {
+		return saveSharingSeatAndReceivable(f.app, f.user.Id, f.seat, b)
+	}
+	if err := save(sharingSeatUpdateRequest{Status: "vacant"}); err != nil {
+		t.Fatal(err)
+	}
+	first := membershipBody("Quarter")
+	if err := save(first); err != nil {
+		t.Fatal(err)
+	}
+	seat, _ := findOwnedSharingSeat(f.app, f.user.Id, f.seat.Id)
+	bill := membershipBill(t, f, seat)
+	t.Run("correction before joining", func(t *testing.T) {
+		edit := first
+		edit.ExpectedVersion, edit.CorrectBill, edit.StartDate = sharingSeatVersion(seat), bill.Id, "2098-12-01"
+		if err := save(edit); err == nil {
+			t.Fatal("accepted period before boarding")
+		}
+	})
+	next := first
+	next.Renewal, next.StartDate, next.ExpiresAt = true, first.ExpiresAt, "2099-03-01"
+	if err := save(next); err != nil {
+		t.Fatal(err)
+	}
+	if err := save(next); err != nil {
+		t.Fatal("same-period retry failed", err)
+	}
+	first.Renewal = true
+	if err := save(first); err == nil {
+		t.Fatal("replaying old paid bill shortened membership")
+	}
+	updated, _ := findOwnedSharingSeat(f.app, f.user.Id, f.seat.Id)
+	if updated.GetString("expiresAt") != next.ExpiresAt {
+		t.Fatal("lost renewal")
+	}
+}

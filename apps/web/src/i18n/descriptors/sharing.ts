@@ -281,6 +281,7 @@ export const messages = [
   msg({ id: "sharing.periodPreview", message: "保存后的账期" }),
   msg({ id: "sharing.applyRate", message: "按原月均价填入 {amount}" }),
   msg({ id: "sharing.unchangedTotal", message: "本期总额仍为 {amount}，如需调整请使用“更正金额”。" }),
+  msg({ id: "sharing.renewEarlier", message: "续费不能缩短已保存的有效期。如需更正本期，请编辑成员。" }),
   msg({ id: "sharing.renewGap", message: "本期到期日为 {date}，新账期未接续，请核对。" }),
   msg({ id: "sharing.joinAfter", message: "首次上车日期不能晚于本期开始日期。" }),
   msg({ id: "sharing.startDate", message: "开始日期" }),

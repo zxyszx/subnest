@@ -1,3 +1,5 @@
+import { ApiError } from "@/lib/api-client";
+import { getDisplayErrorMessage } from "@/lib/display-error";
 import { useState } from "react";
 import type { JoinCorrection, SharingSeat } from "@renewlet/shared/schemas/sharing";
 import { divideMoney, moneyStringSchema, multiplyMoneyRatio } from "@renewlet/shared/money";
@@ -48,8 +50,10 @@ export function JoinReview({ seat, canEdit, busy, onSave }: {
             try {
               await onSave({ correctJoinedAt: date, expectedVersion: seat.version });
               setOpen(false);
-            } catch {
-              toast.error(t("sharing.seatSaveFailed"), { description: t("sharing.staleBill") });
+            } catch (error) {
+              toast.error(t("sharing.seatSaveFailed"), {
+                description: error instanceof ApiError && error.status === 409 ? t("sharing.staleBill") : getDisplayErrorMessage(error),
+              });
             }
           }}>{t("sharing.joinSave")}</Button>
         </DialogContent>
