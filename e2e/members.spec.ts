@@ -64,9 +64,8 @@ test("user links can be copied and rotated independently", async ({ page, contex
   const original = await read();
   const guest = await browser.newPage({ viewport: { width: 390, height: 844 } });
   await guest.goto(original);
-  const fold = guest.locator('button[aria-controls="account-panel"]');
-  await expect(fold).toHaveAttribute("aria-expanded", "false");
-  await fold.click();
+  await expect(guest.getByText("member@example.test", { exact: true })).toBeVisible();
+  await expect(guest.getByText("********", { exact: true })).toBeVisible();
   expect(await guest.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
   await expect(guest.locator("#member-details")).toContainText("member@example.test");
   await guest.getByRole("button", { name: /显示密码|查看密码|Show password/i }).click();
@@ -125,11 +124,9 @@ test("user links can be copied and rotated independently", async ({ page, contex
   page.once("dialog", (d) => d.accept());
   await page.getByText(/重置用户链接|Reset user link/i).click();
   await expect.poll(read).not.toBe(original);
-  await fold.click();
   await guest.getByRole("button", { name: /显示密码|查看密码|Show password/i }).click();
   await expect(guest.getByText(/链接已失效|Link expired/i)).toBeVisible();
   await guest.goto(await read());
-  await fold.click();
   await expect(guest.locator("#member-details")).toContainText("changed@example.test");
   await page.bringToFront();
   await menu.click();
@@ -298,7 +295,7 @@ test("mobile codes recover from an expired response and renew without clicking",
     const data = action === "totp"
       ? { code: first ? "012345" : "654321", validUntil: new Date(first ? expires : Date.now() + 30000).toISOString() }
       : { items: [
-        { id: "one", platform: "PrimeVideo", accountNumber: 1, number: 4, method: "totp", status: "active", today: "2027-01-02", end: "2027-04-02" },
+        { id: "one", platform: "PrimeVideo", accountNumber: 1, number: 4, loginAccount: "prime01@example.test", hasPassword: true, start: "2027-01-02", method: "totp", status: "active", today: "2027-01-02", end: "2027-04-02" },
         { id: "two", platform: "Netflix", accountNumber: 4, number: 1, method: "none", status: "active", end: "2027-04-10" },
         { id: "three", platform: "HBO MAX", accountNumber: 4, number: 2, method: "none", status: "active", end: "2027-07-13" },
       ] };
@@ -308,6 +305,12 @@ test("mobile codes recover from an expired response and renew without clicking",
   await expect(page.locator("output")).toHaveText("012345");
   await expect(page.locator("output")).toHaveText("654321");
   await expect(page.locator("output")).toBeInViewport();
+  const account = page.getByText("prime01@example.test", { exact: true });
+  const password = page.getByText("********", { exact: true });
+  await expect(account).toBeInViewport();
+  await expect(password).toBeInViewport();
+  expect((await account.boundingBox())!.y).toBeLessThan((await password.boundingBox())!.y);
+  expect((await password.boundingBox())!.y).toBeLessThan((await page.locator("output").boundingBox())!.y);
   await page.screenshot({ path: testInfo.outputPath("mobile-totp.png") });
   await page.getByRole("button", { name: /Netflix/ }).click();
   await expect(page.locator("output")).toHaveCount(0);

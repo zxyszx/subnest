@@ -6,8 +6,6 @@ import { useEffect, useState, useRef } from "react";
 import { useLocation } from "react-router";
 import {
   CalendarDays,
-  ChevronDown,
-  KeyRound,
   UserRound,
   Layers3,
   Armchair,
@@ -103,7 +101,6 @@ function Portfolio({ token }: { token: string }) {
     paused: "sharing.paused",
     archived: "sharing.memberOld",
   } as const;
-  const [expanded, setExpanded] = useState("");
   const [selected, setSelected] = useState("");
   const items = data?.items ?? [];
   const current =
@@ -158,7 +155,6 @@ function Portfolio({ token }: { token: string }) {
                       aria-pressed={active}
                       aria-controls="member-details"
                       onClick={(event) => {
-                        setExpanded("");
                         setSelected(item.id);
                         event.currentTarget.scrollIntoView({ block: "nearest", inline: "nearest" });
                       }}
@@ -276,18 +272,8 @@ function Portfolio({ token }: { token: string }) {
                     <UserRound className="size-5 text-primary" />
                     {t("sharing.accountDetails")}
                   </h3>
-                  <button
-                    className="flex min-h-12 w-full items-center gap-2 text-sm font-medium md:hidden"
-                    aria-expanded={expanded === current.id}
-                    aria-controls="account-panel"
-                    onClick={() => setExpanded(expanded === current.id ? "" : current.id)}
-                  >
-                    <KeyRound className="size-4 text-primary" />
-                    {t("sharing.accountDetails")}
-                    <ChevronDown className={`ml-auto size-4 ${expanded === current.id ? "rotate-180" : ""}`} />
-                  </button>
-                  <div id="account-panel" className={expanded === current.id ? "" : "hidden md:block"}>
-                    <dl className="space-y-2 pb-4 text-sm md:mt-4">
+                  <div id="account-panel">
+                    <dl className="portal-credentials text-sm md:mt-4 md:space-y-2 md:pb-4">
                       <Credentials
                         key={JSON.stringify([
                           current.version,
@@ -296,7 +282,6 @@ function Portfolio({ token }: { token: string }) {
                           current.accountNumber,
                           current.status,
                           current.loginAccount,
-                          expanded,
                           revision,
                         ])}
                         token={token}
@@ -304,7 +289,7 @@ function Portfolio({ token }: { token: string }) {
                         onChanged={refreshNow}
                       />
                     </dl>
-                    <dl className="space-y-3 border-t pt-4 pb-4 text-sm">
+                    <dl className="hidden space-y-3 border-t pt-4 pb-4 text-sm md:block">
                       {current.number != null && (
                         <div className="flex justify-between">
                           <dt className="flex items-center gap-2 text-muted-foreground">
@@ -352,6 +337,11 @@ function Portfolio({ token }: { token: string }) {
                       method={method}
                     />
                   </section>
+                )}
+                {current.start && current.status !== "future" && (
+                  <p className="flex justify-between px-2 text-xs text-muted-foreground md:hidden">
+                    {t("sharing.startDate")} <time>{current.start}</time>
+                  </p>
                 )}
               </div>
             </article>

@@ -350,13 +350,30 @@
     border-radius: 0 0 18px 18px;
     padding: 2px 16px;
   }
-  .portal-channel[data-method="totp"] {
-    order: -1;
-    border-radius: 0 0 18px 18px;
-    padding: 12px 18px;
+  .portal-credentials > div:not([role]) {
+    display: grid;
+    grid-template-columns: 4.25em minmax(0, 1fr);
+    gap: 8px;
+    align-items: center;
+    padding: 6px 0;
   }
-  .portal-columns:has([data-method="totp"]) .portal-account {
-    border-radius: 18px;
+  .portal-credentials > div + div:not([role]) {
+    border-top: 1px solid hsl(var(--border));
+  }
+  .portal-credentials dd {
+    margin: 0;
+    min-width: 0;
+    min-height: 44px;
+  }
+  .portal-credentials dd > span {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .portal-channel[data-method="totp"] {
+    padding: 10px 16px;
+  }
+  .portal-channel[data-method="totp"] > div > div {
+    margin-top: 0;
   }
   .portal-channel[data-method="totp"] button:has(output) {
     min-height: 64px;

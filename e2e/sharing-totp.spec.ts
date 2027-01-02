@@ -81,7 +81,9 @@ test("family 2FA matches accounts, wraps long emails and verifies a member link 
     const code = page.locator("#member-details output");
     await expect(code).toHaveText(/^\d{6}$/);
     await expect(code).toBeInViewport();
-    await expect(page.locator('[aria-controls="account-panel"]')).toHaveAttribute("aria-expanded", "false");
+    await expect(page.getByText(account, { exact: true })).toBeInViewport();
+    await expect(page.getByText("********", { exact: true })).toBeInViewport();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
     await page.setViewportSize({ width: 1440, height: 900 });
     const details = page.locator("#member-details");
     await expect(details).toContainText(account);
