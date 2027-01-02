@@ -1,5 +1,5 @@
 import { FlaskConical, KeyRound, ShieldCheck } from "lucide-react";
-import { TurnstileWidget } from "@/components/turnstile-widget";
+import { lazy, Suspense } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -19,6 +19,10 @@ import { getSettingsSectionClassName } from "./settings-layout";
 import { CheckboxSettingRow, LoadingButtonContent } from "./settings-shared-controls";
 import { ManagerDataBoundary } from "./manager-data-boundary";
 import { SettingsSectionHeader } from "./settings-section-header";
+
+const TurnstileWidget = lazy(() =>
+  import("@/components/turnstile-widget").then((module) => ({ default: module.TurnstileWidget })),
+);
 
 export interface AccessSecuritySectionProps {
   id?: string;
@@ -179,14 +183,16 @@ export function AccessSecuritySection({ id, className, controller }: AccessSecur
 
           {controller.testDialogOpen ? (
             // 测试挑战只在弹窗打开时挂载；关闭后卸载 iframe，避免已消费 token 留在设置页主内容里。
-            <TurnstileWidget
-              siteKey={controller.testDialogSiteKey}
-              theme={resolvedTheme}
-              errorId="settings-turnstile-test-error"
-              resetSignal={controller.testResetSignal}
-              error={controller.testError}
-              onTokenChange={controller.handleTestTokenChange}
-            />
+            <Suspense fallback={<div className="min-h-20" aria-busy="true" />}>
+              <TurnstileWidget
+                siteKey={controller.testDialogSiteKey}
+                theme={resolvedTheme}
+                errorId="settings-turnstile-test-error"
+                resetSignal={controller.testResetSignal}
+                error={controller.testError}
+                onTokenChange={controller.handleTestTokenChange}
+              />
+            </Suspense>
           ) : null}
 
           <DialogFooter>

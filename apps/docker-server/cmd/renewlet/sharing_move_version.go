@@ -14,7 +14,7 @@ var errSharingSeatConflict = errors.New("车位资料已变化，请刷新并重
 
 func sharingSeatVersion(seat *core.Record) string {
 	values := []string{seat.Id}
-	for _, field := range []string{"user", "sharingAccount", "seatNumber", "membershipId", "moveRevision", "memberName", "contact", "contactType", "monthlyPrice", "currency", "billingMonths", "joinDatePending", "joinedAt", "startDate", "expiresAt", "leaveAtExpiry", "status", "notes", "updated"} {
+	for _, field := range []string{"user", "sharingAccount", "seatNumber", "membershipId", "moveRevision", "memberName", "contact", "contactType", "monthlyPrice", "currency", "billingMonths", "joinDatePending", "accessUntil", "joinedAt", "startDate", "expiresAt", "leaveAtExpiry", "status", "notes", "updated"} {
 		values = append(values, seat.GetString(field))
 	}
 	raw, _ := json.Marshal(values)

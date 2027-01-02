@@ -24,9 +24,9 @@ export function needsDateReview(seat: {
   expiresAt: string | null;
   billingMonths: number | null;
 }) {
-  return Boolean(seat.joinDatePending || !seat.startDate || !seat.expiresAt ||
-    (seat.joinedAt && seat.joinedAt > seat.startDate) ||
-    (seat.billingMonths && sharingExpiryDate(seat.startDate, seat.billingMonths) !== seat.expiresAt));
+  // Estimates and manual expiry overrides are valid. Flag contradictory dates only.
+  return Boolean(!seat.startDate || !seat.expiresAt || seat.expiresAt < seat.startDate ||
+    (seat.joinedAt && seat.joinedAt > seat.startDate));
 }
 
 export function billingDateError(

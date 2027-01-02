@@ -115,6 +115,9 @@ test("user links can be copied and rotated independently", async ({ page, contex
   const editor = page.getByRole("dialog");
   await expect(editor.getByText("首次上车日期", { exact: true })).toBeVisible();
   await expect(editor.getByText(assignment.startDate, { exact: true })).toBeVisible();
+  await expect(editor.getByText("2099-04-01", { exact: true })).toBeVisible();
+  await expect(editor.getByText("续费账期开始日", { exact: true })).toBeVisible();
+  await expect(editor.getByRole("region", { name: "车位有效期" }).getByText("使用中", { exact: true })).toBeVisible();
   await editor.getByRole("button", { name: "核对首次上车日期" }).click();
   await page.getByRole("button", { name: "确认并保存日期" }).click();
   await expect(editor).toHaveCount(0);
@@ -127,6 +130,22 @@ test("user links can be copied and rotated independently", async ({ page, contex
   await guest.getByRole("button", { name: /刷新|Refresh/i }).click();
   await expect(guest.locator("#member-details")).toContainText("2099-02-01");
   await expect(guest.locator("#member-details")).toContainText(assignment.startDate);
+  await expect(guest.locator("#member-details")).toContainText("changed@example.test");
+  await page.bringToFront();
+  // Simulate legacy history that no longer proves coverage up to the next bill.
+  const future = await productApiFetch(page, "/api/app/sharing/seats/" + seat.id, {
+    method: "PUT", body: { ...assignment, renewal: true, startDate: "2099-02-02", expiresAt: "2099-05-02", billingMonths: 3, monthlyPrice: "5" },
+  });
+  expect(future.ok, future.body).toBe(true);
+  await page.reload();
+  await expect(row.locator(".member-status")).toContainText("未开始");
+  await menu.click();
+  await page.getByRole("menuitem", { name: "编辑", exact: true }).click();
+  await editor.getByRole("button", { name: "提前续费后恢复使用" }).click();
+  await page.getByRole("button", { name: "确认连续续费并立即恢复使用" }).click();
+  await expect(row.locator(".member-status")).toHaveText("使用中");
+  await guest.getByRole("button", { name: /刷新|Refresh/i }).click();
+  await expect(guest.locator("#member-details")).toContainText("2099-05-02");
   await expect(guest.locator("#member-details")).toContainText("changed@example.test");
   await page.bringToFront();
   await menu.click();

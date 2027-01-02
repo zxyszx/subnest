@@ -11,7 +11,7 @@
 
 import Link, { NavLink } from '@/components/router-link';
 import { usePathname, useRouter } from '@/lib/router';
-import { Wallet, ContactRound, LayoutDashboard, List, CalendarDays, BarChart3, Settings, UsersRound, ShieldCheck, Inbox, MoreHorizontal, Menu, Moon, Sun, PanelLeft, ChevronLeft, ChevronRight } from 'lucide-react';
+import { ReceiptText, Wallet, ContactRound, LayoutDashboard, List, CalendarDays, BarChart3, Settings, UsersRound, ShieldCheck, Inbox, MoreHorizontal, Menu, Moon, Sun, PanelLeft, ChevronLeft, ChevronRight } from 'lucide-react';
 import { lazy, Suspense, useState, useEffect, useRef } from 'react';
 import type { ReactNode } from 'react';
 import type { SubscriptionFormSubmission } from '@/types/subscription';
@@ -44,7 +44,7 @@ interface HeaderProps {
   pageActions?: ReactNode;
 }
 
-type NavIconKey = "members" | "dashboard" | "subscriptions" | "funds" | "sharing" | "sharedInbox" | "online2fa" | "calendar" | "statistics" | "settings";
+type NavIconKey = "orders" | "members" | "dashboard" | "subscriptions" | "funds" | "sharing" | "sharedInbox" | "online2fa" | "calendar" | "statistics" | "settings";
 type NavItem = { path: string; labelKey: MessageKey; icon: NavIconKey; adminOnly?: boolean };
 
 /** 导航项配置：路径 / 文案 / 图标 key。 */
@@ -57,12 +57,13 @@ const navItems: NavItem[] = [
   { path: '/online-2fa', labelKey: 'nav.online2fa', icon: "online2fa" },
   { path: '/shared-inboxes', labelKey: 'nav.sharedInbox', icon: "sharedInbox", adminOnly: true },
   { path: '/calendar', labelKey: 'nav.calendar', icon: "calendar" },
+  { path: '/orders', labelKey: 'sharing.orders', icon: "orders" },
   { path: '/statistics', labelKey: 'nav.statistics', icon: "statistics" },
   { path: '/settings', labelKey: 'nav.settings', icon: "settings" },
 ];
 const illustratedNavIcons: Record<NavIconKey, string> = {
   members: "users", dashboard: "home", subscriptions: "subscription", funds: "packages", sharing: "nodes", sharedInbox: "subscribe-files",
-  online2fa: "certificates", calendar: "templates", statistics: "logs", settings: "settings",
+  online2fa: "certificates", calendar: "templates", orders: "custom-rules", statistics: "logs", settings: "settings",
 };
 
 function HeaderNavIcon({ icon, className }: { icon: NavIconKey; className: string }) {
@@ -90,6 +91,8 @@ function renderNavIcon(icon: NavIconKey, className: string) {
       return <ShieldCheck className={className} />;
     case "calendar":
       return <CalendarDays className={className} />;
+    case "orders":
+      return <ReceiptText className={className} />;
     case "statistics":
       return <BarChart3 className={className} />;
     case "settings":
@@ -130,9 +133,9 @@ export function Header({ onAddSubscription, availableTags, platformSuggestions, 
   const visibleNavItems = navItems.filter((item) => !item.adminOnly || sessionData?.user.role === "admin");
   const navRef = useRef<HTMLElement>(null);
   const measureRef = useRef<HTMLDivElement>(null);
-  const [navCount, setNavCount] = useState(navItems.length);
-  const desktopPrimaryItems = visibleNavItems.slice(0, navCount);
-  const desktopMoreItems = visibleNavItems.slice(navCount);
+  const [hiddenPaths, setHiddenPaths] = useState<string[]>([]);
+  const desktopPrimaryItems = visibleNavItems.filter(item => !hiddenPaths.includes(item.path));
+  const desktopMoreItems = visibleNavItems.filter(item => hiddenPaths.includes(item.path));
   const desktopMoreActive = desktopMoreItems.some((item) => pathname === item.path || pathname.startsWith(`${item.path}/`));
   useEffect(() => {
     const nav = navRef.current;
@@ -144,12 +147,21 @@ export function Header({ onAddSubscription, availableTags, platformSuggestions, 
       const moreWidth = widths.pop() ?? 0;
       const gap = parseFloat(getComputedStyle(nav).columnGap) || 0;
       let used = widths.reduce((total, width) => total + width + gap, -gap);
-      let count = widths.length;
+      // Keep orders and statistics adjacent as secondary tools move into More.
+      const hidden: string[] = [];
       if (used > nav.clientWidth) {
         used += moreWidth + gap;
-        while (count && used > nav.clientWidth) used -= widths[--count]! + gap;
+        const links = Array.from(measure.children).slice(0, -1);
+        const priority = ["/settings", "/calendar", "/shared-inboxes", "/online-2fa", "/funds", "/statistics", "/orders", "/users", "/sharing", "/subscriptions", "/"];
+        for (const path of priority) {
+          if (used <= nav.clientWidth) break;
+          const index = links.findIndex(el => el.getAttribute("data-path") === path);
+          if (index < 0) continue;
+          used -= widths[index]! + gap;
+          hidden.push(path);
+        }
       }
-      setNavCount(count);
+      setHiddenPaths(hidden);
     };
     update();
     if (typeof ResizeObserver === "undefined") return;
@@ -192,7 +204,7 @@ export function Header({ onAddSubscription, availableTags, platformSuggestions, 
           {!sidebar && <nav ref={navRef} className={`${headerLayout.desktopNav} relative flex-1`} data-testid="app-header-desktop-nav">
             <div aria-hidden="true" className="pointer-events-none invisible absolute inset-x-0 h-0 overflow-hidden">
             <div ref={measureRef} className="flex w-max">
-              {visibleNavItems.map(item => <span key={item.path} className={getHeaderDesktopNavLinkClass(false)}>
+              {visibleNavItems.map(item => <span data-path={item.path} key={item.path} className={getHeaderDesktopNavLinkClass(false)}>
                 <HeaderNavIcon icon={item.icon} className={headerLayout.desktopNavIcon} />
                 <span className={headerLayout.desktopNavLabel}>{t(item.labelKey)}</span>
               </span>)}

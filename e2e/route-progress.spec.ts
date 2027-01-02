@@ -118,6 +118,7 @@ test("reference topbar keeps fixed height and reachable navigation across widths
       await expect(nav).toBeVisible();
       await expect(mobile).toBeHidden();
       if (width >= 1536) {
+        await expect(nav.locator('a[href="/orders"] + a[href="/statistics"]')).toBeVisible();
         await expect(nav.locator('a[href="/settings"]')).toBeVisible();
         await expect(nav.locator('a[href="/calendar"]')).toBeVisible();
         await expect(nav.locator('a[href="/funds"]')).toBeVisible();

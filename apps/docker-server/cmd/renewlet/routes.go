@@ -367,6 +367,7 @@ func registerRoutes(app core.App, router *router.Router[*core.RequestEvent]) []a
 	auth.PUT("/exchange-rate-snapshots/{month}", func(e *core.RequestEvent) error { return handleExchangeRateSnapshotPut(app, e) })
 	auth.GET("/subscriptions", func(e *core.RequestEvent) error { return handleSubscriptionsList(app, e) })
 	auth.POST("/subscriptions", func(e *core.RequestEvent) error { return handleSubscriptionCreate(app, e) })
+	auth.GET("/sharing/orders", func(e *core.RequestEvent) error { return handleSharingOrders(app, e) })
 	auth.GET("/sharing/accounts/{id}/ledger", func(e *core.RequestEvent) error { return handleSharingLedgerList(app, e) })
 	auth.POST("/sharing/receivables/{id}/commands", func(e *core.RequestEvent) error { return handleSharingLedgerCommand(app, e) })
 	auth.GET("/sharing/backup", func(e *core.RequestEvent) error { return handleSharingBackupExport(app, e) })

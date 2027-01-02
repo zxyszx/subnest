@@ -951,7 +951,7 @@ msgstr "登录账号"
 #. js-lingui-explicit-id
 #: src/i18n/descriptors/sharing.ts:188
 msgid "sharing.moveSeatHint"
-msgstr "目标为空闲车位时迁移成员，已有成员时双方互换。成员任期与当前收款状态保持；历史账单和金额仍归原账号，可在新位置的历史账单中查看。"
+msgstr "目标为空闲车位时迁移成员，已有成员时双方互换。成员任期与当前收款状态保持；历史账单和金额仍归原账号，可在订单管理中查看。"
 
 #. js-lingui-explicit-id
 #: src/i18n/descriptors/sharing.ts:179
@@ -1625,15 +1625,15 @@ msgstr "使用帮助"
 
 #. js-lingui-explicit-id
 msgid "sharing.renewalExistingBill"
-msgstr "该账期已有账单"
+msgstr "该账期已有订单，收款请到订单管理办理。"
 
 #. js-lingui-explicit-id
 msgid "sharing.renewalDuplicateBills"
-msgstr "该账期有多笔账单，请先核对"
+msgstr "该账期有多笔订单，请先到订单管理核对。"
 
 #. js-lingui-explicit-id
 msgid "sharing.renewalUseExisting"
-msgstr "沿用账单续期"
+msgstr "沿用订单续期"
 
 #. js-lingui-explicit-id
 msgid "sharing.renewalReceiveAndExtend"
@@ -1849,7 +1849,7 @@ msgstr "按周期计算"
 
 #. js-lingui-explicit-id
 msgid "sharing.overlap"
-msgstr "与已有账期 {start} 至 {end} 重叠。请调整日期，或在历史账单中核对该笔收费。"
+msgstr "与已有账期 {start} 至 {end} 重叠。请调整日期，或在订单管理中核对该笔收费。"
 
 #. js-lingui-explicit-id
 msgid "sharing.staleBill"
@@ -1857,7 +1857,7 @@ msgstr "车位或账单已变更，请刷新后重新核对。"
 
 #. js-lingui-explicit-id
 msgid "sharing.memberDateHelp"
-msgstr "修改本期开始日期或周期会重算到期日，首次上车日期、本期总额和收款不变。新增账期请用“续费”。"
+msgstr "提前续费从原到期日顺延，车位开始日期不变。更改账单日期或周期会重算到期日，保留原金额和收款。"
 
 #. js-lingui-explicit-id
 msgid "sharing.memberUnlink"
@@ -1993,7 +1993,7 @@ msgstr "首次上车日期"
 
 #. js-lingui-explicit-id
 msgid "sharing.periodStart"
-msgstr "本期开始日期"
+msgstr "账期开始日"
 
 #. js-lingui-explicit-id
 msgid "sharing.dateReview"
@@ -2005,7 +2005,7 @@ msgstr "核对首次上车日期"
 
 #. js-lingui-explicit-id
 msgid "sharing.joinHint"
-msgstr "旧记录的日期根据可匹配的账单或当前账期推算，请对照原始记录确认。"
+msgstr "首次上车日期由历史记录推算，如有偏差可单独更正。"
 
 #. js-lingui-explicit-id
 msgid "sharing.joinOnly"
@@ -2017,7 +2017,7 @@ msgstr "确认并保存日期"
 
 #. js-lingui-explicit-id
 msgid "sharing.correctPeriod"
-msgstr "更正本期账单"
+msgstr "更正已保存账单"
 
 #. js-lingui-explicit-id
 msgid "sharing.nextPeriod"
@@ -2041,8 +2041,164 @@ msgstr "本期到期日为 {date}，新账期未接续，请核对。"
 
 #. js-lingui-explicit-id
 msgid "sharing.joinAfter"
-msgstr "首次上车日期不能晚于本期开始日期。"
+msgstr "首次上车日期不能晚于账期开始日。"
 
 #. js-lingui-explicit-id
 msgid "sharing.renewEarlier"
 msgstr "续费不能缩短已保存的有效期。如需更正本期，请编辑成员。"
+
+#. js-lingui-explicit-id
+msgid "sharing.restoreEarly"
+msgstr "提前续费后恢复使用"
+
+#. js-lingui-explicit-id
+msgid "sharing.restoreConfirm"
+msgstr "确认连续续费并立即恢复使用"
+
+#. js-lingui-explicit-id
+msgid "sharing.restoreHint"
+msgstr "仅限已在使用且续费前有效至 {date} 的车友。确认后原链接将立即可用，可查看账号和密码。保存首次上车日期并关闭编辑，账单、收款和到期日不变，其他未保存的修改会丢失。"
+
+#. js-lingui-explicit-id
+msgid "sharing.seatTerm"
+msgstr "车位有效期"
+
+#. js-lingui-explicit-id
+msgid "sharing.renewalStart"
+msgstr "续费账期开始日"
+
+#. js-lingui-explicit-id
+msgid "sharing.orders"
+msgstr "订单管理"
+
+#. js-lingui-explicit-id
+msgid "sharing.orderHelp"
+msgstr "查看车友的新购和续费订单，登记收款、退款或更正金额。"
+
+#. js-lingui-explicit-id
+msgid "sharing.orderAdd"
+msgstr "添加订单"
+
+#. js-lingui-explicit-id
+msgid "sharing.orderSearch"
+msgstr "搜索订单号、车友或订阅计划"
+
+#. js-lingui-explicit-id
+msgid "sharing.orderType"
+msgstr "类型"
+
+#. js-lingui-explicit-id
+msgid "sharing.orderCycle"
+msgstr "周期"
+
+#. js-lingui-explicit-id
+msgid "sharing.orderStatus"
+msgstr "订单状态"
+
+#. js-lingui-explicit-id
+msgid "sharing.orderId"
+msgstr "订单号"
+
+#. js-lingui-explicit-id
+msgid "sharing.orderPlan"
+msgstr "订阅计划"
+
+#. js-lingui-explicit-id
+msgid "sharing.orderPaid"
+msgstr "支付金额"
+
+#. js-lingui-explicit-id
+msgid "sharing.orderCreated"
+msgstr "创建时间"
+
+#. js-lingui-explicit-id
+msgid "sharing.orderDetail"
+msgstr "订单信息"
+
+#. js-lingui-explicit-id
+msgid "sharing.orderNew"
+msgstr "新购"
+
+#. js-lingui-explicit-id
+msgid "sharing.orderLegacy"
+msgstr "历史"
+
+#. js-lingui-explicit-id
+msgid "sharing.orderDone"
+msgstr "已完成"
+
+#. js-lingui-explicit-id
+msgid "sharing.orderEmpty"
+msgstr "没有符合条件的订单"
+
+#. js-lingui-explicit-id
+msgid "sharing.orderSeat"
+msgstr "新购请选择空闲车位，续费请选择已有车友。"
+
+#. js-lingui-explicit-id
+msgid "sharing.orderNoSeat"
+msgstr "没有符合条件的车位"
+
+#. js-lingui-explicit-id
+msgid "sharing.orderMember"
+msgstr "车友"
+
+#. js-lingui-explicit-id
+msgid "sharing.orderSearchSeat"
+msgstr "搜索账号、订阅或车友"
+
+#. js-lingui-explicit-id
+msgid "sharing.orderUser"
+msgstr "TA的订单"
+
+#. js-lingui-explicit-id
+msgid "sharing.orderReset"
+msgstr "重置"
+
+#. js-lingui-explicit-id
+msgid "sharing.orderBasic"
+msgstr "基本信息"
+
+#. js-lingui-explicit-id
+msgid "sharing.orderMoney"
+msgstr "金额信息"
+
+#. js-lingui-explicit-id
+msgid "sharing.orderTime"
+msgstr "时间信息"
+
+#. js-lingui-explicit-id
+msgid "sharing.orderUpdated"
+msgstr "更新时间"
+
+#. js-lingui-explicit-id
+msgid "sharing.orderRefund"
+msgstr "退回金额"
+
+#. js-lingui-explicit-id
+msgid "sharing.orderPeriod"
+msgstr "订单周期"
+
+#. js-lingui-explicit-id
+msgid "sharing.orderSubmit"
+msgstr "确认添加"
+
+#. js-lingui-explicit-id
+msgid "sharing.orderTotal"
+msgstr "订单金额"
+
+#. js-lingui-explicit-id
+msgid "sharing.orderPayment"
+msgstr "已收金额"
+
+#. js-lingui-explicit-id
+msgid "sharing.orderDue"
+msgstr "待支付"
+
+#. js-lingui-explicit-id
+msgid "sharing.orderCancelled"
+msgstr "已取消"
+
+#. js-lingui-explicit-id
+msgid "sharing.orderSize"
+msgstr "每页显示"

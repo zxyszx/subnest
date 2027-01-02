@@ -111,6 +111,9 @@ func handleMemberCommand(app core.App, e *core.RequestEvent) error {
 				return err
 			}
 			for _, row := range old {
+				if err := retainOrderOwner(tx, row); err != nil {
+					return err
+				}
 				if err := tx.Delete(row); err != nil {
 					return err
 				}
@@ -232,7 +235,7 @@ func handleMembers(app core.App, e *core.RequestEvent) error {
 			profile = b.GetString("profile")
 
 		}
-		items = append(items, map[string]any{"accountId": s.GetString("sharingAccount"), "seat": seat, "profile": profile})
+		items = append(items, map[string]any{"accountId": s.GetString("sharingAccount"), "seat": seat, "profile": profile, "orderKey": orderMemberKey(s, profile)})
 	}
 	for _, p := range profiles {
 
@@ -441,6 +444,9 @@ func releaseMemberBinding(tx core.App, row, seat *core.Record) error {
 			return err
 		}
 	}
+	if err := retainOrderOwner(tx, row); err != nil {
+		return err
+	}
 	return tx.Delete(row)
 }
 func setMemberContact(profile, seat *core.Record) {
@@ -555,6 +561,13 @@ func memberAccessStart(app core.App, seat *core.Record, today string) string {
 		cursor = from
 		if cursor <= today {
 			return cursor
+		}
+	}
+	// A verified carry-over covers the missing legacy period only. Later
+	// renewals still need an unbroken chain back to that exact boundary.
+	if until := seat.GetString("accessUntil"); until == cursor && today < until {
+		if joined := seat.GetString("joinedAt"); isValidDateOnly(joined) && joined <= today {
+			return joined
 		}
 	}
 	return start

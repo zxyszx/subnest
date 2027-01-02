@@ -166,6 +166,7 @@ export const sharingAccountUpdateSchema = z.object({
 
 export const joinCorrectionSchema = z.object({
   correctJoinedAt: dateInputSchema,
+  restoreAccess: z.literal(true).optional(),
   expectedVersion: z.string().length(64),
 }).strict();
 export type JoinCorrection = z.infer<typeof joinCorrectionSchema>;

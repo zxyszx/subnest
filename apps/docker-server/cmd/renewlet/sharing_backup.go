@@ -19,8 +19,8 @@ import (
 // verification grants are never accepted from the portable file.
 var sharingBackupFields = map[string][]string{
 	"sharing_accounts":      {"subscription", "name", "accountNumber", "loginAccount", "monthlyCost", "currency", "nextBillingDate", "paymentMethod", "cardLast4", "capacity", "status", "notes", "created", "sourceCreatedAt"},
-	"sharing_seats":         {"membershipId", "sharingAccount", "seatNumber", "memberName", "contact", "contactType", "monthlyPrice", "currency", "billingMonths", "joinDatePending", "joinedAt", "startDate", "expiresAt", "leaveAtExpiry", "status", "notes", "created", "sourceCreatedAt"},
-	"sharing_receivables":   {"membershipId", "memberName", "memberContact", "memberContactType", "sharingAccount", "seat", "periodStart", "periodEnd", "dueDate", "amount", "paidAmount", "feeAmount", "refundAmount", "currency", "status", "paidAt", "notes", "created", "sourceCreatedAt"},
+	"sharing_seats":         {"membershipId", "sharingAccount", "seatNumber", "memberName", "contact", "contactType", "monthlyPrice", "currency", "billingMonths", "joinDatePending", "accessUntil", "joinedAt", "startDate", "expiresAt", "leaveAtExpiry", "status", "notes", "created", "sourceCreatedAt"},
+	"sharing_receivables":   {"orderKind", "membershipId", "memberName", "memberContact", "memberContactType", "sharingAccount", "seat", "periodStart", "periodEnd", "dueDate", "amount", "paidAmount", "feeAmount", "refundAmount", "currency", "status", "paidAt", "notes", "created", "sourceCreatedAt"},
 	"sharing_expenses":      {"sharingAccount", "periodStart", "periodEnd", "dueDate", "amount", "currency", "status", "paidAt", "notes", "created", "sourceCreatedAt"},
 	"sharing_ledger_events": {"receivable", "requestId", "action", "amount", "reason", "replacementId", "commandHash", "created", "sourceCreatedAt"},
 }
@@ -219,7 +219,7 @@ func validateSharingBackup(snapshot *sharingBackupSnapshot) error {
 					}
 				}
 			}
-			for _, key := range []string{"joinedAt", "startDate", "expiresAt", "periodStart", "periodEnd", "dueDate", "nextBillingDate"} {
+			for _, key := range []string{"accessUntil", "joinedAt", "startDate", "expiresAt", "periodStart", "periodEnd", "dueDate", "nextBillingDate"} {
 				text := backupString(row.Fields, key)
 				if text != "" {
 					if _, err := time.Parse("2006-01-02", text); err != nil {
