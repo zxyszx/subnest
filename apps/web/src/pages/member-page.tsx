@@ -334,7 +334,7 @@ function Portfolio({ token }: { token: string }) {
                 )}
                 {method && method !== "none" && (
                   <section
-                    className="portal-channel min-w-0"
+                    className="portal-channel min-w-0" data-method={method}
                     aria-label={t(method === "email" ? "sharing.emailMethod" : "sharing.totpMethod")}
                   >
                     <Verification
@@ -517,15 +517,22 @@ function AutoTotp({ token, item, onChanged }: { token: string; item: Item; onCha
   useEffect(() => {
     const controller = new AbortController();
     let timer: ReturnType<typeof setTimeout>;
+    let failures = 0;
+    function retryLater() {
+      setResult(null);
+      timer = setTimeout(load, Math.min(30000, 2000 * 2 ** Math.min(failures++, 4)));
+    }
     async function load() {
+      if (controller.signal.aborted || document.hidden) return;
       try {
         const { code, validUntil } = await memberAccess(token, { id, version }, "totp", controller.signal);
         if (controller.signal.aborted) return;
         const until = Date.parse(validUntil ?? "");
         if (!code || !(until > Date.now())) {
-          setResult(null);
+          retryLater();
           return;
         }
+        failures = 0;
         const tick = () => {
           const left = until - Date.now();
           if (left <= 0) {
@@ -540,7 +547,11 @@ function AutoTotp({ token, item, onChanged }: { token: string; item: Item; onCha
       } catch (err) {
         if (controller.signal.aborted) return;
         if (changed(err)) refresh.current();
-        else setResult(null);
+        else if (!(err instanceof ApiError) || err.status === 0 || err.status >= 500) retryLater();
+        else {
+          setResult(null);
+          if (err.status === 429) timer = setTimeout(load, 60000);
+        }
       }
     }
     void load();
@@ -557,7 +568,7 @@ function AutoTotp({ token, item, onChanged }: { token: string; item: Item; onCha
         {t("sharing.totpMethod")}
       </h3>
       {result ? (
-        <div className="mx-auto flex max-w-xs flex-col items-center gap-4 py-4 [&_output]:text-2xl">
+        <div className="mx-auto flex max-w-xs flex-col items-center gap-3 py-2 [&_output]:text-2xl">
           <CodeCopy key={result.code} code={result.code} />
           <div className="flex w-full items-center gap-3 text-xs text-muted-foreground tabular-nums">
             <div className="h-1 flex-1 overflow-hidden rounded-full bg-muted">
@@ -571,7 +582,7 @@ function AutoTotp({ token, item, onChanged }: { token: string; item: Item; onCha
         </div>
       ) : result === null ? (
         <button
-          className="min-h-10 text-primary"
+          className="min-h-11 text-primary"
           onClick={() => {
             setResult(undefined);
             setRetry((n) => n + 1);

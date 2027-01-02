@@ -209,7 +209,7 @@ describe("SharingAccountDetailDialog account credentials", () => {
     const user = userEvent.setup();
     render(<TooltipProvider><SharingAccountDetailDialog account={account} mode="seats" open onOpenChange={vi.fn()} /></TooltipProvider>);
     await user.click(screen.getAllByRole("button", { name: "sharing.editSeat" })[0]!);
-    expect(screen.getByRole("textbox", { name: "sharing.periodCharge" })).toHaveValue("0");
+    expect(screen.getByText("sharing.periodCharge").nextElementSibling).toHaveTextContent("0.00 CNY");
     await user.type(screen.getByRole("textbox", { name: "sharing.contact" }), "ordinary-name");
     await user.click(screen.getByRole("button", { name: "sharing.saveSeat" }));
     await waitFor(() => expect(mocks.updateSeat).toHaveBeenCalledTimes(1));
@@ -226,7 +226,7 @@ describe("SharingAccountDetailDialog account credentials", () => {
     const user = userEvent.setup();
     render(<TooltipProvider><SharingAccountDetailDialog account={account} mode="seats" open onOpenChange={vi.fn()} /></TooltipProvider>);
     await user.click(screen.getAllByRole("button", { name: "sharing.editSeat" })[0]!);
-    expect(screen.getByRole("textbox", { name: "sharing.periodCharge" })).toHaveValue("0");
+    expect(screen.getByText("sharing.periodCharge").nextElementSibling).toHaveTextContent("0.00 CNY");
     await user.click(screen.getByRole("button", { name: "sharing.saveSeat" }));
     await waitFor(() => expect(mocks.updateSeat).toHaveBeenCalledTimes(1));
     expect(mocks.updateSeat.mock.calls[0]?.[0]?.input).toMatchObject({ billingAmount: "0", monthlyPrice: "0", paymentStatus: "paid" });
@@ -243,7 +243,7 @@ describe("SharingAccountDetailDialog account credentials", () => {
     const user = userEvent.setup();
     render(<TooltipProvider><SharingAccountDetailDialog account={account} mode="seats" open onOpenChange={vi.fn()} /></TooltipProvider>);
     await user.click(screen.getAllByRole("button", { name: "sharing.editSeat" })[0]!);
-    expect(screen.getByRole("textbox", { name: "sharing.periodCharge" })).toBeDisabled();
+    expect(screen.queryByRole("textbox", { name: "sharing.periodCharge" })).not.toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "sharing.monthly" }));
     await user.click(screen.getByRole("button", { name: "sharing.saveSeat" }));
     await waitFor(() => expect(mocks.updateSeat).toHaveBeenCalledTimes(1));

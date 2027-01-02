@@ -1836,8 +1836,28 @@ msgid "sharing.memberWechatConfirm"
 msgstr "Do all {count} records for WeChat ID {contact} belong to the same person? This link will access all their seats. Other duplicate records will be deleted and their links disabled."
 
 #. js-lingui-explicit-id
+msgid "sharing.savedBill"
+msgstr "Saved bill"
+
+#. js-lingui-explicit-id
+msgid "sharing.manualExpiry"
+msgstr "Custom expiry. The billing cycle ends on {date}."
+
+#. js-lingui-explicit-id
+msgid "sharing.useCycle"
+msgstr "Use cycle dates"
+
+#. js-lingui-explicit-id
+msgid "sharing.overlap"
+msgstr "Overlaps the bill for {start} to {end}. Adjust the dates or review this charge in the ledger."
+
+#. js-lingui-explicit-id
+msgid "sharing.staleBill"
+msgstr "This seat or bill changed. Refresh and check it again."
+
+#. js-lingui-explicit-id
 msgid "sharing.memberDateHelp"
-msgstr "Changing the cycle recalculates expiry from the start date. The total and payments stay unchanged. Use Correct amount to change the total."
+msgstr "Changing the start date or cycle updates expiry and preserves the total and payments. Use Renew for a new period."
 
 #. js-lingui-explicit-id
 msgid "sharing.memberUnlink"

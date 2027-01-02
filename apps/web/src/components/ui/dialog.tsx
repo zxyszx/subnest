@@ -40,6 +40,7 @@ DialogOverlay.displayName = DialogPrimitive.Overlay.displayName;
 
 type DialogContentProps = React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content> & {
   closeLabel?: string;
+  hideClose?: boolean;
   dismissMode?: "default" | "explicit";
   layout?: "content" | "frame";
   overlayClassName?: string;
@@ -52,6 +53,7 @@ const DialogContent = React.forwardRef<
   className,
   children,
   closeLabel = "Close",
+  hideClose = false,
   dismissMode = "default",
   layout = "content",
   overlayClassName,
@@ -103,13 +105,13 @@ const DialogContent = React.forwardRef<
       >
         <FloatingPortalContainerProvider container={portalContainer}>
           {children}
-          <DialogPrimitive.Close
+          {!hideClose && <DialogPrimitive.Close
             data-dialog-close=""
             className="absolute right-1.5 top-1.5 z-20 grid size-11 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none sm:right-3 sm:top-3 sm:size-9"
           >
             <X className="size-5" aria-hidden="true" />
             <span className="sr-only">{closeLabel}</span>
-          </DialogPrimitive.Close>
+          </DialogPrimitive.Close>}
         </FloatingPortalContainerProvider>
       </DialogPrimitive.Content>
     </DialogPortal>

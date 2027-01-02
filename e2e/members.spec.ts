@@ -284,18 +284,31 @@ test("member inbox retains recent mail and opens household links separately", as
   await expect(page.getByRole("dialog").getByRole("link")).toHaveAttribute("href", url);
 });
 
-test("active member codes display and renew without clicking", async ({ page }) => {
+test("mobile codes recover from an expired response and renew without clicking", async ({ page }, testInfo) => {
+  await page.setViewportSize({ width: 375, height: 740 });
+  let attempts = 0;
   let expires = 0;
   await page.route("**/api/member-page", route => {
     const { action } = route.request().postDataJSON();
+    if (action === "totp" && ++attempts === 1) {
+      return route.fulfill({ json: { ok: true, data: { code: "000000", validUntil: new Date(0).toISOString() } } });
+    }
     if (!expires && action === "totp") expires = Date.now() + 2000;
     const first = Date.now() < expires;
     const data = action === "totp"
       ? { code: first ? "012345" : "654321", validUntil: new Date(first ? expires : Date.now() + 30000).toISOString() }
-      : { items: [{ id: "one", platform: "PrimeVideo", number: 4, method: "totp", status: "active", end: "2099-01-01" }] };
+      : { items: [
+        { id: "one", platform: "PrimeVideo", accountNumber: 1, number: 4, method: "totp", status: "active", today: "2027-01-02", end: "2027-04-02" },
+        { id: "two", platform: "Netflix", accountNumber: 4, number: 1, method: "none", status: "active", end: "2027-04-10" },
+        { id: "three", platform: "HBO MAX", accountNumber: 4, number: 2, method: "none", status: "active", end: "2027-07-13" },
+      ] };
     return route.fulfill({ json: { ok: true, data } });
   });
   await page.goto("/u#example12345");
   await expect(page.locator("output")).toHaveText("012345");
   await expect(page.locator("output")).toHaveText("654321");
+  await expect(page.locator("output")).toBeInViewport();
+  await page.screenshot({ path: testInfo.outputPath("mobile-totp.png") });
+  await page.getByRole("button", { name: /Netflix/ }).click();
+  await expect(page.locator("output")).toHaveCount(0);
 });

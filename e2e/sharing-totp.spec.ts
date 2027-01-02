@@ -76,7 +76,13 @@ test("family 2FA matches accounts, wraps long emails and verifies a member link 
     await expect(sharingRow).toBeHidden();
     await page.getByRole("button", { name: "有空位", exact: true }).click();
     await expect(sharingRow).toBeVisible();
+    await page.setViewportSize({ width: 375, height: 700 });
     await page.goto("/u#" + key);
+    const code = page.locator("#member-details output");
+    await expect(code).toHaveText(/^\d{6}$/);
+    await expect(code).toBeInViewport();
+    await expect(page.locator('[aria-controls="account-panel"]')).toHaveAttribute("aria-expanded", "false");
+    await page.setViewportSize({ width: 1440, height: 900 });
     const details = page.locator("#member-details");
     await expect(details).toContainText(account);
     await details.getByRole("button", { name: /显示密码|查看密码/ }).click();
@@ -89,6 +95,35 @@ test("family 2FA matches accounts, wraps long emails and verifies a member link 
     await expect(memberDialog.getByRole("button", {name:"辅助验证"})).toHaveCount(0);
     await memberDialog.getByRole("button", {name:"编辑家庭共享"}).click();
     await expect(page.getByRole("radio", {name:"在线 2FA 验证"})).toBeVisible();
+    await page.route("**/api/app/admin/newszxcn/mailboxes", route =>
+      route.fulfill({ json: { ok: true, data: { items: [{ id: "family", address: account }] } } }));
+    await page.route("**/api/app/admin/newszxcn/mailboxes/family/folders", route =>
+      route.fulfill({ json: { ok: true, data: { items: [{ id: "movies", name: "Netflix" }] } } }));
+    const editor = page.getByRole("dialog", { name: "编辑家庭共享" });
+    await editor.getByRole("radio", { name: "共享邮箱" }).click();
+    const summary = editor.locator("summary").filter({ hasText: "授权文件夹" });
+    await summary.click();
+    const folder = editor.getByRole("checkbox", { name: "Netflix" });
+    await folder.check();
+    await expect(folder).toBeChecked();
+    await summary.click();
+    await expect(summary).toContainText("Netflix");
+    await page.mouse.click(4, 4);
+    await page.keyboard.press("Escape");
+    await expect(editor).toBeVisible();
+    await summary.click();
+    await expect(folder).toBeChecked();
+    await page.route("**/api/app/subscriptions/" + subscriptionId, route =>
+      route.request().method() === "PATCH"
+        ? route.fulfill({ json: { ok: false, error: { code: "SAVE_FAILED", message: "Save failed" } } })
+        : route.continue());
+    const saveRequest = page.waitForRequest(request => request.method() === "PATCH" && request.url().endsWith(subscriptionId));
+    await editor.getByRole("button", { name: "保存账号" }).click();
+    expect((await saveRequest).postDataJSON().extra.familyVerification.folderIds).toEqual(["movies"]);
+    await expect(editor.getByRole("button", { name: "保存账号" })).toBeEnabled();
+    await expect(folder).toBeChecked();
+    await editor.getByRole("button", { name: "取消", exact: true }).click();
+    await expect(editor).toBeHidden();
   } finally {
     await page.goto("/subscriptions");
     await expect(page.getByPlaceholder(SUBSCRIPTION_SEARCH_PLACEHOLDER)).toBeVisible();

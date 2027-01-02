@@ -297,9 +297,20 @@
   .portal-shell {
     gap: 12px;
   }
+  .portal-nav {
+    gap: 6px;
+    scrollbar-width: none;
+  }
   .portal-tab {
-    min-height: 70px;
+    min-height: 72px;
+    border-radius: 14px;
+    border: 1px solid transparent;
     gap: 5px;
+  }
+  .portal-tab[aria-pressed="true"] {
+    border-color: hsl(var(--primary) / 0.32);
+    background: var(--tint);
+    box-shadow: none;
   }
   .portal-details {
     background: transparent;
@@ -338,6 +349,25 @@
   .portal-account {
     border-radius: 0 0 18px 18px;
     padding: 2px 16px;
+  }
+  .portal-channel[data-method="totp"] {
+    order: -1;
+    border-radius: 0 0 18px 18px;
+    padding: 12px 18px;
+  }
+  .portal-columns:has([data-method="totp"]) .portal-account {
+    border-radius: 18px;
+  }
+  .portal-channel[data-method="totp"] button:has(output) {
+    min-height: 64px;
+    width: 100%;
+    justify-content: center;
+    background: var(--tint);
+    border-radius: 14px;
+  }
+  .portal-channel[data-method="totp"] output {
+    font-size: clamp(1.5rem, 7vw, 2rem);
+    font-variant-numeric: tabular-nums;
   }
   .portal-letter {
     padding: 12px 0;

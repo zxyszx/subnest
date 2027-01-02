@@ -1836,8 +1836,28 @@ msgid "sharing.memberWechatConfirm"
 msgstr "确认微信号 {contact} 对应的 {count} 条记录都属于同一人？此链接将可访问这些记录的全部车位。其他重复记录将被删除，其链接将失效。"
 
 #. js-lingui-explicit-id
+msgid "sharing.savedBill"
+msgstr "已保存账单"
+
+#. js-lingui-explicit-id
+msgid "sharing.manualExpiry"
+msgstr "已自定义到期日。按周期应于 {date} 到期。"
+
+#. js-lingui-explicit-id
+msgid "sharing.useCycle"
+msgstr "按周期计算"
+
+#. js-lingui-explicit-id
+msgid "sharing.overlap"
+msgstr "与已有账期 {start} 至 {end} 重叠。请调整日期，或在历史账单中核对该笔收费。"
+
+#. js-lingui-explicit-id
+msgid "sharing.staleBill"
+msgstr "车位或账单已变更，请刷新后重新核对。"
+
+#. js-lingui-explicit-id
 msgid "sharing.memberDateHelp"
-msgstr "切换周期会按开始日期重算到期日，本期总额和收款记录不变。如需调整总额，请点击“更正金额”。"
+msgstr "修改开始日或周期会重算到期日，保留本期总额和收款。新增账期请用“续费”。"
 
 #. js-lingui-explicit-id
 msgid "sharing.memberUnlink"
