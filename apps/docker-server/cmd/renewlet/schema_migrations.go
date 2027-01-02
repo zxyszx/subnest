@@ -76,7 +76,10 @@ func runSchemaDataMigrations(app core.App) error {
 	}
 	// Commit link rotation and its migration marker together.
 	return app.RunInTransaction(func(tx core.App) error {
-		return runSchemaDataMigration(tx, memberLinksMigration, migrateMemberLinks)
+		if err := runSchemaDataMigration(tx, memberLinksMigration, migrateMemberLinks); err != nil {
+			return err
+		}
+		return runSchemaDataMigration(tx, memberContactsMigration, consolidateMemberContacts)
 	})
 }
 

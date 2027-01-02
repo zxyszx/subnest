@@ -282,6 +282,7 @@ func memberPageWithRequest(app core.App, e *core.RequestEvent, request memberInb
 		Binding string `json:"binding"`
 		Action  string `json:"action"`
 		Message string `json:"message"`
+		Cursor  string `json:"cursor"`
 		Version string `json:"version"`
 	}](e.Request, requestLocale(e.Request))
 	if err != nil {
@@ -354,13 +355,16 @@ func memberPageWithRequest(app core.App, e *core.RequestEvent, request memberInb
 				if body.Version != "" && body.Version != version {
 					return apiErrorJSON(e, 409, "MEMBER_CHANGED", "MEMBER_CHANGED", nil)
 				}
-				return memberAccess(app, e, body.Key, b, s, a, sub, body.Action, body.Message, request)
+				return memberAccess(app, e, body.Key, b, s, a, sub, body.Action, body.Message, body.Cursor, request)
 			}
 			method := familyVerificationMode(sub)
 			if box, folders := familyMailbox(sub); method == "email" && (box == "" || len(folders) == 0) {
 				method = "none"
 			}
 			item["method"] = method
+			if method == "email" {
+				item["windowMinutes"] = familyMailboxWindow(sub)
+			}
 			item["accountHint"] = memberAccountHint(account)
 			item["loginAccount"] = account
 			item["hasPassword"] = sub.GetString("sharingEncryptedCredentials") != ""
@@ -432,11 +436,22 @@ func releaseMemberBinding(tx core.App, row, seat *core.Record) error {
 }
 func setMemberContact(profile, seat *core.Record) {
 	profile.Set("contact", strings.TrimSpace(seat.GetString("contact")))
-	profile.Set("contactType", seat.GetString("contactType"))
+	profile.Set("contactType", memberContactType(seat))
+}
+
+// Old imports can omit the contact type. Only infer an unambiguous WeChat ID.
+// Keep the existing identity hash for legacy bindings until the seat is edited.
+func memberContactType(s *core.Record) string {
+	kind := s.GetString("contactType")
+	value := strings.TrimSpace(s.GetString("contact"))
+	if kind == "" && strings.HasPrefix(value, "wxid_") && len(value) > len("wxid_") {
+		return "wechat"
+	}
+	return kind
 }
 
 func memberContactKey(s *core.Record) string {
-	kind, value := s.GetString("contactType"), strings.TrimSpace(s.GetString("contact"))
+	kind, value := memberContactType(s), strings.TrimSpace(s.GetString("contact"))
 	if kind == "" || value == "" {
 		return ""
 	}
@@ -447,23 +462,25 @@ func memberContactKey(s *core.Record) string {
 func enrollNewMember(tx core.App, seat *core.Record) error {
 	owner := seat.GetString("user")
 	contact := strings.TrimSpace(seat.GetString("contact"))
-	kind := seat.GetString("contactType")
+	kind := memberContactType(seat)
 	var ids []string
 	if contact != "" && kind != "" {
-		matches := dbx.HashExp{"user": owner, "contactType": kind, "contact": contact}
+		matches := dbx.HashExp{"user": owner, "contact": contact}
 		profiles, err := tx.FindAllRecords("sharing_profiles", matches)
 		if err != nil {
 			return err
 		}
 		for _, p := range profiles {
-			ids = append(ids, p.Id)
+			if memberContactType(p) == kind {
+				ids = append(ids, p.Id)
+			}
 		}
 		seats, err := tx.FindAllRecords("sharing_seats", matches)
 		if err != nil {
 			return err
 		}
 		for _, other := range seats {
-			if other.Id == seat.Id || !memberOccupied(other) || other.GetString("membershipId") == "" {
+			if memberContactType(other) != kind || other.Id == seat.Id || !memberOccupied(other) || other.GetString("membershipId") == "" {
 				continue
 			}
 			rows, err := tx.FindAllRecords("sharing_bindings", dbx.HashExp{"user": owner, "membership": other.GetString("membershipId")})

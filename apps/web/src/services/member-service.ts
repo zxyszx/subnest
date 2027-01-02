@@ -51,6 +51,7 @@ export function memberPage(key: string, signal: AbortSignal) {
             accountHint: z.string().optional(),
             loginAccount: z.string().optional(),
             hasPassword: z.boolean().optional(),
+            windowMinutes: z.number().optional(),
             method: z.enum(["email", "totp", "none"]).optional(),
             today: z.string().optional(),
             start: z.string().optional(),
@@ -64,13 +65,20 @@ export function memberPage(key: string, signal: AbortSignal) {
   );
 }
 
-const messageSchema = z.object({ id: z.string(), subject: z.string().optional(), snippet: z.string().optional() });
+const messageSchema = z.object({
+  id: z.string(),
+  from: z.string().nullish().catch(null),
+  receivedAt: z.string().nullish(),
+  subject: z.string().nullish(),
+  snippet: z.string().nullish(),
+});
 export function memberAccess(
   key: string,
   item: { id: string; version?: string | undefined },
   action: "account" | "password" | "mailbox" | "email" | "totp",
   signal: AbortSignal,
   message = "",
+  cursor = "",
 ) {
   return apiFetch(
     "/api/member-page",
@@ -78,10 +86,10 @@ export function memberAccess(
       z.object({
         loginAccount: z.string().optional(),
         password: z.string().optional(),
-        mailboxAddress: z.string().optional(),
         folderNames: z.array(z.string()).optional(),
         code: z.string().optional(),
         validUntil: z.string().optional(),
+        nextCursor: z.string().nullish(),
         items: z.array(messageSchema).optional(),
         bodyText: z.string().nullish(),
         bodyHtml: z.string().nullish(),
@@ -90,7 +98,7 @@ export function memberAccess(
     ),
     {
       method: "POST",
-      body: JSON.stringify({ key, binding: item.id, version: item.version, action, message }),
+      body: JSON.stringify({ key, binding: item.id, version: item.version, action, message, ...(cursor ? { cursor } : {}) }),
       authMode: "none",
       signal,
       cache: "no-store",

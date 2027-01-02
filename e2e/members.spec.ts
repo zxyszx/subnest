@@ -63,6 +63,9 @@ test("user links can be copied and rotated independently", async ({ page, contex
   const original = await read();
   const guest = await browser.newPage({ viewport: { width: 390, height: 844 } });
   await guest.goto(original);
+  const fold = guest.locator('button[aria-controls="account-panel"]');
+  await expect(fold).toHaveAttribute("aria-expanded", "false");
+  await fold.click();
   expect(await guest.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
   await expect(guest.locator("#member-details")).toContainText("member@example.test");
   await guest.getByRole("button", { name: /显示密码|查看密码|Show password/i }).click();
@@ -98,9 +101,11 @@ test("user links can be copied and rotated independently", async ({ page, contex
   page.once("dialog", (d) => d.accept());
   await page.getByText(/重置用户链接|Reset user link/i).click();
   await expect.poll(read).not.toBe(original);
+  await fold.click();
   await guest.getByRole("button", { name: /显示密码|查看密码|Show password/i }).click();
   await expect(guest.getByText(/链接已失效|Link expired/i)).toBeVisible();
   await guest.goto(await read());
+  await fold.click();
   await expect(guest.locator("#member-details")).toContainText("changed@example.test");
   await page.bringToFront();
   await menu.click();
@@ -146,8 +151,8 @@ test("subscription cards switch details at phone and desktop widths", async ({ p
       .toBe(4);
     await expect(details.locator("img")).toHaveAttribute("alt", "Netflix");
     await expect(details).toContainText("剩余 9 天");
-    await expect(details.getByRole("heading", { name: "共享邮箱" })).toBeVisible();
-    await expect(details).toContainText("box@example.test");
+    await expect(details.getByRole("heading", { name: "共享邮箱" })).toHaveCount(0);
+    await expect(details).not.toContainText("box@example.test");
     await expect(details).toContainText("Netflix 验证 · 登录通知");
     const card = await page.getByRole("button", { name: /Netflix/ }).boundingBox();
     const panel = await details.boundingBox();
@@ -212,4 +217,61 @@ test("member portal separates temporary errors, empty subscriptions and expired 
   } finally {
     await guest.close();
   }
+});
+
+test("member inbox retains recent mail and opens household links separately", async ({ page, context }) => {
+  const stamp = (minutes: number) => new Date(Date.now() - minutes * 60000).toISOString();
+  const from = "Netflix <info@account.netflix.com>";
+  const url = "https://example.test/verify?a=1&b=2";
+  await context.route("https://example.test/**", route => route.fulfill({ body: "Verified" }));
+  await page.route("**/api/member-page", route => {
+    const { action, message, cursor } = route.request().postDataJSON();
+    const json = (data: unknown) => route.fulfill({ json: { ok: true, data } });
+    if (!action) return json({ items: [{ id: "one", platform: "Netflix", accountNumber: 23, number: 2,
+      status: "active", loginAccount: "stream@example.test", hasPassword: true, method: "email",
+      today: "2027-01-02", start: "2027-01-02", end: "2027-04-02", windowMinutes: 30 }] });
+    if (action === "mailbox") return json({ mailboxAddress: "mail@example.test", folderNames: ["Netflix"] });
+    if (message === "home") return json({ bodyText: "fallback", bodyHtml: '<a href="https://example.test/verify?a=1&amp;b=2">确认同户</a>' });
+    if (message === "notice") return json({ bodyText: "详情 " + url });
+    if (cursor === "more") return json({ items: [{ id: "notice", subject: "您的帐户在新设备上登录", from, receivedAt: stamp(18) }] });
+    return json({ nextCursor: "more", items: [
+      { id: "old", subject: "过期测试邮件", receivedAt: stamp(31) },
+      { id: "login", subject: "Netflix：您的登录代码", from, receivedAt: stamp(8), snippet: "输入此代码登录 输入此代码登录 0382 在您的设备上输入以上代码" },
+      { id: "home", subject: "确认您的 Netflix 同户设备", from, receivedAt: stamp(2) },
+    ] });
+  });
+  await page.goto("/u#example12345");
+  await expect(page.getByText("最近 30 分钟").locator("..")).toContainText("Netflix");
+  await expect(page.getByText("过期测试邮件")).toHaveCount(0);
+  await expect(page.locator("output")).toHaveText("0382");
+  await page.getByText("加载更多邮件").click();
+  const home = page.getByRole("button", { name: /确认您的 Netflix/ });
+  await home.click();
+  const link = page.frameLocator("iframe").getByRole("link", { name: "确认同户" });
+  await expect(link).toHaveAttribute("href", url);
+  const popup = context.waitForEvent("page");
+  await link.click();
+  const next = await popup;
+  await expect(next).toHaveURL(url);
+  await next.close();
+  await page.getByRole("dialog").getByRole("button", { name: "关闭" }).click();
+  await expect(home).toBeVisible();
+  await page.getByText("您的帐户在新设备上登录").click();
+  await expect(page.getByRole("dialog").getByRole("link")).toHaveAttribute("href", url);
+});
+
+test("active member codes display and renew without clicking", async ({ page }) => {
+  let expires = 0;
+  await page.route("**/api/member-page", route => {
+    const { action } = route.request().postDataJSON();
+    if (!expires && action === "totp") expires = Date.now() + 2000;
+    const first = Date.now() < expires;
+    const data = action === "totp"
+      ? { code: first ? "012345" : "654321", validUntil: new Date(first ? expires : Date.now() + 30000).toISOString() }
+      : { items: [{ id: "one", platform: "PrimeVideo", number: 4, method: "totp", status: "active", end: "2099-01-01" }] };
+    return route.fulfill({ json: { ok: true, data } });
+  });
+  await page.goto("/u#example12345");
+  await expect(page.locator("output")).toHaveText("012345");
+  await expect(page.locator("output")).toHaveText("654321");
 });

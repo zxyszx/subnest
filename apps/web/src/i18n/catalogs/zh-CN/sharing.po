@@ -1888,8 +1888,28 @@ msgid "sharing.memberResetCopyFailed"
 msgstr "链接已重置，旧链接已失效。复制失败，请重新复制。"
 
 #. js-lingui-explicit-id
+msgid "sharing.mailMinutes"
+msgstr "最近 {n} 分钟"
+
+#. js-lingui-explicit-id
+msgid "sharing.mailHours"
+msgstr "最近 {n} 小时"
+
+#. js-lingui-explicit-id
+msgid "sharing.mailDays"
+msgstr "最近 {n} 天"
+
+#. js-lingui-explicit-id
+msgid "sharing.mailBody"
+msgstr "邮件正文"
+
+#. js-lingui-explicit-id
+msgid "sharing.mailNoSubject"
+msgstr "（无主题）"
+
+#. js-lingui-explicit-id
 msgid "sharing.memberRead"
-msgstr "接收验证邮件"
+msgstr "刷新邮件"
 
 #. js-lingui-explicit-id
 msgid "sharing.memberCode"
@@ -1897,7 +1917,7 @@ msgstr "获取验证码"
 
 #. js-lingui-explicit-id
 msgid "sharing.memberMailEmpty"
-msgstr "暂无验证邮件"
+msgstr "当前范围内暂无邮件"
 
 #. js-lingui-explicit-id
 msgid "sharing.memberUnavailable"
@@ -1930,10 +1950,6 @@ msgstr "暂无订阅"
 #. js-lingui-explicit-id
 msgid "sharing.memberNotConfigured"
 msgstr "暂未设置"
-
-#. js-lingui-explicit-id
-msgid "sharing.mailCount"
-msgstr "{count} 封"
 
 #. js-lingui-explicit-id
 msgid "sharing.mailWindowHint"

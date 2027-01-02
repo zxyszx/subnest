@@ -1,3 +1,5 @@
+import { mailDocument, relativeMailTime } from "./mail-document";
+export { mailDocument, relativeMailTime } from "./mail-document";
 import { netflixLoginCode } from "./shared-inbox-code";
 import { ApiError } from "@/lib/api-client";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -19,18 +21,6 @@ type ListResult = { items?: Message[]; mailboxAddress?: string; windowMinutes?: 
 const copy = { denied: "无权访问共享收件箱", inbox: "共享收件箱", readonly: "只读", refresh: "刷新邮件", showAccount: "查看账号", hideAccount: "收起账号", latest: "最新邮件", mailUnit: "封", loading: "正在加载邮件...", empty: "当前范围内没有邮件", unknown: "未知发件人", noSubject: "（无主题）", select: "选择一封邮件查看详情", back: "返回列表", body: "邮件正文", attachments: "附件", readonlyHelp: "只读页面，无法回复、转发、删除或修改邮件。", loadingDetail: "正在加载邮件内容..." };
 
 function rangeLabel(minutes?: number) { if (!minutes) return "只读分享"; if (minutes < 60) return `最近 ${minutes} 分钟`; if (minutes < 1440) return `最近 ${minutes / 60} 小时`; return `最近 ${minutes / 1440} 天`; }
-export function relativeMailTime(value: string | undefined, now: number, locale: string) {
-  const stamp = Date.parse(value ?? "");
-  if (!Number.isFinite(stamp)) return "";
-  const minutes = Math.floor((now - stamp) / 60000);
-  if (minutes < -1 || minutes >= 1440) {
-    return new Date(stamp).toLocaleString(locale, { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit", hour12: false });
-  }
-  if (minutes <= 0) return locale.startsWith("zh") ? "刚刚" : "Just now";
-  const formatter = new Intl.RelativeTimeFormat(locale);
-  return minutes < 60 ? formatter.format(-minutes, "minute") : formatter.format(-Math.floor(minutes / 60), "hour");
-}
-
 function timeLabel(value?: string) { if (!value) return ""; const date = new Date(value); return Number.isNaN(date.getTime()) ? "" : date.toLocaleString("zh-CN", { hour12: false }); }
 function accessLost(error: unknown) {
   return error instanceof ApiError && ([401, 403, 410].includes(error.status) ||
@@ -52,53 +42,6 @@ export function sharedInboxErrorMessage(cause: unknown) {
   }
   return "暂时无法读取共享收件箱，请重试";
 }
-export function mailDocument(html: string) {
-  const document = new DOMParser().parseFromString(html, "text/html");
-  document.querySelectorAll("script,iframe,object,embed,base,meta,link,form input,form button").forEach((node) => node.remove());
-  for (const element of document.querySelectorAll("*")) {
-    for (const attr of Array.from(element.attributes)) {
-      if (/^on|^srcset$|^ping$/i.test(attr.name)) element.removeAttribute(attr.name);
-    }
-  }
-  for (const anchor of document.querySelectorAll("a[href]")) {
-    const href = anchor.getAttribute("href")?.trim() ?? "";
-    if (!/^(https?:|mailto:)/i.test(href)) {
-      anchor.removeAttribute("href");
-      continue;
-    }
-    anchor.setAttribute("target", "_blank");
-    anchor.setAttribute("rel", "noopener noreferrer");
-  }
-  // Keep the sender's media queries inside the sandbox, without importing head scripts or metadata.
-  const styles = Array.from(document.head.querySelectorAll("style"), (style) => style.outerHTML).join("");
-  // Only stretch desktop-sized containers. Small logo cells and button tables keep their widths.
-  for (const node of document.querySelectorAll<HTMLElement>("table,td,th,div,section,center")) {
-    const width = node.style.width || node.getAttribute("width") || "";
-    if (/^\d+(?:\.\d+)?(?:px)?$/i.test(width) && Number.parseFloat(width) >= 280) {
-      node.setAttribute("data-mail-wide", "");
-    }
-  }
-  return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; font-src data:; base-uri 'none'; form-action 'none'">
-  <style>
-    html,body{margin:0;background:#fff;color:#111827}
-    body{padding:20px;font:14px/1.65 Arial,sans-serif;overflow-wrap:anywhere;-webkit-text-size-adjust:100%}
-    *,*:before,*:after{box-sizing:border-box}
-    img,table{max-width:100%}img{height:auto}pre{white-space:pre-wrap}a[href]{cursor:pointer}
-  </style>${styles}
-  <style>
-    @media(max-width:700px){
-      body{padding:8px!important}
-      body,table,td,th,div,section,p,pre,a,img,svg,center{min-width:0!important;max-width:100%!important;overflow-wrap:anywhere!important}
-      table[data-mail-wide],table[width="100%"]{table-layout:fixed!important;width:100%!important}
-      [data-mail-wide]:not(table){width:auto!important}
-      td,th,a,p,div,span{white-space:normal!important}
-      td[data-mail-wide],th[data-mail-wide]{padding-inline:min(4vw,16px)!important}
-      img{height:auto!important;max-width:100%!important}
-      pre{white-space:pre-wrap!important}
-    }
-  </style></head><body>${document.body.innerHTML}</body></html>`;
-}
-
 export default function SharedInbox() {
   const { shortKey = "" } = useParams();
   return <InboxView key={shortKey} shortKey={shortKey} />;

@@ -1888,8 +1888,28 @@ msgid "sharing.memberResetCopyFailed"
 msgstr "Link reset. The old link has expired. Copy the new link again."
 
 #. js-lingui-explicit-id
+msgid "sharing.mailMinutes"
+msgstr "Last {n} min"
+
+#. js-lingui-explicit-id
+msgid "sharing.mailHours"
+msgstr "Last {n} h"
+
+#. js-lingui-explicit-id
+msgid "sharing.mailDays"
+msgstr "Last {n} d"
+
+#. js-lingui-explicit-id
+msgid "sharing.mailBody"
+msgstr "Message body"
+
+#. js-lingui-explicit-id
+msgid "sharing.mailNoSubject"
+msgstr "(No subject)"
+
+#. js-lingui-explicit-id
 msgid "sharing.memberRead"
-msgstr "Check verification mail"
+msgstr "Refresh mail"
 
 #. js-lingui-explicit-id
 msgid "sharing.memberCode"
@@ -1897,7 +1917,7 @@ msgstr "Get code"
 
 #. js-lingui-explicit-id
 msgid "sharing.memberMailEmpty"
-msgstr "No verification messages"
+msgstr "No messages in this time range"
 
 #. js-lingui-explicit-id
 msgid "sharing.memberUnavailable"
@@ -1930,10 +1950,6 @@ msgstr "No subscriptions"
 #. js-lingui-explicit-id
 msgid "sharing.memberNotConfigured"
 msgstr "Not configured"
-
-#. js-lingui-explicit-id
-msgid "sharing.mailCount"
-msgstr "{count} messages"
 
 #. js-lingui-explicit-id
 msgid "sharing.mailWindowHint"

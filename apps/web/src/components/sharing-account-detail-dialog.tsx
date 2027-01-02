@@ -587,7 +587,7 @@ export function SharingSeatDialog({ quickDays, today, account, seat: originalSea
       await updateSeat.mutateAsync({
         seatId: seat.id,
         input: {
-          ...input, billingAmount, monthlyPrice, ...(seat.version ? { expectedVersion: seat.version } : {}),
+          ...input, contactType: input.contactType || inferLegacyContactType(input.contact) || "", billingAmount, monthlyPrice, ...(seat.version ? { expectedVersion: seat.version } : {}),
           ...(mode==="edit" && seat.currentReceivable && draft.status!=="vacant" && (draft.startDate!==seat.startDate||draft.expiresAt!==seat.expiresAt)?{correctBill:seat.currentReceivable.id}:{}), currency: existingBill?.currency ?? draft.currency,
           ...(mode === "renew" ? { renewal: true } : {}),
           ...(existingBill ? { existingBillVersion: existingBill.version } : {}),

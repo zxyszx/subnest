@@ -1,7 +1,24 @@
+import "./member-portal.css";
+import { PRODUCT_NAME } from "@/lib/product-brand";
+import { MemberInbox, CodeCopy } from "./member-inbox";
 import { sharingPlatformLogo } from "@/lib/sharing-platform-logo";
 import { useEffect, useState, useRef } from "react";
 import { useLocation } from "react-router";
-import { CalendarDays, Clock3, Mail, ShieldCheck, ChevronRight, RefreshCw, Copy, Eye, EyeOff } from "lucide-react";
+import {
+  CalendarDays,
+  ChevronDown,
+  KeyRound,
+  UserRound,
+  Layers3,
+  Armchair,
+  Folder,
+  ShieldCheck,
+  ChevronRight,
+  RefreshCw,
+  Copy,
+  Eye,
+  EyeOff,
+} from "lucide-react";
 import { useI18n } from "@/i18n/I18nProvider";
 import { useSystemColorScheme } from "@/hooks/use-system-color-scheme";
 import { copyTextToClipboard } from "@/shared/browser/clipboard";
@@ -86,6 +103,7 @@ function Portfolio({ token }: { token: string }) {
     paused: "sharing.paused",
     archived: "sharing.memberOld",
   } as const;
+  const [expanded, setExpanded] = useState("");
   const [selected, setSelected] = useState("");
   const items = data?.items ?? [];
   const current =
@@ -93,192 +111,257 @@ function Portfolio({ token }: { token: string }) {
   const days = current?.today && current.end ? daysBetweenDateOnly(current.today, current.end) : undefined;
   const method = current?.status === "active" ? current.method : undefined;
   return (
-    <main className="mx-auto min-h-dvh max-w-5xl px-4 py-7 sm:px-8 sm:py-12">
-      <header className="mb-6 flex items-center gap-3">
-        <h1 className="text-2xl font-bold tracking-tight">{t("sharing.memberPortal")}</h1>
-        {items.length > 0 && (
-          <span className="rounded-full bg-primary/10 px-3 py-1 text-sm font-semibold text-primary">
-            {items.length}
+    <main className="member-portal">
+      <header className="portal-bar">
+        <div className="portal-width flex items-center gap-3">
+          <span className="portal-mark">
+            <Layers3 size={22} />
           </span>
-        )}
-        <button
-          type="button"
-          className="ml-auto inline-flex items-center gap-2 rounded-lg border bg-card px-3 py-2 text-sm hover:bg-muted"
-          onClick={refreshNow}
-        >
-          <RefreshCw className="size-4" />
-          {t("notification.refresh")}
-        </button>
+          <strong className="text-xl tracking-tight">{PRODUCT_NAME}</strong>
+          <h1 className="border-l pl-3 text-sm font-medium text-muted-foreground">{t("sharing.memberPortal")}</h1>
+          <button className="portal-refresh ml-auto" onClick={refreshNow} aria-label={t("notification.refresh")}>
+            <RefreshCw className="size-4" />
+            <span className="hidden sm:block">{t("notification.refresh")}</span>
+          </button>
+        </div>
       </header>
-      {!current ? (
-        <p role="status">
-          {t(data === undefined ? "common.loading" : data === null ? failure : "sharing.memberNoSubscriptions")}
-        </p>
-      ) : (
-        <div className="grid items-start gap-5 md:grid-cols-[minmax(15rem,2fr)_minmax(0,3fr)]">
-          <div className="flex snap-x gap-3 overflow-x-auto p-1 md:grid md:overflow-visible">
-            {items.map((item) => {
-              const active = current.id === item.id;
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  aria-pressed={active}
-                  aria-controls="member-details"
-                  onClick={() => setSelected(item.id)}
-                  className="flex w-full min-w-0 shrink-0 snap-start items-center gap-4 rounded-xl border bg-card p-4 text-left shadow-sm transition-colors hover:border-primary/60 focus-visible:ring-2 focus-visible:ring-ring aria-pressed:border-primary aria-pressed:bg-primary/10 max-md:not-only:w-[85%]"
-                >
-                  <span aria-hidden="true" className="relative">
-                    <SubscriptionLogo name={item.platform} logo={sharingPlatformLogo(item.platform)} />
-                    {item.accountNumber != null && (
-                      <span className="absolute -top-2 -right-2 min-w-5 rounded-full bg-primary px-1 text-center text-xs leading-5 font-bold text-primary-foreground ring-2 ring-card">
-                        {item.accountNumber}
-                      </span>
-                    )}
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <strong className="block truncate">{item.platform}</strong>
-                    <span className="block truncate text-sm text-muted-foreground">
-                      {item.status === "active"
-                        ? item.loginAccount || item.accountHint || t(labels[item.status])
-                        : t(labels[item.status])}
-                    </span>
-                    {item.number != null && (
-                      <span className="text-xs text-muted-foreground">
-                        {t("sharing.seatNumber")} {item.number}
-                      </span>
-                    )}
-                  </span>
-                  <ChevronRight
-                    aria-hidden="true"
-                    className={active ? "size-4 shrink-0 text-primary" : "size-4 shrink-0 text-muted-foreground"}
-                  />
-                </button>
-              );
-            })}
-          </div>
-          <article
-            id="member-details"
-            aria-live="polite"
-            className="min-w-0 rounded-2xl border bg-card p-5 shadow-sm sm:p-7"
+      <div className={`portal-width portal-body ${items.length === 1 ? "portal-single" : ""}`}>
+        {!current ? (
+          <p role="status">
+            {t(data === undefined ? "common.loading" : data === null ? failure : "sharing.memberNoSubscriptions")}
+          </p>
+        ) : (
+          <div
+            className={`portal-shell grid grid-cols-1 ${items.length > 1 ? "lg:grid-cols-[24%_minmax(0,1fr)]" : ""}`}
           >
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex min-w-0 items-center gap-3">
-                <span aria-hidden="true" className="shrink-0">
+            {items.length > 1 && (
+              <nav
+                aria-label={t("subscriptions.title")}
+                className="portal-nav flex snap-x overflow-x-auto lg:block lg:max-h-[75dvh] lg:overflow-y-auto"
+              >
+                <h2 className="hidden items-center justify-between px-3 pb-5 text-base font-semibold lg:flex">
+                  {t("subscriptions.title")}
+                  <span className="portal-count">{items.length}</span>
+                </h2>
+                {items.map((item) => {
+                  const active = current.id === item.id;
+                  const remaining = item.today && item.end ? daysBetweenDateOnly(item.today, item.end) : undefined;
+                  const repeated = items.some(
+                    (other) =>
+                      other.id !== item.id &&
+                      other.platform === item.platform &&
+                      other.accountNumber === item.accountNumber,
+                  );
+                  return (
+                    <button
+                      key={item.id}
+                      aria-pressed={active}
+                      aria-controls="member-details"
+                      onClick={(event) => {
+                        setExpanded("");
+                        setSelected(item.id);
+                        event.currentTarget.scrollIntoView({ block: "nearest", inline: "nearest" });
+                      }}
+                      className={`portal-tab flex flex-1 snap-start flex-col items-center gap-1 lg:w-full lg:flex-row lg:gap-3 lg:text-left ${items.length > 4 ? "min-w-22" : "min-w-0"}`}
+                    >
+                      <span className="relative shrink-0">
+                        <SubscriptionLogo
+                          size="sm"
+                          className="border-0 bg-transparent shadow-none max-lg:size-8"
+                          name={item.platform}
+                          logo={sharingPlatformLogo(item.platform)}
+                        />
+                        {item.accountNumber != null && (
+                          <span className="absolute -top-1 -right-2 rounded-full bg-primary px-1 text-[10px] text-primary-foreground lg:hidden">
+                            {item.accountNumber}
+                          </span>
+                        )}
+                      </span>
+                      <span className="min-w-0 max-w-full">
+                        <strong className="block truncate text-xs font-semibold lg:text-base">
+                          {item.platform}{" "}
+                          {item.accountNumber != null && (
+                            <span className="hidden lg:inline">#{item.accountNumber}</span>
+                          )}
+                        </strong>
+                        <span
+                          className={`text-xs text-muted-foreground lg:mt-1 lg:block lg:text-sm ${repeated ? "block" : "hidden"}`}
+                        >
+                          {item.number != null && (
+                            <>
+                              {t("sharing.seatNumber")} {item.number}
+                              <span className="hidden lg:inline"> · </span>
+                            </>
+                          )}
+                          <span className="hidden lg:inline">
+                            {item.status === "active" && remaining !== undefined && remaining >= 0
+                              ? t("sharing.remainingDays", { days: remaining })
+                              : t(labels[item.status])}
+                          </span>
+                        </span>
+                      </span>
+                      <ChevronRight className="ml-auto hidden size-4 shrink-0 text-muted-foreground lg:block" />
+                    </button>
+                  );
+                })}
+              </nav>
+            )}
+            <article id="member-details" className="portal-details min-w-0">
+              <div className="portal-pass">
+                <svg className="portal-orbit" aria-hidden="true" viewBox="0 0 540 200" fill="none">
+                  {Array.from({ length: 15 }, (_, i) => (
+                    <ellipse
+                      key={i}
+                      cx="266"
+                      cy="108"
+                      rx="240"
+                      ry={40 + i * 3}
+                      transform={`rotate(${-42 + i * 3} 266 108)`}
+                      stroke="currentColor"
+                      strokeWidth="0.8"
+                    />
+                  ))}
+                </svg>
+                <div className="relative flex flex-wrap items-center gap-3 md:gap-5">
                   <SubscriptionLogo
-                    size="sm"
+                    size="md"
+                    className="portal-logo shrink-0 border-0 shadow-none"
                     name={current.platform}
                     logo={sharingPlatformLogo(current.platform)}
                   />
-                </span>
-                <h2 className="min-w-0 text-lg font-semibold wrap-anywhere sm:text-xl">
-                  {current.platform} {current.accountNumber != null && "#" + current.accountNumber}
-                </h2>
-              </div>
-              <span
-                className={`rounded-full px-3 py-1 text-xs font-medium ${current.status === "expired" ? "bg-destructive/10 text-destructive" : current.status === "active" ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400" : "bg-muted"}`}
-              >
-                {t(
-                  current.leaveAtExpiry && current.status === "active"
-                    ? "sharing.leaveAtExpiry"
-                    : labels[current.status],
-                )}
-              </span>
-            </div>
-            <dl className="mt-4 divide-y text-sm">
-              <Credentials
-                key={JSON.stringify([
-                  current.version,
-                  current.id,
-                  current.number,
-                  current.accountNumber,
-                  current.status,
-                  current.loginAccount,
-                  revision,
-                ])}
-                token={token}
-                item={current}
-                onChanged={refreshNow}
-              />
-              {current.number != null && (
-                <div className="flex justify-between gap-3 py-3">
-                  <dt className="text-muted-foreground">{t("sharing.seatNumber")}</dt>
-                  <dd>{current.number}</dd>
-                </div>
-              )}
-              {current.start && (
-                <div className="flex justify-between gap-3 py-3">
-                  <dt className="text-muted-foreground">{t("sharing.startDate")}</dt>
-                  <dd>{current.start}</dd>
-                </div>
-              )}
-              <div className="flex justify-between gap-3 py-3">
-                <dt className="flex items-center gap-2 text-muted-foreground">
-                  <CalendarDays className="size-4" />
-                  {t("sharing.memberEnd")}
-                </dt>
-                <dd>{current.end || "—"}</dd>
-              </div>
-              {(current.status === "active" || current.status === "expired") &&
-                days !== undefined &&
-                (current.status !== "expired" || days < 0) && (
-                  <div className="flex flex-wrap justify-between gap-2 py-3">
-                    <dt className="flex items-center gap-2 text-muted-foreground">
-                      <Clock3 className="size-4" />
-                      {t("sharing.remainingTime")}
-                    </dt>
-                    <dd
-                      className={
-                        current.status === "expired"
-                          ? "font-semibold text-destructive"
-                          : "font-semibold text-primary"
-                      }
-                    >
-                      {t(current.status === "expired" ? "sharing.expiredDays" : "sharing.remainingDays", {
-                        days: Math.abs(days),
-                      })}
-                    </dd>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-2 lg:gap-5">
+                      <h2 className="text-xl font-semibold tracking-tight wrap-anywhere lg:text-3xl">
+                        {current.platform} {current.accountNumber != null && "#" + current.accountNumber}
+                      </h2>
+                      <span className="portal-status" data-state={current.status}>
+                        {t(
+                          current.leaveAtExpiry && current.status === "active"
+                            ? "sharing.leaveAtExpiry"
+                            : labels[current.status],
+                        )}
+                      </span>
+                    </div>
+                    {current.number != null && (
+                      <p className="mt-1 flex items-center gap-1.5 text-sm">
+                        <Armchair size={16} />
+                        {t("sharing.seatNumber")} {current.number}
+                      </p>
+                    )}
                   </div>
+                  <div className="portal-expiry flex w-full flex-row-reverse items-center justify-between gap-1 text-xs tabular-nums md:w-auto md:flex-col md:items-end md:text-sm">
+                    {(current.status === "active" || current.status === "expired") &&
+                      days !== undefined &&
+                      (current.status !== "expired" || days < 0) && (
+                        <strong className="text-sm font-semibold md:text-2xl">
+                          {t(current.status === "expired" ? "sharing.expiredDays" : "sharing.remainingDays", {
+                            days: Math.abs(days),
+                          })}
+                        </strong>
+                      )}
+                    <span>
+                      {t("sharing.memberEnd")} <time>{current.end || "—"}</time>
+                    </span>
+                  </div>
+                </div>
+              </div>
+              <div
+                className={`portal-columns grid min-w-0 grid-cols-1 ${current.status === "active" ? "md:grid-cols-[37%_minmax(0,1fr)]" : ""}`}
+              >
+                <div key={current.id} className="portal-account min-w-0">
+                  <h3 className="hidden min-h-9 items-center gap-2 text-lg font-semibold md:flex">
+                    <UserRound className="size-5 text-primary" />
+                    {t("sharing.accountDetails")}
+                  </h3>
+                  <button
+                    className="flex min-h-12 w-full items-center gap-2 text-sm font-medium md:hidden"
+                    aria-expanded={expanded === current.id}
+                    aria-controls="account-panel"
+                    onClick={() => setExpanded(expanded === current.id ? "" : current.id)}
+                  >
+                    <KeyRound className="size-4 text-primary" />
+                    {t("sharing.accountDetails")}
+                    <ChevronDown className={`ml-auto size-4 ${expanded === current.id ? "rotate-180" : ""}`} />
+                  </button>
+                  <div id="account-panel" className={expanded === current.id ? "" : "hidden md:block"}>
+                    <dl className="space-y-2 pb-4 text-sm md:mt-4">
+                      <Credentials
+                        key={JSON.stringify([
+                          current.version,
+                          current.id,
+                          current.number,
+                          current.accountNumber,
+                          current.status,
+                          current.loginAccount,
+                          expanded,
+                          revision,
+                        ])}
+                        token={token}
+                        item={current}
+                        onChanged={refreshNow}
+                      />
+                    </dl>
+                    <dl className="space-y-3 border-t pt-4 pb-4 text-sm">
+                      {current.number != null && (
+                        <div className="flex justify-between">
+                          <dt className="flex items-center gap-2 text-muted-foreground">
+                            <Armchair className="size-4" />
+                            {t("sharing.seatNumber")}
+                          </dt>
+                          <dd>{current.number}</dd>
+                        </div>
+                      )}
+                      {current.start && (
+                        <div className="flex justify-between">
+                          <dt className="flex items-center gap-2 text-muted-foreground">
+                            <CalendarDays className="size-4" />
+                            {t("sharing.startDate")}
+                          </dt>
+                          <dd>{current.start}</dd>
+                        </div>
+                      )}
+                    </dl>
+                  </div>
+                </div>
+                {current.status === "active" && (!method || method === "none") && (
+                  <p className="portal-channel flex items-start justify-between gap-2 text-sm">
+                    <span>{t("sharing.verificationMethod")}</span>
+                    <span className="text-muted-foreground">{t("sharing.memberNotConfigured")}</span>
+                  </p>
                 )}
-            </dl>
-            {current.status === "active" && (!method || method === "none") && (
-              <p className="mt-4 flex justify-between gap-2 rounded-lg bg-muted/60 p-4 text-sm">
-                <span>{t("sharing.verificationMethod")}</span>
-                <span className="text-muted-foreground">{t("sharing.memberNotConfigured")}</span>
-              </p>
-            )}
-            {method && method !== "none" && (
-              <section className="mt-4 space-y-2 rounded-lg bg-muted/60 p-4">
-                <h3 className="flex items-center gap-2 text-sm font-semibold">
-                  {method === "email" ? <Mail className="size-4" /> : <ShieldCheck className="size-4" />}
-                  {t(method === "email" ? "sharing.emailMethod" : "sharing.totpMethod")}
-                </h3>
-                <Verification
-                  key={JSON.stringify([
-                    current.version,
-                    current.id,
-                    current.accountNumber,
-                    current.number,
-                    method,
-                    revision,
-                  ])}
-                  token={token}
-                  item={current}
-                  onChanged={refreshNow}
-                  method={method}
-                />
-              </section>
-            )}
-          </article>
-        </div>
-      )}
+                {method && method !== "none" && (
+                  <section
+                    className="portal-channel min-w-0"
+                    aria-label={t(method === "email" ? "sharing.emailMethod" : "sharing.totpMethod")}
+                  >
+                    <Verification
+                      key={JSON.stringify([
+                        current.version,
+                        current.id,
+                        current.accountNumber,
+                        current.number,
+                        method,
+                        revision,
+                      ])}
+                      token={token}
+                      item={current}
+                      onChanged={refreshNow}
+                      method={method}
+                    />
+                  </section>
+                )}
+              </div>
+            </article>
+          </div>
+        )}
+      </div>
     </main>
   );
 }
 
 type Item = Awaited<ReturnType<typeof memberPage>>["items"][number];
 const actionClass =
-  "inline-flex shrink-0 items-center gap-1 rounded-md p-2 text-primary hover:bg-primary/10 disabled:opacity-50 [&_svg]:size-4";
+  "inline-flex size-11 shrink-0 items-center justify-center rounded-lg text-primary hover:bg-primary/10 disabled:opacity-50 [&_svg]:size-4";
 function changed(error: unknown) {
   return (
     error instanceof ApiError &&
@@ -325,9 +408,9 @@ function Credentials({ token, item, onChanged }: { token: string; item: Item; on
   return (
     <>
       {(login || item.accountHint) && (
-        <div className="flex items-center justify-between gap-3 py-2">
+        <div className="space-y-1 py-2">
           <dt className="shrink-0 text-muted-foreground">{t("sharing.loginAccount")}</dt>
-          <dd className="flex min-w-0 items-center gap-1">
+          <dd className="flex min-w-0 items-center gap-1 font-medium [&>span]:mr-auto">
             <span className="wrap-anywhere">{login || item.accountHint}</span>
             {active && login && (
               <button
@@ -342,9 +425,9 @@ function Credentials({ token, item, onChanged }: { token: string; item: Item; on
         </div>
       )}
       {(!active || item.hasPassword) && (
-        <div className="flex flex-wrap items-center justify-between gap-2 py-2">
+        <div className="space-y-1 py-2">
           <dt className="text-muted-foreground">{t("sharing.password")}</dt>
-          <dd className="flex min-w-0 items-center gap-1">
+          <dd className="flex min-w-0 items-center gap-1 font-medium [&>span]:mr-auto">
             <span className="font-mono wrap-anywhere">{password || "********"}</span>
             {active && (
               <>
@@ -355,11 +438,7 @@ function Credentials({ token, item, onChanged }: { token: string; item: Item; on
                 >
                   {password ? <EyeOff /> : <Eye />}
                 </button>
-                <button
-                  className={actionClass}
-                  aria-label={t("sharing.copyPassword")}
-                  onClick={() => void read(true)}
-                >
+                <button className={actionClass} aria-label={t("sharing.copyPassword")} onClick={() => void read(true)}>
                   <Copy />
                 </button>
               </>
@@ -376,20 +455,15 @@ function Credentials({ token, item, onChanged }: { token: string; item: Item; on
   );
 }
 
-function MailboxInfo({ token, item }: { token: string; item: Item }) {
+function MailFolders({ token, item }: { token: string; item: Item }) {
   const { t } = useI18n();
-  const [info, setInfo] = useState<{ address: string; folders: string[] } | null>();
+  const [info, setInfo] = useState<string[] | null>();
   const { id, version } = item;
   useEffect(() => {
     const c = new AbortController();
     void memberAccess(token, { id, version }, "mailbox", c.signal).then(
       (value) => {
-        if (!c.signal.aborted)
-          setInfo(
-            value.mailboxAddress && value.folderNames?.length
-              ? { address: value.mailboxAddress, folders: value.folderNames }
-              : null,
-          );
+        if (!c.signal.aborted) setInfo(value.folderNames?.length ? value.folderNames : null);
       },
       () => {
         if (!c.signal.aborted) setInfo(null);
@@ -400,13 +474,10 @@ function MailboxInfo({ token, item }: { token: string; item: Item }) {
   if (info === undefined) return <p aria-busy="true">…</p>;
   if (!info) return <p role="status">{t("sharing.memberUnavailable")}</p>;
   return (
-    <div className="space-y-1">
-      <p>{info.address}</p>
-      <p>
-        <span className="text-muted-foreground">{t("sharing.authorizedFolders")} </span>
-        {info.folders.join(" · ")}
-      </p>
-    </div>
+    <span className="inline-flex min-w-0 items-center gap-1 text-xs font-medium sm:text-sm">
+      <Folder className="size-3.5 shrink-0 text-primary" />
+      <span className="wrap-anywhere">{info.join(" · ")}</span>
+    </span>
   );
 }
 function Verification({
@@ -420,65 +491,93 @@ function Verification({
   onChanged: () => void;
   method: "email" | "totp";
 }) {
-  const { t } = useI18n();
-  const [result, setResult] = useState<Awaited<ReturnType<typeof memberAccess>>>();
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState(false);
-  const request = useRef<AbortController | null>(null);
-  useEffect(() => () => request.current?.abort(), []);
-  useEffect(() => {
-    if (!result) return;
-    const timer = setTimeout(
-      () => setResult(undefined),
-      result.validUntil ? Math.max(0, Date.parse(result.validUntil) - Date.now()) : 60000,
+  if (method === "email") {
+    return (
+      <MemberInbox token={token} item={item} onChanged={onChanged}>
+        <MailFolders token={token} item={item} />
+      </MemberInbox>
     );
-    return () => clearTimeout(timer);
-  }, [result]);
-  async function load(id = "") {
-    request.current?.abort();
-    const c = new AbortController();
-    request.current = c;
-    setBusy(true);
-    setError(false);
-    setResult(undefined);
-    try {
-      const value = await memberAccess(token, item, method, c.signal, id);
-      if (!c.signal.aborted) setResult(value);
-    } catch (err) {
-      if (c.signal.aborted) return;
-      if (changed(err)) onChanged();
-      else setError(true);
-    } finally {
-      if (!c.signal.aborted) setBusy(false);
-    }
   }
+  return <AutoTotp token={token} item={item} onChanged={onChanged} />;
+}
+
+function AutoTotp({ token, item, onChanged }: { token: string; item: Item; onChanged: () => void }) {
+  const { t } = useI18n();
+  const { id, version } = item;
+  const [result, setResult] = useState<{ code: string; seconds: number } | null>();
+  const [retry, setRetry] = useState(0);
+  const refresh = useRef(onChanged);
+  useEffect(() => {
+    refresh.current = onChanged;
+  }, [onChanged]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    let timer: ReturnType<typeof setTimeout>;
+    async function load() {
+      try {
+        const { code, validUntil } = await memberAccess(token, { id, version }, "totp", controller.signal);
+        if (controller.signal.aborted) return;
+        const until = Date.parse(validUntil ?? "");
+        if (!code || !(until > Date.now())) {
+          setResult(null);
+          return;
+        }
+        const tick = () => {
+          const left = until - Date.now();
+          if (left <= 0) {
+            setResult(undefined);
+            timer = setTimeout(load, 150);
+            return;
+          }
+          setResult({ code, seconds: Math.ceil(left / 1000) });
+          timer = setTimeout(tick, Math.min(1000, left));
+        };
+        tick();
+      } catch (err) {
+        if (controller.signal.aborted) return;
+        if (changed(err)) refresh.current();
+        else setResult(null);
+      }
+    }
+    void load();
+    return () => {
+      controller.abort();
+      clearTimeout(timer);
+    };
+  }, [token, id, version, retry]);
+
   return (
-    <div className="space-y-2 text-sm wrap-anywhere">
-      {method === "email" && <MailboxInfo token={token} item={item} />}
-      <button disabled={busy} onClick={() => void load()} className={actionClass}>
-        <RefreshCw className={busy ? "animate-spin" : ""} />
-        {t(method === "email" ? "sharing.memberRead" : "sharing.memberCode")}
-      </button>
-      {error && <p role="alert">{t("sharing.memberUnavailable")}</p>}
-      {result?.code && (
-        <output className="block select-all font-mono text-2xl tracking-widest">{result.code}</output>
-      )}
-      {result?.items?.length === 0 && <p>{t("sharing.memberMailEmpty")}</p>}
-      {result?.items?.map((m) => (
+    <div className="space-y-4 text-sm">
+      <h3 className="flex min-h-9 items-center gap-2 text-base font-semibold md:text-lg">
+        <ShieldCheck className="size-4 text-primary" />
+        {t("sharing.totpMethod")}
+      </h3>
+      {result ? (
+        <div className="mx-auto flex max-w-xs flex-col items-center gap-4 py-4 [&_output]:text-2xl">
+          <CodeCopy key={result.code} code={result.code} />
+          <div className="flex w-full items-center gap-3 text-xs text-muted-foreground tabular-nums">
+            <div className="h-1 flex-1 overflow-hidden rounded-full bg-muted">
+              <div
+                className={result.seconds <= 5 ? "h-full bg-orange-500" : "h-full bg-primary"}
+                style={{ width: Math.min(100, (result.seconds / 30) * 100) + "%" }}
+              />
+            </div>
+            {result.seconds}s
+          </div>
+        </div>
+      ) : result === null ? (
         <button
-          key={m.id}
-          className="block w-full rounded-md bg-card p-3 text-left hover:underline"
-          onClick={() => void load(m.id)}
+          className="min-h-10 text-primary"
+          onClick={() => {
+            setResult(undefined);
+            setRetry((n) => n + 1);
+          }}
         >
-          {m.subject || m.id}
-          <span className="block text-xs text-muted-foreground">{m.snippet}</span>
+          {t("system.retry")}
         </button>
-      ))}
-      {result?.subject && <strong className="block">{result.subject}</strong>}
-      {(result?.bodyText || result?.bodyHtml) && (
-        <p className="max-h-72 overflow-auto whitespace-pre-wrap">
-          {result.bodyText || result.bodyHtml?.replace(/<[^>]*>/g, " ")}
-        </p>
+      ) : (
+        <span role="status">{t("common.loading")}</span>
       )}
     </div>
   );
