@@ -222,6 +222,9 @@ test("create and renew from Orders without changing the first join date", async 
         await dialog.getByLabel("订单周期").selectOption("0");
         await dialog.getByLabel("收费月数").fill("5");
         await expect(dialog.getByLabel("车友到期")).toHaveValue("2099-03-08");
+      } else {
+        await expect(dialog.getByLabel("开始日期")).not.toBeEditable();
+        await expect(dialog.getByLabel("开始日期")).toHaveValue("2099-01-08");
       }
       await dialog.getByLabel("订单周期").selectOption("3");
       await expect(dialog.getByLabel("车友到期")).toHaveValue(renew ? "2099-04-08" : "2099-01-08");

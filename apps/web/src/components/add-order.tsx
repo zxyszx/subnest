@@ -157,6 +157,7 @@ function OrderForm({
   );
   const [custom, setCustom] = useState(!SHARING_BILLING_MONTH_PRESETS.some((n) => n === draft.billingMonths));
   const [paid, setPaid] = useState("");
+  const continuous = Boolean(renew && seat.expiresAt && seat.expiresAt >= today);
   const amount = draft.billingAmount;
   const valid =
     moneyStringSchema.safeParse(amount).success &&
@@ -266,6 +267,8 @@ function OrderForm({
         <Input
           type="date"
           required
+          readOnly={continuous}
+          title={continuous ? t("sharing.renewSeatDescription") : undefined}
           min={renew ? (seat.expiresAt ?? undefined) : undefined}
           value={draft.startDate}
           onChange={(e) => set({ ...draft, startDate: e.target.value })}
