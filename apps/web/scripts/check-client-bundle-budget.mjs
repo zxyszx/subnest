@@ -19,6 +19,7 @@ const privateRouteKeys = new Set([
   "src/pages/dashboard.tsx",
   "src/pages/subscriptions.tsx",
   "src/pages/sharing.tsx",
+  "src/pages/orders.tsx",
   "src/pages/online-totp.tsx",
   "src/pages/calendar.tsx",
   "src/pages/statistics.tsx",

@@ -220,7 +220,7 @@ describe("AccessSecuritySection", () => {
 
     expect(screen.getByRole("dialog", { name: "测试 Turnstile 配置" })).toBeInTheDocument();
     expect(screen.getByText("完成下方验证后，Renewlet 会检查当前 Site key 和 Secret key 是否可用。")).toBeInTheDocument();
-    expect(screen.getByTestId("turnstile-test-widget")).toHaveAttribute("data-site-key", "site-key");
+    expect(await screen.findByTestId("turnstile-test-widget")).toHaveAttribute("data-site-key", "site-key");
     expect(screen.getByTestId("turnstile-test-widget")).toHaveAttribute("data-theme", "dark");
     expect(screen.getByTestId("turnstile-test-widget")).toHaveAttribute("data-error-id", "settings-turnstile-test-error");
     expect(screen.getByTestId("turnstile-test-widget")).toHaveAttribute("data-reset-signal", "2");
