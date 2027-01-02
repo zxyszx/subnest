@@ -15,14 +15,6 @@
   background: hsl(var(--background) / 0.94);
 }
 @media (min-width: 768px) {
-  .workspace-shell [data-testid="app-header-desktop-nav"] {
-    column-gap: 6px;
-  }
-  .workspace-shell [data-testid="app-header-desktop-nav"] .reference-nav-button {
-    padding-inline: 7px;
-    column-gap: 6px;
-    letter-spacing: 0.015em;
-  }
   .workspace-shell:has([data-sidebar]) { --workspace-nav-width: 13rem; }
   .workspace-shell:has([data-sidebar="collapsed"]) { --workspace-nav-width: 4rem; }
   .workspace-shell:has([data-sidebar]) :is(.app-main, .traffic-reference) {

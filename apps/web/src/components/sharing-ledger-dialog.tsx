@@ -31,13 +31,13 @@ function canVoid(bill: SharingLedgerBill) {
   return !Number(bill.paidAmount) && !Number(bill.refundAmount) && !Number(bill.feeAmount);
 }
 
-export function SharingLedgerDialog({ quickFix, account, onClose, initialBillId, seats = [] }: { quickFix?: boolean; account: SharingAccount; onClose: () => void; initialBillId?: string | undefined; seats?: SharingSeat[] | undefined }) {
+export function SharingLedgerDialog({ initialSeatId, quickFix, account, onClose, initialBillId, seats = [] }: { initialSeatId?: string; quickFix?: boolean; account: SharingAccount; onClose: () => void; initialBillId?: string | undefined; seats?: SharingSeat[] | undefined }) {
   const { t, formatCurrency } = useI18n();
   const queryClient = useQueryClient();
   const [page, setPage] = useState(1);
   const [billId, setBillId] = useState(initialBillId);
   const [member, setMember] = useState("");
-  const [memberSeat, setMemberSeat] = useState("");
+  const [memberSeat, setMemberSeat] = useState(initialSeatId ?? "");
   const [period, setPeriod] = useState("");
   const [status, setStatus] = useState("");
   const [selection, setSelection] = useState<SharingLedgerBill | null>(null);

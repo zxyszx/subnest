@@ -16,6 +16,7 @@ import (
 )
 
 type sharedInboxLinkRequest struct {
+	PreserveURL   bool     `json:"preserveUrl"`
 	ReplaceLinkID string   `json:"replaceLinkId"`
 	SeatID        string   `json:"seatId"`
 	MailboxID     string   `json:"mailboxId"`
@@ -119,6 +120,15 @@ func handleSharedInboxLinkCreate(app core.App, e *core.RequestEvent) error {
 			return e.BadRequestError("待重置链接已变更，请刷新后重试", nil)
 		}
 	}
+	if body.PreserveURL {
+		expiry := ""
+		if body.ExpiresAt != nil {
+			expiry = *body.ExpiresAt
+		}
+		if replacement == nil || replacement.GetString("expiresAt") != expiry || !strings.EqualFold(replacement.GetString("mailboxAddress"), mailbox.Address) {
+			return e.BadRequestError("授权已变更，请刷新后重试", nil)
+		}
+	}
 	if existing, _ := app.FindFirstRecordByFilter("shared_inbox_links", "user = {:user} && mailboxId = {:mailbox} && (seatId = {:seat} || (seatId = null && {:seat} = '')) && status = 'active'", map[string]any{"user": e.Auth.Id, "mailbox": body.MailboxID, "seat": body.SeatID}); existing != nil && (replacement == nil || existing.Id != replacement.Id) {
 		return apiErrorJSON(e, http.StatusConflict, "SHARE_ALREADY_ACTIVE", "该邮箱已开启分享，请先管理现有链接", nil)
 	}
@@ -152,19 +162,28 @@ func handleSharedInboxLinkCreate(app core.App, e *core.RequestEvent) error {
 				return fmt.Errorf("seat changed during link creation")
 			}
 		}
-		if err := replaceSharedInboxLink(txApp, e.Auth.Id, body); err != nil {
-			return err
+		if replacement != nil {
+			current, findErr := txApp.FindRecordById("shared_inbox_links", replacement.Id)
+			if findErr != nil || current.GetString("grantId") != replacement.GetString("grantId") || current.GetString("status") != "active" || current.GetString("user") != e.Auth.Id || current.GetString("seatId") != body.SeatID || current.GetString("mailboxId") != body.MailboxID {
+				return errors.New("link changed")
+			}
+			record = current
 		}
+		if !body.PreserveURL {
+			if err := replaceSharedInboxLink(txApp, e.Auth.Id, body); err != nil {
+				return err
+			}
 
-		collection, err := txApp.FindCollectionByNameOrId("shared_inbox_links")
-		if err != nil {
-			return err
+			collection, err := txApp.FindCollectionByNameOrId("shared_inbox_links")
+			if err != nil {
+				return err
+			}
+			record = core.NewRecord(collection)
+			record.Set("user", e.Auth.Id)
+			record.Set("seatId", body.SeatID)
+			record.Set("shortKeyHash", tokenHash(shortKey))
+			record.Set("shortKeyCiphertext", encryptedKey)
 		}
-		record = core.NewRecord(collection)
-		record.Set("user", e.Auth.Id)
-		record.Set("seatId", body.SeatID)
-		record.Set("shortKeyHash", tokenHash(shortKey))
-		record.Set("shortKeyCiphertext", encryptedKey)
 		record.Set("grantId", grant.ID)
 		record.Set("externalGrantId", externalGrantID)
 		record.Set("mailboxId", body.MailboxID)
@@ -180,6 +199,9 @@ func handleSharedInboxLinkCreate(app core.App, e *core.RequestEvent) error {
 		}
 		if body.SeatID != "" {
 			return validateInboxSeat(txApp, e.Auth.Id, body.SeatID, body.MailboxID, mailbox.Address)
+		}
+		if body.PreserveURL {
+			return nil
 		}
 		return syncSharedInboxLinkToSubscriptions(txApp, e.Auth.Id, body.MailboxID, mailbox.Address, "", shortURL)
 	}); err != nil {
@@ -247,7 +269,7 @@ func syncSharedInboxLinkToSubscriptions(app core.App, userID, mailboxID, mailbox
 			return err
 		}
 		for _, subscription := range records {
-			if !familyVerificationMailboxMatches(subscription, mailboxID, mailboxAddress) {
+			if _, folders := familyMailbox(subscription); len(folders) > 0 || !familyVerificationMailboxMatches(subscription, mailboxID, mailboxAddress) {
 				continue
 			}
 			if expectedOldURL != "" && strings.TrimSpace(subscription.GetString("sharingVerificationLink")) != expectedOldURL {

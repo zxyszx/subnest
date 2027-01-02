@@ -13,9 +13,21 @@ import { subscriptionService } from "@/services/subscription-service";
 import { copyTextToClipboard } from "@/shared/browser/clipboard";
 import { toast } from "@/components/ui/sonner";
 import { generateFamilySharingPassword } from "@/lib/family-sharing-password";
-import { newszxcnService, type NewSzxcnMailbox, type SharedInboxLink } from "@/services/newszxcn-service";
+import { newszxcnService, type NewSzxcnFolder, type NewSzxcnMailbox } from "@/services/newszxcn-service";
 import { onlineTotpService } from "@/services/online-totp-service";
 import type { OnlineTotpAccount } from "@renewlet/shared/schemas/online-totp";
+
+const ranges = [{ value: 30, label: "最近 30 分钟" }, { value: 60, label: "最近 1 小时" }, { value: 360, label: "最近 6 小时" }, { value: 1440, label: "最近 1 天" }, { value: 10080, label: "最近 7 天" }];
+const systemFolderNames: Record<string, string> = {
+  inbox: "收件箱", archive: "已归档", drafts: "草稿箱", sent: "已发送",
+  trash: "已删除", deleted: "已删除", junk: "垃圾邮件", spam: "垃圾邮件",
+};
+
+function folderLabel(folder: NewSzxcnFolder) {
+  const role = folder.role?.toLowerCase();
+  const name = folder.name.trim().toLowerCase();
+  return (role && systemFolderNames[role]) || systemFolderNames[name] || folder.name;
+}
 
 function formatMailboxLabel(mailbox: NewSzxcnMailbox) {
   const displayName = mailbox.displayName?.trim();
@@ -41,10 +53,10 @@ export function SubscriptionFamilySharingFields({ id, subscriptionId, value, onC
   const [additionalCredentialLoading, setAdditionalCredentialLoading] = useState(false);
   const [savedAdditionalCredentialValue, setSavedAdditionalCredentialValue] = useState("");
   const [mailboxes, setMailboxes] = useState<NewSzxcnMailbox[]>([]);
-  const [inboxLinks, setInboxLinks] = useState<SharedInboxLink[]>([]);
   const [inboxLoading, setInboxLoading] = useState(false);
   const [inboxFailed, setInboxFailed] = useState(false);
-  const [inboxNow, setInboxNow] = useState(Date.now);
+  const [folders, setFolders] = useState<NewSzxcnFolder[]>([]);
+  const [folderError, setFolderError] = useState(false);
   const [mailboxExplicitlyCleared, setMailboxExplicitlyCleared] = useState(false);
   const [totpAccounts, setTotpAccounts] = useState<OnlineTotpAccount[]>([]);
   const [totpLoading, setTotpLoading] = useState(false);
@@ -52,14 +64,23 @@ export function SubscriptionFamilySharingFields({ id, subscriptionId, value, onC
   const [totpLoaded, setTotpLoaded] = useState(false);
   useEffect(() => { tRef.current = t; }, [t]);
   const mode = value.verificationMode ?? "email";
-  const linkedMailboxId = inboxLinks.find((link) => !link.seatId && link.shortUrl === value.verificationLink)?.mailboxId;
   const legacyMailbox = !mailboxExplicitlyCleared && !value.mailboxId && !value.verificationLink
     ? mailboxes.find((mailbox) => mailbox.address.trim().toLowerCase() === value.loginAccount.trim().toLowerCase())
     : undefined;
   const matchedMailbox = mailboxes.find((mailbox) => mailbox.id === value.mailboxId)
-    ?? mailboxes.find((mailbox) => mailbox.id === linkedMailboxId)
     ?? legacyMailbox;
-  const matchedInboxLink = matchedMailbox ? inboxLinks.find((link) => link.mailboxId === matchedMailbox.id && !link.seatId && link.status === "active" && link.folderIds.length > 0 && (!link.expiresAt || Date.parse(link.expiresAt) > inboxNow)) : undefined;
+  const mailboxId = matchedMailbox?.id;
+  const selectedFolders = value.folderIds ?? [];
+  useEffect(() => {
+    setFolders([]);
+    setFolderError(false);
+    if (!mailboxId || !value.enabled || mode !== "email") return;
+    let cancelled = false;
+    void newszxcnService.folders(mailboxId).then(result => {
+      if (!cancelled) setFolders(result.items);
+    }).catch(() => { if (!cancelled) setFolderError(true); });
+    return () => { cancelled = true; };
+  }, [mailboxId, value.enabled, mode]);
   const inboxSetupRequired = Boolean(showEnabledControl && value.enabled && mode === "email");
   const inboxSetupPending = inboxSetupRequired && inboxLoading;
   const normalizedLoginAccount = value.loginAccount.trim().toLowerCase();
@@ -91,16 +112,14 @@ export function SubscriptionFamilySharingFields({ id, subscriptionId, value, onC
     let cancelled = false;
     setInboxLoading(true);
     setInboxFailed(false);
-    void Promise.all([newszxcnService.mailboxes(), newszxcnService.links()]).then(([mailboxResult, linkResult]) => {
+    void newszxcnService.mailboxes().then(mailboxResult => {
       if (!cancelled) {
         setMailboxes(mailboxResult.items);
-        setInboxLinks(linkResult.links);
-        setInboxNow(Date.now());
+
       }
     }).catch(() => {
       if (!cancelled) {
         setMailboxes([]);
-        setInboxLinks([]);
         setInboxFailed(true);
       }
     }).finally(() => { if (!cancelled) setInboxLoading(false); });
@@ -108,10 +127,8 @@ export function SubscriptionFamilySharingFields({ id, subscriptionId, value, onC
   }, [value.enabled, mode]);
   useEffect(() => {
     if (!showEnabledControl || !value.enabled || mode !== "email" || !matchedMailbox) return;
-    const nextLink = matchedInboxLink?.shortUrl ?? "";
-    if (value.mailboxId === matchedMailbox.id && value.verificationLink === nextLink) return;
-    onChange({ ...value, mailboxId: matchedMailbox.id, verificationLink: nextLink });
-  }, [matchedInboxLink, matchedMailbox, mode, onChange, showEnabledControl, value]);
+    if (!value.mailboxId) onChange({ ...value, mailboxId: matchedMailbox.id });
+  }, [matchedMailbox, mode, onChange, showEnabledControl, value]);
   useEffect(() => {
     if (!value.enabled || mode !== "totp") return;
     const controller = new AbortController();
@@ -204,8 +221,7 @@ export function SubscriptionFamilySharingFields({ id, subscriptionId, value, onC
         onValueChange={(selected) => {
           const mailboxId = selected === "__unselected__" ? "" : selected;
           setMailboxExplicitlyCleared(!mailboxId);
-          const link = inboxLinks.find((item) => item.mailboxId === mailboxId && !item.seatId && item.status === "active" && item.folderIds.length > 0 && (!item.expiresAt || Date.parse(item.expiresAt) > Date.now()));
-          onChange({ ...value, mailboxId, verificationLink: link?.shortUrl ?? "" });
+          if (mailboxId !== value.mailboxId) onChange({ ...value, mailboxId, folderIds: [], verificationLink: "" });
         }}
         options={[{ value: "__unselected__", label: t("sharing.mailboxUnselected") }, ...mailboxes.map((mailbox) => ({ value: mailbox.id, label: formatMailboxLabel(mailbox), keywords: [mailbox.address] }))]}
         placeholder={inboxLoading ? t("sharing.loadingLinks") : t("sharing.mailboxUnselected")}
@@ -218,6 +234,26 @@ export function SubscriptionFamilySharingFields({ id, subscriptionId, value, onC
         renderValue={(option) => option?.label ?? t("sharing.mailboxUnselected")}
         renderOption={(option) => option.label}
       />}</FormField> : null}
+      {mode === "email" && inboxFailed && <p role="alert" className="text-xs text-destructive">{t("sharing.loadLinksFailed")}</p>}
+      {mode === "email" && mailboxId && <fieldset className="grid gap-2">
+        <legend className="text-sm font-medium">{t("sharing.authorizedFolders")}</legend>
+        <p role="status" className="text-xs text-muted-foreground">{folderError ? t("sharing.loadLinksFailed") : t("sharing.memberFolders")}</p>
+        <div className="max-h-44 divide-y overflow-y-auto rounded-md border">{folders.map(folder => <label key={folder.id} className="flex min-h-10 cursor-pointer items-center gap-2 px-3 text-sm hover:bg-muted/50">
+          <input type="checkbox" aria-label={folderLabel(folder)} checked={selectedFolders.includes(folder.id)} onChange={event => {
+            const ids = selectedFolders.filter(id => id !== folder.id && folders.some(item => item.id === id));
+            if (event.target.checked) ids.push(folder.id);
+            onChange({ ...value, mailboxId: mailboxId ?? "", folderIds: ids.sort(), verificationLink: "" });
+          }} /><span className="min-w-0 flex-1 wrap-anywhere">{folderLabel(folder)}</span>
+          {folder.totalCount != null && <span className="text-xs tabular-nums text-muted-foreground">{t("sharing.mailCount", {count: folder.totalCount})}</span>}
+        </label>)}</div>
+        <label className="mt-1 flex flex-wrap items-center justify-between gap-2 text-sm font-medium">
+          {t("sharing.recentMailRange")}
+          <select className="h-10 rounded-md border bg-background px-3 text-sm" value={value.windowMinutes ?? 30} onChange={e=>update("windowMinutes",Number(e.target.value))}>
+            {ranges.map(r=><option key={r.value} value={r.value}>{r.label}</option>)}
+          </select>
+        </label>
+        <p className="text-xs text-muted-foreground">{t("sharing.mailWindowHint")}</p>
+      </fieldset>}
       <FormField id={id("familySharingPassword")} label={t("subscription.familySharing.password")} description={t(value.hasPassword ? "subscription.familySharing.passwordKeepHint" : "subscription.familySharing.passwordOptionalHint")}>{(field) => <div className="relative">
         <Input id={field.id} type={passwordVisible ? "text" : "password"} value={value.password} onChange={(event) => update("password", event.target.value)} placeholder={value.hasPassword ? value.passwordMask : t("subscription.familySharing.passwordPlaceholder")} autoComplete="new-password" aria-describedby={field.describedBy} className="pr-32" />
         <Button type="button" variant="ghost" size="icon" className="absolute right-22 top-0 h-full w-11" aria-label={t("subscription.familySharing.generatePassword")} title={t("subscription.familySharing.generatePassword")} onClick={() => { update("password", generateFamilySharingPassword()); setPasswordVisible(true); toast.success(t("subscription.familySharing.passwordGenerated")); }}><RefreshCw className="h-4 w-4" /></Button>
@@ -265,11 +301,6 @@ export function SubscriptionFamilySharingFields({ id, subscriptionId, value, onC
           onChange({ ...value, additionalCredentialName: "", additionalCredentialValue: "", removeAdditionalCredential: true });
         }}>{t("subscription.familySharing.removeAdditionalCredential")}</Button> : null}
       </div>
-      {showEnabledControl && mode === "email" ? <div className="rounded-md border border-border bg-muted/25 p-3" role="status">
-        <p className={matchedInboxLink ? "text-xs text-primary" : inboxFailed || (!inboxLoading && !matchedMailbox) ? "text-xs text-destructive" : "text-xs text-muted-foreground"}>
-          {inboxLoading ? t("sharing.loadingLinks") : inboxFailed ? t("sharing.loadLinksFailed") : !matchedMailbox ? t("sharing.selectMailboxPlaceholder") : matchedInboxLink ? t("sharing.mailboxLinkReady") : t("sharing.mailboxLinkWillCreate")}
-        </p>
-      </div> : null}
       <FieldError id={id("familySharing-error")} message={error} />
     </div> : null}
   </section>;

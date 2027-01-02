@@ -42,6 +42,8 @@ export type FamilySharingFormState = {
   removeAdditionalCredential: boolean;
   verificationLink: string;
   mailboxId?: string;
+  folderIds?: string[];
+  windowMinutes?: number;
   capacity: string;
   verificationMode?: "email" | "totp" | "none";
   totpAccountId?: string;

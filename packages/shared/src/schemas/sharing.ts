@@ -32,6 +32,8 @@ export const sharingAccountSchema = z.object({
   }).strict().nullable().default(null),
   familySharingEnabled: z.boolean().optional(),
   verificationMode: z.enum(["email", "totp", "none"]).optional(),
+  mailboxId: z.string().optional(),
+  folderIds: z.array(z.string()).optional(),
   verificationLink: z.url().nullable(),
   monthlyCost: moneyStringSchema,
   currency: z.string().regex(/^[A-Z]{3}$/),
@@ -93,6 +95,7 @@ export const sharingSeatSchema = z.object({
   billingMonths: z.number().int().positive().nullable(),
   startDate: dateInputSchema.nullable(),
   expiresAt: dateInputSchema.nullable(),
+  leaveAtExpiry: z.boolean().optional(),
   status: z.enum(SHARING_SEAT_STATUSES),
   notes: z.string().nullable(),
   currentReceivable: sharingReceivableSchema.nullable(),
@@ -159,6 +162,8 @@ export const sharingAccountUpdateSchema = z.object({
 }).strict();
 
 export const sharingSeatUpdateSchema = z.object({
+  expectedVersion: z.string().length(64).optional(),
+  correctBill: z.string().min(1).optional(),
   memberName: z.string().trim().max(120),
   contact: z.string().trim().max(320),
   contactType: z.union([z.literal(""), z.enum(SHARING_CONTACT_TYPES)]),
@@ -170,6 +175,7 @@ export const sharingSeatUpdateSchema = z.object({
   billingMonths: z.number().int().min(1).max(120),
   startDate: z.union([z.literal(""), dateInputSchema]),
   expiresAt: z.union([z.literal(""), dateInputSchema]),
+  leaveAtExpiry: z.boolean().optional(),
   status: z.enum(SHARING_SEAT_STATUSES),
   paymentStatus: z.enum(SHARING_PAYMENT_STATUSES),
   renewal: z.boolean().optional(),

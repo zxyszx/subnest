@@ -14,7 +14,6 @@ package main
 import (
 	"errors"
 	"net/http"
-	"net/url"
 	"sort"
 
 	"github.com/pocketbase/pocketbase/core"
@@ -109,16 +108,6 @@ func registerRoutes(app core.App, router *router.Router[*core.RequestEvent]) []a
 	admin.POST("/newszxcn", func(e *core.RequestEvent) error { return handleNewSzxcnConfigTest(app, e) })
 	admin.GET("/newszxcn/mailboxes", func(e *core.RequestEvent) error { return handleNewSzxcnMailboxes(app, e) })
 	admin.GET("/newszxcn/mailboxes/{mailboxId}/folders", func(e *core.RequestEvent) error { return handleNewSzxcnFolders(app, e) })
-	admin.GET("/shared-inbox-links", func(e *core.RequestEvent) error { return handleSharedInboxLinks(app, e) })
-	admin.POST("/shared-inbox-links", func(e *core.RequestEvent) error { return handleSharedInboxLinkCreate(app, e) })
-	admin.DELETE("/shared-inbox-links/{id}", func(e *core.RequestEvent) error { return handleSharedInboxLinkRevoke(app, e) })
-	api.GET("/api/shared-inbox/{shortKey}/messages", func(e *core.RequestEvent) error { return handleSharedInboxProxy(app, e, "/messages") })
-	api.GET("/api/shared-inbox/{shortKey}/messages/{messageId}", func(e *core.RequestEvent) error {
-		return handleSharedInboxProxy(app, e, "/messages/"+url.PathEscape(e.Request.PathValue("messageId")))
-	})
-	api.GET("/api/shared-inbox/{shortKey}/attachments/{attachmentId}", func(e *core.RequestEvent) error {
-		return handleSharedInboxProxy(app, e, "/attachments/"+url.PathEscape(e.Request.PathValue("attachmentId")))
-	})
 	// 访问安全是站点级管理员策略；不要挂到账号 settings route，避免 secret 进入用户导出/备份链路。
 	admin.GET("/auth-security", func(e *core.RequestEvent) error { return handleAuthSecurityRead(app, e) })
 	admin.PUT("/auth-security", func(e *core.RequestEvent) error { return handleAuthSecurityUpdate(app, e) })
@@ -381,10 +370,10 @@ func registerRoutes(app core.App, router *router.Router[*core.RequestEvent]) []a
 	auth.GET("/sharing/accounts/{id}/ledger", func(e *core.RequestEvent) error { return handleSharingLedgerList(app, e) })
 	auth.POST("/sharing/receivables/{id}/commands", func(e *core.RequestEvent) error { return handleSharingLedgerCommand(app, e) })
 	auth.GET("/sharing/backup", func(e *core.RequestEvent) error { return handleSharingBackupExport(app, e) })
+	auth.GET("/sharing/members", func(e *core.RequestEvent) error { return handleMembers(app, e) })
+	auth.POST("/sharing/members", func(e *core.RequestEvent) error { return handleMemberCommand(app, e) })
+	api.POST("/api/member-page", func(e *core.RequestEvent) error { return handleMemberPage(app, e) })
 	auth.GET("/sharing/accounts", func(e *core.RequestEvent) error { return handleSharingAccountsList(app, e) })
-	auth.GET("/sharing/accounts/{id}/totp-links", func(e *core.RequestEvent) error { return handleSharingTotpLinks(app, e) })
-	auth.POST("/sharing/accounts/{id}/totp-links", func(e *core.RequestEvent) error { return handleSharingTotpLinks(app, e) })
-	auth.DELETE("/sharing/accounts/{id}/totp-links/{linkId}", func(e *core.RequestEvent) error { return handleRevokeSharingTotpLink(app, e) })
 	auth.POST("/sharing/accounts", func(e *core.RequestEvent) error { return handleSharingAccountCreate(app, e) })
 	auth.GET("/sharing/accounts/{id}", func(e *core.RequestEvent) error { return handleSharingAccountDetail(app, e) })
 	auth.PUT("/sharing/accounts/{id}", func(e *core.RequestEvent) error { return handleSharingAccountUpdate(app, e) })

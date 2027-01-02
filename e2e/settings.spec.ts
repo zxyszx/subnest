@@ -106,7 +106,7 @@ test("interface styles apply to navigation and dialogs and survive reload", asyn
   await page.getByRole("button", { name: "切换到侧边栏" }).click();
   const sidebar = page.getByTestId("app-header-sidebar");
   await expect(sidebar.getByRole("link", { name: "设置", exact: true })).toHaveAttribute("aria-current", "page");
-  await expect(sidebar.locator('a[href="/expenses"]')).toBeVisible();
+  await expect(sidebar.locator('a[href="/users"]')).toBeVisible();
   await expect(sidebar.locator('a[href="/members"]')).toHaveCount(0);
   await expect(sidebar).toHaveCSS("width", "208px");
   await page.getByRole("button", { name: "收起侧边栏" }).click();
@@ -226,14 +226,14 @@ test("settings save, language switch, and floating layer layout stability", asyn
   }
 });
 
-test("expense navigation distinguishes boxed and continuous themes in both color modes", async ({ page }) => {
+test("user navigation distinguishes boxed and continuous themes in both color modes", async ({ page }) => {
   await page.setViewportSize({ width: 1560, height: 900 });
-  await page.goto("/expenses");
-  await expect(page.getByTestId("expense-dashboard")).toBeVisible();
+  await page.goto("/users");
+  await expect(page.getByRole("heading", {name:"用户管理"})).toBeVisible();
   await page.emulateMedia({ reducedMotion: "reduce" });
   const root = page.locator("html");
   const nav = page.getByTestId("app-header-desktop-nav");
-  const active = nav.getByRole("link", { name: "费用信息" });
+  const active = nav.getByRole("link", { name: "用户管理" });
   const other = nav.getByRole("link", { name: "仪表盘" });
   for (const style of ["pixel", "flat", "anime", "premium", "glass", "meow", "naive", "ink"]) {
     await page.getByTestId("account-menu-trigger").click();
@@ -266,7 +266,8 @@ test("expense navigation distinguishes boxed and continuous themes in both color
           const s = getComputedStyle(link);
           return [s.backgroundColor, s.borderColor, s.boxShadow, s.color].join("/");
         });
-        return looks[0] !== looks[1];
+        const selected = Array.from(links).findIndex(link => link.getAttribute("aria-current") === "page");
+        return selected >= 0 && looks.some(look => look !== looks[selected]);
       })).toBe(true);
       await page.screenshot({ path: `artifacts/nav-review/${style}-${mode}.png`, animations: "disabled" });
     }

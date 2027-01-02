@@ -23,10 +23,14 @@
 }
 
 :root[data-interface-style="pixel"] {
-  --nav-shadow: 4px 4px 0 hsl(var(--foreground) / 0.2);
-  --nav-selected-shadow: 2px 2px 0 hsl(var(--foreground) / 0.22);
+  --nav-shadow: 2px 2px 0 hsl(var(--foreground) / 0.13);
+  --nav-stroke: 1px;
+  --nav-fill: hsl(var(--card));
+  --nav-line: hsl(var(--foreground) / .23);
+  --nav-weight: 500;
+  --nav-selected-shadow: var(--nav-shadow);
   --nav-selected: hsl(var(--primary) / 0.18);
-  --nav-selected-text: hsl(var(--foreground));
+  --nav-selected-text: hsl(var(--primary));
 }
 
 :root[data-interface-style="flat"] {
@@ -134,4 +138,24 @@
   --nav-selected: transparent;
   --nav-selected-text: hsl(var(--foreground));
   --nav-selected-shadow: inset 0 -2px currentColor;
+}
+
+/* Use the same geometry for measured spans and real links. */
+:root[data-interface-style] .workspace-shell [data-testid="app-header-desktop-nav"] .reference-nav-button {
+  padding-inline: 12px;
+  column-gap: 8px;
+}
+:root[data-interface-style] .workspace-shell [data-testid="app-header-desktop-nav"] {
+  column-gap: 10px;
+}
+:root[data-interface-style] .workspace-shell [data-testid="app-header"] :is([data-testid="app-header-actions"] .reference-nav-button, [data-testid="app-header-mobile-menu"]) {
+  border: 1px solid transparent;
+  box-shadow: none;
+  background: transparent;
+}
+:root[data-interface-style] .workspace-shell [data-testid="app-header-actions"] .reference-nav-button:is(:hover,[data-state="open"]) {
+  background: hsl(var(--foreground) / .06);
+}
+:root[data-interface-style="pixel"] .workspace-shell [data-testid="app-header"] .reference-nav-button:hover {
+  transform: none;
 }

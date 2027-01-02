@@ -220,6 +220,8 @@ function isCreateFormPristine(formData: SubscriptionFormState): boolean {
     formData.familySharing.additionalCredentialValue === baseline.familySharing.additionalCredentialValue &&
     formData.familySharing.removeAdditionalCredential === baseline.familySharing.removeAdditionalCredential &&
     formData.familySharing.verificationLink === baseline.familySharing.verificationLink &&
+    (formData.familySharing.windowMinutes ?? 30) === (baseline.familySharing.windowMinutes ?? 30) &&
+    JSON.stringify(formData.familySharing.folderIds ?? []) === JSON.stringify(baseline.familySharing.folderIds ?? []) &&
     formData.familySharing.mailboxId === baseline.familySharing.mailboxId &&
     formData.familySharing.capacity === baseline.familySharing.capacity &&
     formData.familySharing.verificationMode === baseline.familySharing.verificationMode &&
@@ -282,6 +284,11 @@ export function subscriptionToFormState(subscription: Subscription): Subscriptio
       verificationMode: (() => {
         const mode = (subscription.extra["familyVerification"] as { mode?: string } | undefined)?.mode;
         return mode === "totp" || mode === "none" ? mode : "email";
+      })(),
+      windowMinutes: (subscription.extra["familyVerification"] as {windowMinutes?: number} | undefined)?.windowMinutes ?? 30,
+      folderIds: (() => {
+        const ids = (subscription.extra["familyVerification"] as { folderIds?: unknown } | undefined)?.folderIds;
+        return Array.isArray(ids) ? ids.filter((id): id is string => typeof id === "string") : [];
       })(),
       mailboxId: (subscription.extra["familyVerification"] as { mailboxId?: string } | undefined)?.mailboxId ?? "",
       totpAccountId: (subscription.extra["familyVerification"] as { totpAccountId?: string } | undefined)?.totpAccountId ?? "",

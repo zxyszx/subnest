@@ -140,6 +140,7 @@ export default defineConfig({
         "**/release-smoke.spec.ts",
         "**/mobile-dashboard-workspace.spec.ts",
         "**/sharing-totp.spec.ts",
+        "**/members.spec.ts",
         "**/shared-inbox.spec.ts",
         "**/sharing-ledger.spec.ts",
         "**/sharing-backup.spec.ts",

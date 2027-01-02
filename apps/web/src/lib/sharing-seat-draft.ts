@@ -1,7 +1,7 @@
 import type { SharingAccount, SharingSeat, SharingSeatUpdate } from "@renewlet/shared/schemas/sharing";
 import { sharingExpiryDate, sharingRenewalDates } from "@/lib/sharing-billing";
-import { moneyStringSchema } from "@renewlet/shared/money";
-import type { DateOnly } from "@/lib/time/date-only";
+import { multiplyMoneyRatio, moneyStringSchema } from "@renewlet/shared/money";
+import { addDateOnly, type DateOnly } from "@/lib/time/date-only";
 
 export const contactTypes = ["wechat", "telegram", "ns", "xianyu"] as const;
 
@@ -28,13 +28,14 @@ function emptySeatDraft(seat: SharingSeat, mode: "edit" | "renew"): SharingSeatD
     billingMonths,
     startDate: mode === "renew" ? renewalDates.startDate : seat.startDate ?? "",
     expiresAt: mode === "renew" ? renewalDates.expiresAt : seat.expiresAt ?? "",
+    ...(mode === "edit" && seat.status === "active" && seat.leaveAtExpiry ? { leaveAtExpiry: true } : {}),
     status: seat.status === "vacant" ? "active" : seat.status,
     paymentStatus: mode === "renew" ? "pending" : seat.currentReceivable?.status === "paid" ? "paid" : "pending",
     notes: seat.notes ?? "",
   };
 }
 
-export function initialSeat(seat: SharingSeat | null, mode: "edit" | "renew", today: DateOnly, currency: SharingAccount["currency"], rateKey: string) {
+export function initialSeat(seat: SharingSeat | null, mode: "edit" | "renew", today: DateOnly, currency: SharingAccount["currency"], rateKey: string, quickDays?: number) {
   const initial = seat ? emptySeatDraft(seat, mode) : null;
   if (initial && mode === "edit" && seat?.status === "vacant") {
     initial.startDate = today;
@@ -51,6 +52,16 @@ export function initialSeat(seat: SharingSeat | null, mode: "edit" | "renew", to
       }
     } catch { /* Storage is optional. */ }
     initial.expiresAt = sharingExpiryDate(today, initial.billingMonths);
+  }
+  if (initial && mode === "renew" && quickDays && initial.startDate) {
+    const months = quickDays === 365 ? 12 : quickDays / 30;
+    initial.expiresAt = addDateOnly(initial.startDate, { days: quickDays });
+    if (seat?.currentReceivable) {
+      initial.billingAmount = multiplyMoneyRatio(seat.currentReceivable.amount, months, seat.billingMonths || 1);
+    } else if (seat?.monthlyPrice) {
+      initial.billingAmount = multiplyMoneyRatio(seat.monthlyPrice, months, 1);
+    }
+    initial.billingMonths = months;
   }
   return initial;
 }

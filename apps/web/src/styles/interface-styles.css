@@ -26,29 +26,39 @@
   --ring: var(--style-primary);
 }
 
+/* Pixel and flat share the reference palette. Keep custom accent presets independent. */
+:root:is([data-interface-style="pixel"], [data-interface-style="flat"]) {
+  --background: 60 20% 99%;
+  --card: var(--background);
+  --foreground: 16 42% 11%;
+  --muted-foreground: 16 21% 42%;
+  --secondary: 24 52% 93%;
+  --border: 18 15% 77%;
+  --style-control: hsl(var(--card));
+  --style-header: hsl(var(--card) / .96);
+  --style-primary: 15 63% 42%;
+}
+:root:is([data-interface-style="pixel"], [data-interface-style="flat"]).dark {
+  --background: 225 27% 9%;
+  --foreground: 23 40% 96%;
+  --muted-foreground: 17 25% 75%;
+  --secondary: 226 27% 15%;
+  --border: 225 13% 29%;
+  --style-primary: 14 82% 69%;
+}
+
 :root[data-interface-style="pixel"] {
   --style-radius: 0px;
   --style-border-width: 2px;
-  --style-primary: 15 65% 39%;
-  --foreground: 18 37% 18%;
-  --muted-foreground: 18 25% 38%;
-  --secondary: 25 55% 93%;
-  --background: 23 37% 97%;
-  --border: 17 29% 74%;
   --style-outline: hsl(var(--border));
-  --style-shadow: 4px 4px 0 hsl(var(--foreground) / 0.22);
+  --style-shadow: 3px 3px 0 hsl(var(--foreground) / .16);
   --style-wallpaper: radial-gradient(1100px at 5% -10%, #d9775733, transparent 60%),
-    radial-gradient(900px at 90% 0, #60a5fa1f, transparent 65%), #fff7f2;
+    radial-gradient(900px at 90% 0, #60a5fa1f, transparent 65%), linear-gradient(#fff7f2fa, #fff7f2);
   --style-row-padding: 0.5rem;
 }
 
 :root[data-interface-style="pixel"].dark {
-  --style-primary: 16 83% 70%;
-  --foreground: 22 45% 91%;
-  --muted-foreground: 22 24% 70%;
-  --secondary: 17 20% 19%;
-  --background: 330 9% 9%;
-  --border: 17 24% 34%;
+  --style-shadow: 3px 3px 0 #0005;
   --style-wallpaper: radial-gradient(900px at 15% -5%, #f18c6e52, transparent 65%),
     radial-gradient(800px at 82% 0, #38bdf82e, transparent 70%), linear-gradient(#10131c, #0a0c14);
 }
@@ -57,16 +67,9 @@
   --style-radius: 10px;
   --style-control-radius: 6px;
   --style-border-width: 1px;
-  --style-primary: 216 69% 42%;
-  --muted-foreground: 220 15% 39%;
   --style-wallpaper: hsl(var(--background));
   --style-shadow: 0 1px 3px #0000001a, 0 1px 2px -1px #0000001a;
   --style-row-padding: 0.5rem;
-}
-
-:root[data-interface-style="flat"].dark {
-  --style-primary: 215 90% 74%;
-  --muted-foreground: 215 15% 70%;
 }
 
 :root[data-interface-style="anime"] {
@@ -145,6 +148,8 @@
   --style-radius: 12px;
   --style-primary: 197 85% 31%;
   --background: 212 39% 94%;
+  --card: 0 0% 100%;
+  --secondary: 212 35% 94%;
   --foreground: 211 32% 13%;
   --muted-foreground: 212 13% 35%;
   --style-wallpaper: linear-gradient(#e8eef538, #e8eef538),
@@ -165,6 +170,10 @@
 :root[data-interface-style="glass"].dark {
   --style-primary: 204 88% 77%;
   --background: 219 49% 8%;
+  --card: 218 38% 13%;
+  --secondary: 218 30% 20%;
+  --style-fill: #121a2899;
+  --style-header: #101826a6;
   --foreground: 210 42% 95%;
   --muted-foreground: 214 18% 72%;
   --style-wallpaper: linear-gradient(#060a1238, #060a1238),
@@ -176,7 +185,7 @@
 }
 
 :root[data-interface-style="meow"] {
-  --style-radius: 24px;
+  --style-radius: 18px;
   --style-control-radius: 12px;
   --style-primary: 336 59% 44%;
   --background: 33 53% 97%;
@@ -185,7 +194,7 @@
   --card: 0 0% 100%;
   --secondary: 32 38% 92%;
   --border: 31 21% 81%;
-  --style-outline: hsl(20 60% 55% / 0.35);
+  --style-outline: hsl(var(--foreground) / .12);
   --style-shadow: none;
   --style-header: hsl(var(--card) / 0.97);
   --style-wallpaper: #fbf7f2;
@@ -197,13 +206,14 @@
   --style-radius: 28px;
   --style-control-radius: 14px;
   --style-primary: 332 58% 41%;
+  --card: 330 100% 99%;
   --background: 337 73% 97%;
   --foreground: 326 33% 21%;
   --muted-foreground: 328 22% 39%;
   --secondary: 336 70% 94%;
   --border: 333 51% 79%;
   --style-border-width: 2px;
-  --style-outline: hsl(334 63% 67% / 0.52);
+  --style-outline: hsl(var(--border));
   --style-shadow: 3px 3px 0 hsl(334 70% 65% / 0.21);
   --style-wallpaper: radial-gradient(#f3acd07a 2px, transparent 2.6px) 0 0 / 26px 26px, #fff6fa;
   --style-heading-font: ui-rounded, "SF Pro Rounded", system-ui, sans-serif;
@@ -239,13 +249,14 @@
 
 :root[data-interface-style="naive"].dark {
   --style-primary: 332 78% 76%;
-  --background: 331 21% 12%;
+  --background: 258 35% 15%;
   --foreground: 337 53% 94%;
   --muted-foreground: 334 31% 75%;
-  --card: 332 20% 15%;
-  --secondary: 333 28% 24%;
-  --border: 333 28% 37%;
-  --style-wallpaper: radial-gradient(#a47bad55 2px, transparent 2.6px) 0 0 / 26px 26px, #211934;
+  --card: 258 29% 21%;
+  --secondary: 258 30% 25%;
+  --border: 258 26% 34%;
+  --style-shadow: 0 3px 0 #120e2280;
+  --style-wallpaper: radial-gradient(#35284d 2px, transparent 2.5px) 0 0 / 26px 26px, #211934;
 }
 
 :root[data-interface-style="ink"].dark {
@@ -279,7 +290,7 @@
 }
 
 :root[data-interface-style]:not([data-interface-style="classic"])
-  :is(.reference-nav-button, .h5-floating-content:not(.h5-mobile-menu-content), #mobile-primary-navigation, [data-sonner-toast]) {
+  :is(.reference-nav-button, .h5-floating-content:not(.h5-mobile-menu-content), :where(#mobile-primary-navigation), [data-sonner-toast]) {
   border-width: var(--style-border-width, 1px);
   border-color: var(--style-outline, hsl(var(--border)));
   box-shadow: var(--style-shadow);
@@ -311,14 +322,14 @@
   background-color: var(--style-panel-heading);
 }
 
-:root[data-interface-style]:not([data-interface-style="classic"]) .workspace-shell tbody tr:hover {
+:root[data-interface-style]:not([data-interface-style="classic"]) .workspace-shell tbody:where(:not(.member-table tbody)) tr:hover {
   background-color: hsl(var(--primary) / 0.07);
 }
 
 :root[data-interface-style]:not([data-interface-style="classic"])
   .header-version-badge:not([data-version-update]) {
-  background-color: var(--style-control);
-  color: hsl(var(--foreground));
+  background-color: var(--nav-fill, transparent);
+  color: var(--nav-text, hsl(var(--foreground)));
 }
 
 .account-menu.h5-floating-content:not(.h5-mobile-menu-content) {
@@ -349,8 +360,8 @@
 }
 
 :root[data-interface-style] [data-testid="app-header"] .reference-nav-button:not([aria-current="page"], [aria-pressed="true"]) {
-  background-color: var(--style-control);
-  color: hsl(var(--foreground));
+  background-color: var(--nav-fill, transparent);
+  color: var(--nav-text, hsl(var(--foreground)));
 }
 
 :root[data-interface-style] [data-testid="app-header"] :is(.reference-nav-button, #mobile-primary-navigation a):hover {

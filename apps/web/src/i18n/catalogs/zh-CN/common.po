@@ -830,7 +830,7 @@ msgstr "续费提醒"
 
 #. js-lingui-explicit-id
 msgid "dashboard.overviewHint"
-msgstr "已逾期和未来 7 天的订阅与车友续费。"
+msgstr "收支概览及逾期、未来 7 天的续费提醒。"
 
 #. js-lingui-explicit-id
 msgid "dashboard.fundTask"

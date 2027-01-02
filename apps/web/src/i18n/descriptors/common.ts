@@ -176,7 +176,7 @@ export const messages = [
   msg({ id: "dashboard.fundTask", message: "{count} 个账户余额不足，去充值" }),
   msg({ id: "dashboard.fundError", message: "无法获取余额，查看资金管理" }),
   msg({ id: "dashboard.fundShort", message: "余额不足 · 累计差 {currency} {amount}" }),
-  msg({ id: "dashboard.overviewHint", message: "已逾期和未来 7 天的订阅与车友续费。" }),
+  msg({ id: "dashboard.overviewHint", message: "收支概览及逾期、未来 7 天的续费提醒。" }),
   msg({ id: "dashboard.active", message: "活跃订阅" }),
   msg({ id: "dashboard.vacancies", message: "可招募车位" }),
   msg({ id: "dashboard.capacity", message: "使用中 {used} / {total}" }),

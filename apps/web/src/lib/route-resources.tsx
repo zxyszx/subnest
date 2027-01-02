@@ -110,6 +110,8 @@ export const routeResources = {
     fallback: SubscriptionsRouteFallback,
     usesPrivateShell: true,
   },
+  members: { path: "/users", load: () => import("@/pages/members"), fallback: SubscriptionsRouteFallback, usesPrivateShell: true },
+  memberPage: { path: "/u", load: () => import("@/pages/member-page"), fallback: LightweightRouteFallback },
   sharing: {
     path: "/sharing",
     load: loadSharing,

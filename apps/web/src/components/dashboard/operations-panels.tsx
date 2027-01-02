@@ -1,3 +1,4 @@
+import { sharingPlatformLogo } from "@/lib/sharing-platform-logo";
 import {
   ArrowRight,
   CalendarClock,
@@ -93,6 +94,35 @@ export function OperationsPanel({
       </div>
     </section>
   );
+}
+
+export function PlatformOccupancy({ platforms }: { platforms: Overview["platforms"] }) {
+  const {t}=useI18n();
+  const rows=[...platforms].sort((a,b)=>(b.capacity-b.occupied)-(a.capacity-a.occupied)||a.name.localeCompare(b.name)).slice(0,5);
+  return <section className="dashboard-renewal-panel min-w-0 overflow-hidden max-lg:order-last rounded-2xl border bg-card shadow-card">
+    <div className="dashboard-renewal-heading flex min-h-14 items-center justify-between gap-2 border-b bg-muted/30 px-4">
+      <h2 className="text-sm font-semibold">{t("dashboard.platforms")}</h2>
+      <Link href="/sharing" className="flex min-h-11 items-center gap-1 text-xs text-muted-foreground hover:text-primary">
+        {t("dashboard.allPlatforms")}<ArrowRight className="size-4"/>
+      </Link>
+    </div>
+    <div className="divide-y px-4">
+      {rows.map(p=>{
+        const name=p.name||t("subscription.platformUnbound");
+        return <Link key={p.name} href={`/sharing?platform=${encodeURIComponent(p.name || UNBOUND_PLATFORM_VALUE)}`}
+          className="grid min-h-14 grid-cols-[minmax(0,1fr)_minmax(2rem,22%)_auto] items-center gap-2 sm:gap-3 py-2 hover:text-primary">
+          <span className="flex min-w-0 items-center gap-2 text-sm font-medium">
+            <SubscriptionLogo name={name} logo={sharingPlatformLogo(name,p.logo)} size="xs"/>
+            <span className="wrap-anywhere">{name}</span>
+          </span>
+          <span className="h-1.5 overflow-hidden rounded-full bg-primary/10">
+            <span className="block h-full rounded-full bg-primary" style={{width:(p.capacity?Math.min(100,p.occupied/p.capacity*100):0)+"%"}}/>
+          </span>
+          <span className="text-xs whitespace-nowrap text-muted-foreground tabular-nums">{t("dashboard.capacity",{used:p.occupied,total:p.capacity})}</span>
+        </Link>
+      })}
+    </div>
+  </section>
 }
 
 export function PlatformPanel({

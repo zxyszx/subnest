@@ -255,18 +255,19 @@ export function SubscriptionDialogContent(props: SubscriptionDialogContentProps)
       if (submissionFormData.familySharing.enabled && submissionFormData.familySharing.verificationMode) {
         if (submissionFormData.familySharing.verificationMode === "totp" && submission.familySharing) submission.familySharing.verificationLink = "";
         if (submissionFormData.familySharing.verificationMode === "none" && submission.familySharing) submission.familySharing.verificationLink = "";
-        if (submissionFormData.familySharing.verificationMode === "email" && submission.familySharing && !submission.familySharing.verificationLink) {
+        if (submissionFormData.familySharing.verificationMode === "email" && submission.familySharing && ((props.mode === "edit" && props.scope === "family-sharing") || !submission.familySharing.verificationLink)) {
           const mailboxId = submissionFormData.familySharing.mailboxId;
           if (!mailboxId) throw new Error(t("sharing.selectMailboxPlaceholder"));
-          const folderResult = await newszxcnService.folders(mailboxId);
-          const inbox = folderResult.items.find((folder) => folder.role === "inbox");
-          if (!inbox) throw new Error(t("sharing.mailboxInboxMissing"));
-          const created = await newszxcnService.create({ mailboxId, folderIds: [inbox.id], windowMinutes: 30 });
-          submission.familySharing.verificationLink = created.link.shortUrl;
+          const ids = submissionFormData.familySharing.folderIds ?? [];
+          if (!ids.length) throw new Error(t("sharing.memberFolders"));
+          const { items } = await newszxcnService.folders(mailboxId);
+          if (!ids.every(id => items.some(folder => folder.id === id))) throw new Error(t("sharing.memberFolders"));
         }
         submission.extra = { ...editSubscription?.extra, familyVerification: {
           mode: submissionFormData.familySharing.verificationMode,
           totpAccountId: submissionFormData.familySharing.verificationMode === "totp" ? submissionFormData.familySharing.totpAccountId : "",
+          windowMinutes: submissionFormData.familySharing.windowMinutes ?? 30,
+          folderIds: submissionFormData.familySharing.verificationMode === "email" ? submissionFormData.familySharing.folderIds ?? [] : [],
           mailboxId: submissionFormData.familySharing.verificationMode === "email" ? submissionFormData.familySharing.mailboxId : "",
         } };
       }

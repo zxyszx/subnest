@@ -1,3 +1,4 @@
+import { sharingPlatformLogo } from "@/lib/sharing-platform-logo";
 /**
  * 即将续费/到期列表（侧边栏卡片）。
  *
@@ -69,7 +70,7 @@ export function UpcomingRenewals({
 
   if (upcoming.length === 0) {
     return (
-      <p className="flex min-h-40 flex-1 items-center justify-center py-4 text-center text-sm leading-6 text-muted-foreground">
+      <p className={cn("flex flex-1 items-center justify-center py-4 text-center text-sm leading-6 text-muted-foreground", compact ? "min-h-16" : "min-h-40")}>
         {t("upcoming.noneNextTwoWeeks")}
       </p>
     );
@@ -93,7 +94,7 @@ export function UpcomingRenewals({
             <div className="min-w-0">
               <CalendarAccountIdentity
                 platformName={item.subscription.name}
-                logo={item.subscription.logo}
+                logo={sharingPlatformLogo(item.subscription.name, item.subscription.logo)}
                 accountNumber={item.subscription.accountNumber ?? 1}
                 size="sm"
                 logoContrast={false}

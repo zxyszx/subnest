@@ -5,90 +5,27 @@ import { createProductSubscriptionSeed, createAdminManagedUser, deleteProductSub
 import { subscriptionCard, uniqueE2EName } from "./support/subscriptions";
 import { createStoredZip } from "./support/zip";
 
-test("general inbox links require folders and provide seat-scoped member links", async ({ page }, testInfo) => {
-  let enabled = true;
+test("family sharing owns mailbox scope without public links", async ({page}) => {
   const account = { id: "inbox-account", subscription: { id: "inbox-subscription", name: "Netflix", platformName: "Netflix", logo: null, status: "active" }, name: "Netflix", accountNumber: 17, loginAccount: "shared@example.test", hasPassword: true, verificationLink: null, familySharingEnabled: true, monthlyCost: "10", currency: "CNY", nextBillingDate: "2099-01-01", paymentMethod: null, cardLast4: null, capacity: 5, occupiedSeats: 0, monthlyRevenue: "0", monthlyRevenueByCurrency: {}, outstandingAmount: "0", monthlyProfit: -10, status: "active", notes: null, createdAt: "2026-01-01" };
-  const seats = [1, 2].map((number) => ({ id: `seat-${number}`, seatNumber: number, memberName: `Member ${number}`, contact: null, contactType: null, monthlyPrice: "5", currency: "CNY", billingMonths: 1, startDate: "2026-01-01", expiresAt: "2099-01-01", status: "active", notes: null, currentReceivable: null }));
-  type Link = { id: string; seatId: string | null; shortUrl: string; mailboxId: string; mailboxAddress: string; folderIds: string[]; windowMinutes: number; expiresAt: string | null; status: string; createdAt: string; updatedAt: string };
-  let links: Link[] = [];
-  const revoked: string[] = [];
   await page.route("**/api/app/admin/newszxcn**", async (route) => {
     const path = new URL(route.request().url()).pathname;
     const data = path.endsWith("/mailboxes") ? { items: [{ id: "inbox-mailbox", address: "shared@example.test" }] } : path.endsWith("/folders") ? { items: [{ id: "inbox", name: "Inbox", role: "inbox" }] } : { integration: { baseUrl: "https://mail.newszxcn.com", tokenMask: "masked", tokenSet: true } };
     await route.fulfill({ json: { ok: true, data } });
   });
-  await page.route("**/api/app/sharing/accounts**", async (route) => {
-    const activeGeneric = links.find((link) => !link.seatId && link.status === "active");
-    const currentAccount = { ...account, familySharingEnabled: enabled, verificationLink: activeGeneric?.shortUrl ?? null, occupiedSeats: seats.length };
-    if (new URL(route.request().url()).pathname.endsWith(`/${account.id}`)) await route.fulfill({ json: { ok: true, data: { account: currentAccount, seats, totals: { monthlyRevenue: "10", contractedRevenue: "10", collectedRevenue: "10", outstandingAmount: "0", monthlyProfit: 0 } } } });
-    else await route.fulfill({ json: { ok: true, data: { accounts: [currentAccount], total: 1 } } });
+  let legacyRequests = 0;
+  await page.route("**/api/app/admin/shared-inbox-links**", async route => {
+    legacyRequests++;
+    await route.fulfill({status:404});
   });
-  await page.route("**/api/app/admin/shared-inbox-links**", async (route) => {
-    if (route.request().method() === "DELETE") {
-      const id = new URL(route.request().url()).pathname.split("/").at(-1)!;
-      revoked.push(id); links = links.map((link) => link.id === id ? { ...link, status: "revoked" } : link);
-      await route.fulfill({ json: { ok: true, data: {} } });
-    } else if (route.request().method() === "POST") {
-      const body = route.request().postDataJSON() as { replaceLinkId?: string; seatId?: string; folderIds: string[]; windowMinutes: number };
-      expect(body.folderIds).toEqual(["inbox"]);
-      if (body.replaceLinkId) { revoked.push(body.replaceLinkId); links = links.map((link) => link.id === body.replaceLinkId ? { ...link, status: "revoked" } : link); }
-      const suffix = body.seatId ?? "general";
-      const link: Link = { id: `${suffix}-${links.length}`, seatId: body.seatId ?? null, shortUrl: `http://127.0.0.1:45173/s/${suffix}-${links.length}`, mailboxId: "inbox-mailbox", mailboxAddress: account.loginAccount, folderIds: body.folderIds, windowMinutes: body.windowMinutes, expiresAt: body.seatId ? "2099-01-01T23:59:00.000Z" : null, status: "active", createdAt: "2026-01-01", updatedAt: "2026-01-01" };
-      links.unshift(link);
-      await route.fulfill({ status: 201, json: { ok: true, data: { link } } });
-    } else await route.fulfill({ json: { ok: true, data: { links } } });
+  await page.route("**/api/app/sharing/accounts**", async route => {
+    const linked = {...account, verificationMode:"email", mailboxId:"inbox-mailbox", folderIds:["inbox"]};
+    await route.fulfill({json:{ok:true,data:{accounts:[linked],total:1}}});
   });
-  await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/shared-inboxes");
-  await expect(page.getByRole("button", { name: "车位链接", exact: true })).toHaveCount(0);
-  await page.getByRole("button", { name: "管理分享", exact: true }).click();
-  const dialog = page.getByRole("dialog", { name: "管理共享收件箱" });
-  await expect(dialog.getByRole("button", { name: "开启分享", exact: true })).toBeDisabled();
-  await dialog.getByRole("checkbox").check();
-  await dialog.getByRole("button", { name: "开启分享", exact: true }).click();
-  await expect(dialog.getByRole("button", { name: "重置链接", exact: true })).toBeEnabled();
-  await dialog.getByRole("button", { name: "重置链接", exact: true }).click();
-  const resetConfirmation = page.getByRole("alertdialog", { name: "确认重置链接？" });
-  await expect(resetConfirmation).toBeVisible();
-  await resetConfirmation.getByRole("button", { name: "确认", exact: true }).click();
-  await expect.poll(() => revoked).toEqual(["general-0"]);
-  await expect(dialog.getByRole("button", { name: "重置链接", exact: true })).toBeEnabled();
-  await dialog.screenshot({ path: testInfo.outputPath("general-inbox-desktop.png") });
-  await page.setViewportSize({ width: 390, height: 844 });
-  expect(await dialog.evaluate((element) => element.scrollWidth <= element.clientWidth + 1 && element.scrollHeight <= element.clientHeight + 1)).toBe(true);
-  await dialog.screenshot({ path: testInfo.outputPath("general-inbox-mobile.png") });
-  await dialog.getByRole("button", { name: "Close", exact: true }).click();
-  await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto("/sharing");
-  await page.getByRole("button", { name: /^账号资料 ·/ }).click();
-  await page.getByRole("dialog", { name: "管理车友", exact: true }).getByRole("button", { name: "辅助验证", exact: true }).click();
-  const view = page.getByRole("dialog", { name: "辅助验证", exact: true });
-  await expect(view.locator("input[readonly]").first()).toHaveValue(links[0]!.shortUrl);
-  await expect(view.getByRole("button", { name: "生成链接", exact: true })).toHaveCount(2);
-  await view.getByRole("button", { name: "生成链接", exact: true }).first().click();
-  await expect(view.locator("[data-seat-links-table]").getByRole("button", { name: "复制链接", exact: true })).toBeVisible();
-  expect(links.find((link) => link.seatId === "seat-1")).toMatchObject({ folderIds: ["inbox"], windowMinutes: 30 });
-  await view.screenshot({ path: testInfo.outputPath("seat-inbox-links-desktop.png") });
-  await page.setViewportSize({ width: 390, height: 844 });
-  const seatScrollArea = view.locator("[data-seat-links-scroll]").first();
-  expect(await seatScrollArea.evaluate((element) => element.scrollWidth <= element.clientWidth + 1)).toBe(true);
-  await expect(seatScrollArea).toHaveCSS("overflow-y", "auto");
-  await expect(seatScrollArea.locator("[data-seat-links-cards]")).toBeVisible();
-  await expect.poll(() => seatScrollArea.evaluate(element => {
-    element.scrollTop = element.scrollHeight;
-    return element.clientHeight > 0 && (element.scrollHeight <= element.clientHeight || element.scrollTop > 0);
-  })).toBe(true);
-  await view.screenshot({ path: testInfo.outputPath("seat-inbox-links-mobile.png") });
-  await view.locator("[data-dialog-close]").click();
-  enabled = false;
-  links = links.map((link) => ({ ...link, status: "revoked" }));
-  await page.setViewportSize({ width: 1440, height: 900 });
-  await page.reload();
-  await page.getByRole("button", { name: /^账号资料 ·/ }).click();
-  await page.getByRole("dialog", { name: "管理车友", exact: true }).getByRole("button", { name: "辅助验证", exact: true }).click();
-  await expect(view.getByRole("heading", { name: "未设置验证码链接" })).toBeVisible();
-  await expect(view.locator("input[readonly]")).toHaveCount(0);
-  await view.locator("[data-dialog-close]").click();
+  await expect(page.getByText("shared@example.test",{exact:true})).toBeVisible();
+  await expect(page.getByText("已分享",{exact:true})).toBeVisible();
+  await expect(page.getByRole("button",{name:"管理分享"})).toHaveCount(0);
+  expect(legacyRequests).toBe(0);
 });
 
 test.describe("release smoke", () => {
@@ -97,7 +34,7 @@ test.describe("release smoke", () => {
 
   test("release smoke @release keeps the initialized admin session usable", async ({ page }) => {
     await page.goto("/");
-    await expect(page.getByText("月均支出")).toBeVisible();
+    await expect(page.getByText("订阅支出")).toBeVisible();
 
     await page.goto("/subscriptions");
     await expect(page.getByRole("heading", { name: "订阅列表" })).toBeVisible();
@@ -166,7 +103,7 @@ test.describe("release smoke", () => {
     const subscriptionName = uniqueE2EName(testInfo, "Release AI Draft");
     try {
       await page.goto("/");
-      await expect(page.getByText("月均支出")).toBeVisible();
+      await expect(page.getByText("订阅支出")).toBeVisible();
       await updateProductSettings(page, {
         aiRecognition: {
           providerType: "openai",
@@ -228,7 +165,7 @@ test.describe("release smoke", () => {
     const nextPassword = "password456";
 
     await page.goto("/");
-    await expect(page.getByText("月均支出")).toBeVisible();
+    await expect(page.getByText("订阅支出")).toBeVisible();
     await createAdminManagedUser(page, {
       name: "Release User",
       email,

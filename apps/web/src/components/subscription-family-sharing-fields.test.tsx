@@ -6,7 +6,7 @@ import { MemoryRouter } from "react-router";
 import { SubscriptionFamilySharingFields } from "@/components/subscription-family-sharing-fields";
 import type { FamilySharingFormState } from "@/types/subscription-form";
 
-const mocks = vi.hoisted(() => ({ familyCredentials: vi.fn(), mailboxes: vi.fn(), links: vi.fn(), create: vi.fn(), revoke: vi.fn(), totpList: vi.fn() }));
+const mocks = vi.hoisted(() => ({ familyCredentials: vi.fn(), folders: vi.fn(), mailboxes: vi.fn(), links: vi.fn(), create: vi.fn(), revoke: vi.fn(), totpList: vi.fn() }));
 vi.mock("@/services/online-totp-service", () => ({ onlineTotpService: { list: mocks.totpList } }));
 vi.mock("@/services/newszxcn-service", () => ({ newszxcnService: mocks }));
 vi.mock("@/services/subscription-service", () => ({ subscriptionService: { familyCredentials: mocks.familyCredentials, familyPassword: vi.fn() } }));
@@ -31,6 +31,7 @@ function ModeSwitchHarness() {
 
 describe("SubscriptionFamilySharingFields isolated seat sharing", () => {
   beforeEach(() => {
+    mocks.folders.mockResolvedValue({ items: [{ id: "custom", name: "Netflix" }] });
     vi.clearAllMocks();
     mocks.mailboxes.mockResolvedValue({ items: [{ id: "mailbox-16", address: "netflix16@example.com" }] });
     mocks.links.mockResolvedValue({ links: [{ id: "generic", mailboxId: "mailbox-16", status: "active", folderIds: ["inbox"], windowMinutes: 30 }] });
@@ -63,12 +64,19 @@ describe("SubscriptionFamilySharingFields isolated seat sharing", () => {
     expect(screen.getByRole("switch", { name: "subscription.familySharing.title" })).toBeDisabled();
     expect(screen.getByText("subscription.familySharing.disableBlocked")).toBeInTheDocument();
   });
-  it("selects a mailbox in place and reuses its configured general link", async () => {
+  it("selects a mailbox in place without reusing a general link", async () => {
     const pending = vi.fn();
     render(<Harness onPendingChange={pending} />);
     await waitFor(() => expect(mocks.mailboxes).toHaveBeenCalled());
-    expect(mocks.links).toHaveBeenCalled();
-    expect(screen.getByText("sharing.mailboxLinkReady")).toBeInTheDocument();
+    expect(mocks.links).not.toHaveBeenCalled();
+    const folder = await screen.findByRole("checkbox", {name:"Netflix"});
+    const range=screen.getByRole("combobox",{name:"sharing.recentMailRange"});
+    expect(range).toHaveValue("30");
+    await userEvent.selectOptions(range,"360");
+    expect(range).toHaveValue("360");
+    expect(screen.queryByLabelText(/邮件授权有效期/)).not.toBeInTheDocument();
+    await userEvent.click(folder);
+    expect(folder).toBeChecked();
     expect(screen.getByRole("combobox", { name: "sharing.mailboxSelection" })).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "sharing.manageGenericMailbox" })).not.toBeInTheDocument();
     await waitFor(() => expect(pending).toHaveBeenLastCalledWith(false));
@@ -84,11 +92,11 @@ describe("SubscriptionFamilySharingFields isolated seat sharing", () => {
     expect(screen.getByRole("option", { name: "netflix16@example.com" })).toBeInTheDocument();
     expect(screen.queryByText("netflix16@example.com · netflix16@example.com")).not.toBeInTheDocument();
   });
-  it("allows saving a selected mailbox when a general link must be created", async () => {
+  it("asks for a folder without creating a general link", async () => {
     const pending = vi.fn();
     mocks.links.mockResolvedValue({ links: [] });
     render(<Harness onPendingChange={pending} />);
-    expect(await screen.findByText("sharing.mailboxLinkWillCreate")).toBeInTheDocument();
+    expect(await screen.findByText("sharing.memberFolders")).toBeInTheDocument();
     await waitFor(() => expect(pending).toHaveBeenLastCalledWith(false));
   });
   it("keeps the platform login account independent when selecting a forwarding mailbox", async () => {

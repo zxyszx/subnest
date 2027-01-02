@@ -7,12 +7,10 @@ import (
 	"github.com/pocketbase/pocketbase/core"
 	"net/http"
 	"net/url"
-	"strings"
-	"time"
+	"slices"
 )
 
-// Each member gets an independent upstream grant, using the configured public
-// link's scope. Never share a grant whose revocation would affect other members.
+// Internal grants are created only from an explicit family mailbox scope.
 func ensureMemberInboxLink(app core.App, userID, seatID string) error {
 	return ensureMemberInboxLinkWithRequest(app, userID, seatID, requestNewSzxcn)
 }
@@ -38,23 +36,32 @@ func ensureMemberInboxLinkWithRequest(app core.App, userID, seatID string, reque
 	if existing, _ := app.FindFirstRecordByFilter("shared_inbox_links", "user={:user} && seatId={:seat} && status='active'", dbx.Params{"user": userID, "seat": seatID}); existing != nil {
 		return nil
 	}
-	configured, err := url.Parse(sub.GetString("sharingVerificationLink"))
-	if err != nil {
-		return err
-	}
-	key := strings.TrimPrefix(configured.Path, "/s/")
-	if key == "" {
-		return nil
-	}
-	source, err := app.FindFirstRecordByFilter("shared_inbox_links", "user={:user} && shortKeyHash={:hash} && status='active' && (seatId='' || seatId=null)", dbx.Params{"user": userID, "hash": tokenHash(key)})
-	if err != nil {
-		return nil
-	}
-	if expiry := source.GetString("expiresAt"); expiry != "" {
-		parsed, parseErr := time.Parse(time.RFC3339, expiry)
-		if parseErr != nil || !parsed.After(time.Now()) {
-			return nil
+	configuredMailbox, configuredFolders := familyMailbox(sub)
+	var source *core.Record
+	if mailbox, folders := configuredMailbox, configuredFolders; mailbox != "" && len(folders) > 0 {
+		boxes, err := fetchNewSzxcnPages[newszxcnMailbox]("/api/open/v1/subnest/mailboxes", func(path string) ([]byte, error) { return request(app, userID, http.MethodGet, path, nil) })
+		if err != nil {
+			return err
 		}
+		collection, err := app.FindCollectionByNameOrId("shared_inbox_links")
+		if err != nil {
+			return err
+		}
+		source = core.NewRecord(collection)
+		for _, box := range boxes {
+			if box.ID == mailbox {
+				source.Set("mailboxAddress", box.Address)
+				break
+			}
+		}
+		if source.GetString("mailboxAddress") == "" {
+			return fmt.Errorf("configured mailbox unavailable")
+		}
+		source.Set("mailboxId", mailbox)
+		source.Set("folderIds", folders)
+		source.Set("windowMinutes", familyMailboxWindow(sub))
+	} else {
+		return nil
 	}
 	version, err := inboxSeatVersion(app, userID, seatID, source.GetString("mailboxId"), source.GetString("mailboxAddress"))
 	if err != nil {
@@ -76,6 +83,21 @@ func ensureMemberInboxLinkWithRequest(app core.App, userID, seatID string, reque
 			if checkErr != nil || current != version {
 				return fmt.Errorf("member changed during link creation")
 			}
+			latest, err := tx.FindRecordById("subscriptions", sub.Id)
+			if err != nil {
+				return err
+			}
+			mailbox, folders := familyMailbox(latest)
+			if familyMailboxWindow(latest) != familyMailboxWindow(sub) || mailbox != configuredMailbox || !slices.Equal(folders, configuredFolders) || familyVerificationMode(latest) != "email" || !latest.GetBool("familySharingEnabled") {
+				return fmt.Errorf("mailbox scope changed")
+			}
+			links, err := tx.FindAllRecords("shared_inbox_links", dbx.HashExp{"user": userID, "seatId": seatID, "status": "active"})
+			if err != nil {
+				return err
+			}
+			if len(links) > 0 {
+				return fmt.Errorf("member link already exists")
+			}
 			collection, findErr := tx.FindCollectionByNameOrId("shared_inbox_links")
 			if findErr != nil {
 				return findErr
@@ -91,4 +113,19 @@ func ensureMemberInboxLinkWithRequest(app core.App, userID, seatID string, reque
 		_, _ = request(app, userID, http.MethodDelete, "/api/open/v1/subnest/grants/"+url.PathEscape(grant.ID), nil)
 	}
 	return err
+}
+
+// Provision only eligible seats after the subscription transaction has committed.
+func syncScopedInboxSeats(app core.App, sub *core.Record, ensure func(core.App, string, string) error) {
+	owner := sub.GetString("user")
+	seats, err := app.FindAllRecords("sharing_seats", dbx.NewExp("user={:owner} AND status='active' AND sharingAccount IN (SELECT id FROM sharing_accounts WHERE user={:owner} AND subscription={:sub})", dbx.Params{"owner": owner, "sub": sub.Id}))
+	if err != nil {
+		app.Logger().Warn("cannot list subscription seats", "subscription", sub.Id)
+		return
+	}
+	for _, seat := range seats {
+		if err := ensure(app, owner, seat.Id); err != nil {
+			app.Logger().Warn("member verification link setup failed", "seatId", seat.Id)
+		}
+	}
 }

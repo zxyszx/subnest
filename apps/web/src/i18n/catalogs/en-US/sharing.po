@@ -1443,7 +1443,7 @@ msgstr "{count} inactive"
 
 #. js-lingui-explicit-id
 msgid "sharing.selectVacancy"
-msgstr "Select a vacant seat to add a member. Manage and clear red seats before reassigning them."
+msgstr "Select a vacant seat. Clear red seats before reuse."
 
 #. js-lingui-explicit-id
 msgid "sharing.noVacancies"
@@ -1686,3 +1686,255 @@ msgstr "The total must cover net receipts. Check the payment and refund records.
 #. js-lingui-explicit-id
 msgid "sharing.ledgerAmountRange"
 msgstr "{action} amount must be greater than 0 and at most {limit}."
+
+#. js-lingui-explicit-id
+msgid "sharing.members"
+msgstr "User management"
+
+#. js-lingui-explicit-id
+msgid "sharing.memberDesc"
+msgstr "Manage seats and payments by user"
+
+#. js-lingui-explicit-id
+msgid "sharing.memberAdd"
+msgstr "New user"
+
+#. js-lingui-explicit-id
+msgid "sharing.memberBind"
+msgstr "Assign seats"
+
+#. js-lingui-explicit-id
+msgid "sharing.memberLookup"
+msgstr "Search users, contacts or platforms"
+
+#. js-lingui-explicit-id
+msgid "sharing.memberSelect"
+msgstr "Select seats for the same person. The existing link will show this selection."
+
+#. js-lingui-explicit-id
+msgid "sharing.memberNameLabel"
+msgstr "User name"
+
+#. js-lingui-explicit-id
+msgid "sharing.memberFree"
+msgstr "Unassigned"
+
+#. js-lingui-explicit-id
+msgid "sharing.memberCharge"
+msgstr "Period charge"
+
+#. js-lingui-explicit-id
+msgid "sharing.memberHistory"
+msgstr "Billing history"
+
+#. js-lingui-explicit-id
+msgid "sharing.memberUser"
+msgstr "User"
+
+#. js-lingui-explicit-id
+msgid "sharing.memberServices"
+msgstr "Services and seats"
+
+#. js-lingui-explicit-id
+msgid "sharing.memberEnd"
+msgstr "Expires"
+
+#. js-lingui-explicit-id
+msgid "sharing.memberAction"
+msgstr "Actions"
+
+#. js-lingui-explicit-id
+msgid "sharing.memberEmpty"
+msgstr "No matching records"
+
+#. js-lingui-explicit-id
+msgid "sharing.memberFailed"
+msgstr "Could not apply changes. Refresh and check seat ownership and dates."
+
+#. js-lingui-explicit-id
+msgid "sharing.memberCopy"
+msgstr "Copy user link"
+
+#. js-lingui-explicit-id
+msgid "sharing.memberReset"
+msgstr "Reset user link"
+
+#. js-lingui-explicit-id
+msgid "sharing.memberRevoke"
+msgstr "Disable user link"
+
+#. js-lingui-explicit-id
+msgid "sharing.memberConfirm"
+msgstr "The old link will stop working immediately. Continue?"
+
+#. js-lingui-explicit-id
+msgid "sharing.memberSaved"
+msgstr "Saved"
+
+#. js-lingui-explicit-id
+msgid "sharing.memberPortal"
+msgstr "My subscriptions"
+
+#. js-lingui-explicit-id
+msgid "sharing.memberInvalid"
+msgstr "Link expired or unavailable"
+
+#. js-lingui-explicit-id
+msgid "sharing.memberFuture"
+msgstr "Upcoming"
+
+#. js-lingui-explicit-id
+msgid "sharing.memberAll"
+msgstr "All"
+
+#. js-lingui-explicit-id
+msgid "sharing.memberWeek"
+msgstr "Within 7 days"
+
+#. js-lingui-explicit-id
+msgid "sharing.memberMonth"
+msgstr "Within 30 days"
+
+#. js-lingui-explicit-id
+msgid "sharing.memberExpired"
+msgstr "Expired"
+
+#. js-lingui-explicit-id
+msgid "sharing.memberNewSeat"
+msgstr "Register a seat"
+
+#. js-lingui-explicit-id
+msgid "sharing.memberRenew"
+msgstr "Renewals"
+
+#. js-lingui-explicit-id
+msgid "sharing.memberFull"
+msgstr "Full view"
+
+#. js-lingui-explicit-id
+msgid "sharing.memberLink"
+msgstr "Subscription link"
+
+#. js-lingui-explicit-id
+msgid "sharing.memberNoSeats"
+msgstr "No seats assigned"
+
+#. js-lingui-explicit-id
+msgid "sharing.memberFolders"
+msgstr "Choose the folders to share for this service."
+
+#. js-lingui-explicit-id
+msgid "sharing.memberDateHelp"
+msgstr "Correct dates without changing payments. Use Renew to start a new period."
+
+#. js-lingui-explicit-id
+msgid "sharing.memberUnlink"
+msgstr "Changing contact details unlinks this seat. Clear the seat before replacing its occupant."
+
+#. js-lingui-explicit-id
+msgid "sharing.memberOld"
+msgstr "Past seat"
+
+#. js-lingui-explicit-id
+msgid "sharing.memberArchive"
+msgstr "Inactive or ended"
+
+#. js-lingui-explicit-id
+msgid "sharing.memberRole"
+msgstr "Subscription details only. Mail and verification require separate authorization."
+
+#. js-lingui-explicit-id
+msgid "sharing.memberSort"
+msgstr "Default order"
+
+#. js-lingui-explicit-id
+msgid "sharing.memberPlatform"
+msgstr "Platform"
+
+#. js-lingui-explicit-id
+msgid "sharing.memberDue"
+msgstr "Expiry"
+
+#. js-lingui-explicit-id
+msgid "sharing.memberLeft"
+msgstr "{days} days left"
+
+#. js-lingui-explicit-id
+msgid "sharing.userLink"
+msgstr "User link"
+
+#. js-lingui-explicit-id
+msgid "sharing.planSeat"
+msgstr "Plan / seat"
+
+#. js-lingui-explicit-id
+msgid "sharing.memberRecent"
+msgstr "Joined recently"
+
+#. js-lingui-explicit-id
+msgid "sharing.memberPending"
+msgstr "Awaiting payment"
+
+#. js-lingui-explicit-id
+msgid "sharing.memberOverdue"
+msgstr "Overdue"
+
+#. js-lingui-explicit-id
+msgid "sharing.previousStep"
+msgstr "Back"
+
+#. js-lingui-explicit-id
+msgid "sharing.memberResetCopyFailed"
+msgstr "Link reset. The old link has expired. Copy the new link again."
+
+#. js-lingui-explicit-id
+msgid "sharing.memberRead"
+msgstr "Check verification mail"
+
+#. js-lingui-explicit-id
+msgid "sharing.memberCode"
+msgstr "Get code"
+
+#. js-lingui-explicit-id
+msgid "sharing.memberMailEmpty"
+msgstr "No verification messages"
+
+#. js-lingui-explicit-id
+msgid "sharing.memberUnavailable"
+msgstr "Unavailable. Refresh and try again."
+
+#. js-lingui-explicit-id
+msgid "sharing.leaveAtExpiry"
+msgstr "Ends at expiry"
+
+#. js-lingui-explicit-id
+msgid "sharing.leaveAtExpiryHelp"
+msgstr "Access ends after {date}. The seat remains assigned until you mark it vacant."
+
+#. js-lingui-explicit-id
+msgid "sharing.memberDelete"
+msgstr "Delete user"
+
+#. js-lingui-explicit-id
+msgid "sharing.memberDeleteBlocked"
+msgstr "Delete user (vacate seats first)"
+
+#. js-lingui-explicit-id
+msgid "sharing.memberDeleteConfirm"
+msgstr "Delete {name}? The link will be invalidated permanently. Billing records will be retained."
+
+#. js-lingui-explicit-id
+msgid "sharing.memberNoSubscriptions"
+msgstr "No subscriptions"
+
+#. js-lingui-explicit-id
+msgid "sharing.memberNotConfigured"
+msgstr "Not configured"
+
+#. js-lingui-explicit-id
+msgid "sharing.mailCount"
+msgstr "{count} messages"
+
+#. js-lingui-explicit-id
+msgid "sharing.mailWindowHint"
+msgstr "The window rolls forward with time. Email remains available through the last day of the seat period."

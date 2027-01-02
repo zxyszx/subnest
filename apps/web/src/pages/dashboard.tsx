@@ -50,7 +50,7 @@ import {
 } from "@/lib/sharing-financials";
 import { buildUpcomingReminderItems } from "@/modules/subscriptions/domain/upcoming-reminders";
 import { lazy, Suspense, useEffect, useMemo, useState } from "react";
-import { OperationsPanel } from "@/components/dashboard/operations-panels";
+import { PlatformOccupancy, OperationsPanel } from "@/components/dashboard/operations-panels";
 import { buildOperationsOverview } from "@/modules/subscriptions/domain/operations-overview";
 import Link from "@/components/router-link";
 import { DeferredRenewSubscriptionDialog } from "@/components/renew-subscription-dialog-loader";
@@ -247,7 +247,7 @@ export default function Index() {
         data-testid="operations-dashboard"
       >
         <WorkspacePageHeading
-          title={t("dashboard.overview")}
+          title={t("nav.dashboard")}
           description={t("dashboard.overviewHint")}
           actions={<DashboardClock timeZone={timeZone} />}
         />
@@ -257,6 +257,56 @@ export default function Index() {
           </p>
         )}
 
+        <div
+          className="workspace-summary mb-3 grid grid-cols-2 gap-3 lg:grid-cols-4"
+          data-testid="dashboard-stat-grid"
+        >
+          <StatCard
+            data-testid="dashboard-stat-sharing-income"
+            title={t("dashboard.averageIncome")}
+            value={formatAmount(sharingIncome)}
+            icon={<CircleDollarSign />}
+            variant="primary"
+            density="dashboard"
+          />
+          <StatCard
+            data-testid="dashboard-stat-monthly-spend"
+            title={t("dashboard.monthlySpend")}
+            value={formatAmount(totalMonthly)}
+            subtitle={t("dashboard.monthlySpendSubtitle", {
+              amount: formatAmount(totalDaily),
+              rates: ratesLoading
+                ? t("dashboard.ratesLoading")
+                : t("dashboard.realTimeRates", { currency: defaultCurrency }),
+            })}
+            icon={<CreditCard />}
+            density="dashboard"
+          />
+          <StatCard
+            data-testid="dashboard-stat-sharing-profit"
+            title={t("dashboard.averageNetIncome")}
+            value={formatAmount(netIncome)}
+            icon={<ReceiptText />}
+            variant={netIncome >= 0 ? "primary" : "warning"}
+            density="dashboard"
+          />
+          <Link
+            href="/sharing?status=available"
+            className="min-w-0 focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <StatCard
+              data-testid="dashboard-stat-vacancies"
+              title={t("dashboard.vacancies")}
+              value={overview.vacancies}
+              subtitle={t("dashboard.capacity", {
+                used: overview.occupied,
+                total: overview.capacity,
+              })}
+              icon={<UsersRound />}
+              density="dashboard"
+            />
+          </Link>
+        </div>
         <div className="mb-5 shrink-0">
           <OperationsPanel
             todayCount={
@@ -273,8 +323,9 @@ export default function Index() {
         </div>
         <div
           data-testid="dashboard-renewal-workspace"
-          className="grid min-h-0 min-w-0 gap-4 text-card-foreground lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] lg:items-start"
+          className="grid min-h-0 min-w-0 gap-4 text-card-foreground lg:grid-cols-2 lg:items-start"
         >
+          <div className="contents lg:grid lg:min-w-0 lg:gap-4">
           <section
             className="dashboard-renewal-panel flex min-h-0 min-w-0 flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-card"
             id="dashboard-subscription-renewals"
@@ -323,6 +374,10 @@ export default function Index() {
               />
             </div>
           </section>
+            {overview.platforms.length > 0 && subscriptionRenewals.length < 3 && (
+              <PlatformOccupancy platforms={overview.platforms} />
+            )}
+          </div>
           <section
             id="dashboard-member-renewals"
             className="dashboard-renewal-panel flex min-h-0 min-w-0 flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-card"
@@ -355,56 +410,6 @@ export default function Index() {
               />
             </div>
           </section>
-        </div>
-        <div
-          className="workspace-summary mt-5 grid grid-cols-2 gap-3 lg:grid-cols-4"
-          data-testid="dashboard-stat-grid"
-        >
-          <StatCard
-            data-testid="dashboard-stat-sharing-income"
-            title={t("dashboard.averageIncome")}
-            value={formatAmount(sharingIncome)}
-            icon={<CircleDollarSign />}
-            variant="primary"
-            density="dashboard"
-          />
-          <StatCard
-            data-testid="dashboard-stat-monthly-spend"
-            title={t("dashboard.monthlySpend")}
-            value={formatAmount(totalMonthly)}
-            subtitle={t("dashboard.monthlySpendSubtitle", {
-              amount: formatAmount(totalDaily),
-              rates: ratesLoading
-                ? t("dashboard.ratesLoading")
-                : t("dashboard.realTimeRates", { currency: defaultCurrency }),
-            })}
-            icon={<CreditCard />}
-            density="dashboard"
-          />
-          <StatCard
-            data-testid="dashboard-stat-sharing-profit"
-            title={t("dashboard.averageNetIncome")}
-            value={formatAmount(netIncome)}
-            icon={<ReceiptText />}
-            variant={netIncome >= 0 ? "primary" : "warning"}
-            density="dashboard"
-          />
-          <Link
-            href="/sharing?status=available"
-            className="min-w-0 focus-visible:ring-2 focus-visible:ring-ring"
-          >
-            <StatCard
-              data-testid="dashboard-stat-vacancies"
-              title={t("dashboard.vacancies")}
-              value={overview.vacancies}
-              subtitle={t("dashboard.capacity", {
-                used: overview.occupied,
-                total: overview.capacity,
-              })}
-              icon={<UsersRound />}
-              density="dashboard"
-            />
-          </Link>
         </div>
       </main>
 

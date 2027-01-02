@@ -38,6 +38,9 @@ func ensureSharingCollections(app core.App, users *core.Collection) error {
 	if err := ensureSharingExpensesCollection(app, users, accounts); err != nil {
 		return err
 	}
+	if err := ensureMemberCollections(app, users); err != nil {
+		return err
+	}
 	return ensureSharingBackupMetadata(app)
 }
 
@@ -139,6 +142,7 @@ func ensureSharingSeatsCollection(app core.App, users, accounts *core.Collection
 			&core.NumberField{Name: "billingMonths", OnlyInt: true, Min: &minOne, Max: &maxBillingMonths},
 			sharingDateField("startDate", false),
 			sharingDateField("expiresAt", false),
+			&core.BoolField{Name: "leaveAtExpiry"},
 			&core.SelectField{Name: "status", Required: true, Values: []string{"vacant", "active", "paused", "archived"}},
 			&core.TextField{Name: "notes", Max: sharingNotesMaxLength},
 		}

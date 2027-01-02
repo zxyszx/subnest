@@ -24,7 +24,7 @@ export function useCreateSharingAccount() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (input: SharingAccountCreate) => sharingService.create(input),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: sharingQueryKeys.accounts }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: sharingQueryKeys.all }),
   });
 }
 
@@ -53,7 +53,7 @@ export function useUpdateSharingSeat(accountId: string) {
     mutationFn: ({ seatId, input }: { seatId: string; input: SharingSeatUpdate }) => sharingService.updateSeat(seatId, input),
     onSuccess: (detail) => {
       queryClient.setQueryData(sharingQueryKeys.detail(accountId), detail);
-      void queryClient.invalidateQueries({ queryKey: sharingQueryKeys.accounts });
+      void queryClient.invalidateQueries({ queryKey: sharingQueryKeys.all });
       void queryClient.invalidateQueries({ queryKey: ["sharing-ledger"] });
     },
   });
@@ -77,7 +77,7 @@ export function useUpdateSharingAccount(accountId: string) {
     mutationFn: (input: SharingAccountUpdate) => sharingService.updateAccount(accountId, input),
     onSuccess: (detail) => {
       queryClient.setQueryData(sharingQueryKeys.detail(accountId), detail);
-      void queryClient.invalidateQueries({ queryKey: sharingQueryKeys.accounts });
+      void queryClient.invalidateQueries({ queryKey: sharingQueryKeys.all });
     },
   });
 }
