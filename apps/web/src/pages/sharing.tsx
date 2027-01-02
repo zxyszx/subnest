@@ -48,7 +48,7 @@ export default function Sharing() {
   const defaultCurrency = settingsQuery.data?.settings.defaultCurrency ?? "CNY";
   const today = useZonedToday(settingsQuery.data?.settings.timezone ?? "UTC");
   const { convert } = useExchangeRates(settingsQuery.data?.settings.exchangeRateProvider);
-  const [initialAction, setInitialAction] = useState<"ledger" | "move" | "links" | SharingSeat | null>(null);
+  const [initialAction, setInitialAction] = useState<"ledger" | "move" | SharingSeat | null>(null);
   const [selectedAccount, setSelectedAccount] = useState<SharingAccount | null>(null);
   const [view, setView] = useState<"grid" | "list">("grid");
   const [picking, setPicking] = useState(false);

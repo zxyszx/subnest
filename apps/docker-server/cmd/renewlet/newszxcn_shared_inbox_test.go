@@ -96,12 +96,12 @@ func TestSeatInboxProxyFailsClosedWithoutUpstreamRequest(t *testing.T) {
 		t.Fatal(err)
 	}
 	response = serveTestRequest(t, app, http.MethodGet, "/api/shared-inbox/missing-seat-key/messages", "", "")
-	if response.Code != http.StatusForbidden {
+	if response.Code != http.StatusNotFound {
 		t.Fatalf("expired link status = %d", response.Code)
 	}
 }
 
-func TestSeatInboxCreationAllowsPermanentLinksAndRequiresAdmin(t *testing.T) {
+func TestSeatInboxLegacyCreationRemoved(t *testing.T) {
 	app := newSchemaTestApp(t)
 	if err := ensureSchema(app); err != nil {
 		t.Fatal(err)
@@ -110,11 +110,11 @@ func TestSeatInboxCreationAllowsPermanentLinksAndRequiresAdmin(t *testing.T) {
 	_, userToken := createRouteTestUser(t, app, "user")
 	body := `{"mailboxId":"mailbox","seatId":"seat","folderIds":["inbox"],"windowMinutes":30}`
 	response := serveTestRequest(t, app, http.MethodPost, "/api/app/admin/shared-inbox-links", body, adminToken)
-	if response.Code == http.StatusBadRequest {
-		t.Fatalf("permanent seat link was rejected: %s", response.Body.String())
+	if response.Code != http.StatusNotFound {
+		t.Fatalf("legacy endpoint available: %s", response.Body.String())
 	}
 	response = serveTestRequest(t, app, http.MethodPost, "/api/app/admin/shared-inbox-links", body, userToken)
-	if response.Code != http.StatusForbidden {
+	if response.Code != http.StatusNotFound {
 		t.Fatalf("non-admin status = %d", response.Code)
 	}
 }

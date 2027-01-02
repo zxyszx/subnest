@@ -74,7 +74,7 @@ vi.mock("@/i18n/I18nProvider", () => ({
         "nav.settings": "设置",
         "nav.sharing": "会员共享",
         "nav.funds": "资金管理",
-        "nav.expenses": "费用信息",
+        "sharing.members": "用户管理",
         "nav.statistics": "统计",
         "nav.subscriptions": "订阅服务",
         "system.badgeUpdate": "可更新到 v{version}",
@@ -338,7 +338,9 @@ describe("Header system version entry", () => {
     await user.click(trigger);
     const nav = screen.getByTestId("app-header-mobile-nav");
     expect(within(nav).getAllByRole("link")).toHaveLength(9);
-    expect(nav.querySelector('a[href="/members"]')).toBeNull();
+    expect(nav.querySelector('a[href="/expenses"]')).toBeNull();
+    const paths = within(nav).getAllByRole("link").map(link => link.getAttribute("href"));
+    expect(paths[paths.indexOf("/sharing") + 1]).toBe("/users");
     expect(nav).not.toHaveClass("fixed", "bottom-0");
     expect(within(nav).getByRole("link", { name: "订阅服务" })).toHaveAttribute("href", "/subscriptions");
     expect(within(nav).getByRole("link", { name: "会员共享" })).toBeInTheDocument();

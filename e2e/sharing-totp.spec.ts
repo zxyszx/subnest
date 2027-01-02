@@ -2,7 +2,7 @@ import { expect, test } from "./support/test";
 import { createProductSubscriptionSeed, deleteProductSubscriptionsByName, productApiFetch } from "./support/product-api";
 import { SUBSCRIPTION_SEARCH_PLACEHOLDER, uniqueE2EName } from "./support/subscriptions";
 
-test("family 2FA matches accounts, wraps long emails and shows general and seat links", async ({ page }, testInfo) => {
+test("family 2FA matches accounts, wraps long emails and verifies a member link after parent billing is due", async ({ page }, testInfo) => {
   const name = uniqueE2EName(testInfo, "family-totp");
   const account = "primevideo02.long-family-account-name@verification.example.test";
   let otpId = "";
@@ -61,11 +61,13 @@ test("family 2FA matches accounts, wraps long emails and shows general and seat 
       body: { memberName: "Member 2", contact: "", contactType: "", monthlyPrice: "5", currency: "CNY", billingMonths: 1, startDate: "2026-01-01", expiresAt: "2099-01-01", status: "paused", notes: "", paymentStatus: "paid" },
     });
     expect(paused.ok, paused.body).toBe(true);
-    const generated = await productApiFetch(page, `/api/app/sharing/accounts/${family.id}/totp-links`);
-    expect(generated.ok, generated.body).toBe(true);
-    const generatedLinks = (generated.json as { data: { links: { seatId: string; path: string; expiresAt: string | null }[] } }).data.links;
-    expect(generatedLinks).toHaveLength(3);
-    expect(generatedLinks.every((link) => link.expiresAt === null)).toBe(true);
+    const directory = await productApiFetch(page, "/api/app/sharing/members");
+    expect(directory.ok, directory.body).toBe(true);
+    const profile = (directory.json as { data: { items: { profile: string; seat: { id: string } }[] } }).data.items.find(item => item.seat.id === seats[0]!.id)!.profile;
+    const copied = await productApiFetch(page, "/api/app/sharing/members", { method: "POST", body: { action: "copy", id: profile } });
+    expect(copied.ok, copied.body).toBe(true);
+    const key = (copied.json as { data: { key: string } }).data.key;
+    expect(key).toHaveLength(12);
     await page.goto("/sharing");
     const sharingRow = page.getByTestId("sharing-mobile-account").filter({ hasText: account });
     await expect(sharingRow.getByText("2/2", { exact: true })).toBeVisible();
@@ -74,67 +76,19 @@ test("family 2FA matches accounts, wraps long emails and shows general and seat 
     await expect(sharingRow).toBeHidden();
     await page.getByRole("button", { name: "有空位", exact: true }).click();
     await expect(sharingRow).toBeVisible();
-    const publicLink = generatedLinks.find((link) => !link.seatId)!;
-    await page.goto(publicLink.path);
-    await expect(page.getByText(account, { exact: true })).toBeVisible();
-    await page.getByRole("button", { name: "显示密码", exact: true }).click();
-    await expect(page.getByText("e2e-only-password", { exact: true })).toBeVisible();
+    await page.goto("/u#" + key);
+    const details = page.locator("#member-details");
+    await expect(details).toContainText(account);
+    await details.getByRole("button", { name: /显示密码|查看密码/ }).click();
+    await expect(details).toContainText("e2e-only-password");
+    await details.getByRole("button", { name: "获取验证码" }).click();
+    await expect(details.locator("output")).toHaveText(/^\d{6}$/);
     await page.goto("/sharing");
     await sharingRow.getByRole("button", { name: /^账号资料 ·/ }).click({ position: { x: 8, y: 8 } });
     const memberDialog = page.getByRole("dialog", { name: "管理车友", exact: true });
-    const memberLinkButton = memberDialog.getByRole("button", { name: "辅助验证", exact: true });
-    await memberLinkButton.click();
-    const dialog = page.getByRole("dialog", { name: "辅助验证", exact: true });
-    const targetLink = dialog.locator(`[data-seat-links-table] [data-link-seat="${seats[0]!.id}"]`);
-    await expect(targetLink).toBeVisible();
-    await dialog.getByRole("button", { name: "车位", exact: true }).click();
-    await expect(memberLinkButton).toBeFocused();
-    await memberLinkButton.click();
-    await expect(dialog.getByRole("heading", { name: /公共验证链接/ })).toBeVisible();
-    await expect(dialog.locator("[data-link-seat][data-selected=true]")).toHaveCount(0);
-    await expect(dialog.getByRole("textbox", { name: "公共验证链接", exact: true })).not.toBeFocused();
-    await expect(dialog.locator("[data-seat-links-table]").getByRole("button", { name: "更多链接操作", exact: true })).toHaveCount(1);
-    const desktopSeatList = dialog.locator("[data-seat-links-table]");
-    await expect.poll(() => desktopSeatList.evaluate((element) => element.scrollWidth - element.clientWidth)).toBeLessThanOrEqual(1);
-    await expect(desktopSeatList.getByText(/车位 1/)).toBeVisible();
-    await expect(desktopSeatList.getByText(/车位 2/)).toBeVisible();
-    await expect(desktopSeatList.getByText("2099-01-01", { exact: true })).toHaveCount(2);
-    await page.evaluate(() => {
-      Object.defineProperty(navigator, "clipboard", { configurable: true, value: {
-        writeText: async (value: string) => { document.body.dataset["copiedSeatInfo"] = value; },
-      } });
-    });
-    await desktopSeatList.getByRole("button", { name: "复制上车信息", exact: true }).first().click();
-    await expect.poll(() => page.evaluate(() => document.body.dataset["copiedSeatInfo"] ?? "")).toContain("查看验证码：http");
-    const copiedInfo = await page.evaluate(() => document.body.dataset["copiedSeatInfo"] ?? "");
-    expect(copiedInfo).not.toContain("车位分享：");
-    expect(copiedInfo).toContain(`登录账号：${account}`);
-    expect(copiedInfo).toContain("到期时间：2099-01-01");
-    await page.evaluate(() => document.documentElement.classList.remove("dark"));
-    await expect(page.locator("html")).not.toHaveClass(/dark/);
-    await dialog.screenshot({ path: testInfo.outputPath("totp-links-desktop.png") });
-    await dialog.locator("[data-seat-links-table]").getByRole("button", { name: "更多链接操作", exact: true }).first().click();
-    await page.getByRole("menuitem", { name: "重置链接", exact: true }).click();
-    await page.getByRole("alertdialog").getByRole("button", { name: "确认", exact: true }).click();
-    await expect(dialog.locator("[data-seat-links-table]").getByRole("button", { name: "更多链接操作", exact: true }).first()).toBeEnabled();
-    await page.setViewportSize({ width: 375, height: 812 });
-    await expect(dialog).toBeVisible();
-    const seatScrollArea = dialog.locator("[data-seat-links-scroll]");
-    expect(await seatScrollArea.evaluate((element) => element.scrollWidth <= element.clientWidth + 1)).toBe(true);
-    await expect(seatScrollArea).toHaveCSS("overflow-y", "auto");
-    await seatScrollArea.evaluate((element) => { element.scrollTop = element.scrollHeight; });
-    expect(await seatScrollArea.evaluate((element) => element.scrollHeight <= element.clientHeight || element.scrollTop > 0)).toBe(true);
-    await dialog.screenshot({ path: testInfo.outputPath("totp-links-mobile.png") });
-    await dialog.getByRole("button", { name: "车位", exact: true }).click();
-    const mobileMemberLink = memberLinkButton;
-    await mobileMemberLink.click();
-    await expect(dialog.locator(`[data-seat-links-cards] [data-link-seat="${seats[0]!.id}"]`)).toBeVisible();
-    await dialog.getByRole("button", { name: "车位", exact: true }).click();
-    await expect(mobileMemberLink).toBeFocused();
-    await mobileMemberLink.click();
-    await page.setViewportSize({ width: 1440, height: 900 });
-    await page.evaluate(() => document.documentElement.classList.add("dark"));
-    await dialog.screenshot({ path: testInfo.outputPath("totp-links-dark.png") });
+    await expect(memberDialog.getByRole("button", {name:"辅助验证"})).toHaveCount(0);
+    await memberDialog.getByRole("button", {name:"编辑家庭共享"}).click();
+    await expect(page.getByRole("radio", {name:"在线 2FA 验证"})).toBeVisible();
   } finally {
     await page.goto("/subscriptions");
     await expect(page.getByPlaceholder(SUBSCRIPTION_SEARCH_PLACEHOLDER)).toBeVisible();

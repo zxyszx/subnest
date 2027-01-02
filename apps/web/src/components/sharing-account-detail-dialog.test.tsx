@@ -248,7 +248,10 @@ describe("SharingAccountDetailDialog account credentials", () => {
     expect(screen.queryByRole("button", { name: "sharing.twoMonths" })).not.toBeInTheDocument();
     expect(screen.queryByRole("spinbutton", { name: "sharing.customMonths" })).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "sharing.active" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "sharing.paused" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "sharing.paused" })).not.toBeInTheDocument();
+    const leaving = screen.getByRole("button", { name: "sharing.leaveAtExpiry" });
+    await user.click(leaving);
+    expect(leaving).toHaveAttribute("aria-pressed", "true");
     expect(screen.getByRole("button", { name: "sharing.vacant" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "sharing.archived" })).not.toBeInTheDocument();
     await user.clear(screen.getByRole("textbox", { name: "sharing.periodCharge" }));
@@ -264,6 +267,7 @@ describe("SharingAccountDetailDialog account credentials", () => {
     await waitFor(() => expect(mocks.updateSeat).toHaveBeenCalledTimes(1));
     const saved = mocks.updateSeat.mock.calls[0]?.[0];
     expect(saved?.seatId).toBe("seat-2");
+    expect(saved?.input).toMatchObject({ status: "active", leaveAtExpiry: true });
     expect(saved?.input).toMatchObject({
       contactType: "xianyu",
       billingAmount: "15",

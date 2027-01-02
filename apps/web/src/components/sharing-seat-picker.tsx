@@ -29,7 +29,7 @@ export function SharingSeatPicker({ open, onOpenChange, onPick, accounts, detail
   onOpenChange: (open: boolean) => void;
   onPick: (selection: { account: SharingAccount; seat: SharingSeat }) => void;
   accounts: SharingAccount[];
-  details: ReadonlyMap<string, SharingAccountDetail>;
+  details: ReadonlyMap<string, Pick<SharingAccountDetail, "seats">>;
   pending: boolean;
   failed: boolean;
 }) {
@@ -74,16 +74,12 @@ export function SharingSeatPicker({ open, onOpenChange, onPick, accounts, detail
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className={platform === null ? "max-w-2xl bg-card" : "max-w-[min(80rem,80vw)] bg-card max-md:max-w-full"} closeLabel={t("common.close")}>
+      <DialogContent layout="frame" className="h-[min(31rem,88dvh)] max-w-2xl bg-card max-sm:gap-3 max-sm:p-4" closeLabel={t("common.close")}>
         <DialogHeader>
-          <DialogTitle>{t("sharing.addTenant")}</DialogTitle>
+          <DialogTitle>{t("sharing.addTenant")} <span className="ml-2 text-xs font-normal tabular-nums text-muted-foreground">{platform === null ? 1 : 2} / {2}</span></DialogTitle>
           <DialogDescription>{platform === null ? t("sharing.pickSeat") : t("sharing.selectVacancy")}</DialogDescription>
         </DialogHeader>
         <div className="flex min-w-0 items-center gap-2">
-          {platform !== null && <Button type="button" variant="outline" className="max-w-[42%] px-3"
-            onClick={() => setPlatform(null)} aria-label={t("sharing.allPlatforms")}>
-            <ArrowLeft /><span className="truncate">{displayName(platform)}</span>
-          </Button>}
           <label className="relative min-w-0 flex-1">
             <Search className="pointer-events-none absolute left-3 top-3 size-4 text-muted-foreground" />
             <input type="search" className="h-10 w-full rounded-md border bg-background pl-9 pr-2 text-sm"
@@ -96,13 +92,13 @@ export function SharingSeatPicker({ open, onOpenChange, onPick, accounts, detail
               }} />
           </label>
         </div>
-        <div key={platform === null ? "platforms" : "accounts"} className="min-h-0 min-w-0 space-y-3 overflow-y-auto overscroll-contain p-1">
+        <div key={platform === null ? "platforms" : "accounts"} className="min-h-0 min-w-0 flex-1 space-y-3 overflow-y-auto overscroll-contain p-1">
           {platform === null ? (
             <div className="grid gap-2 sm:grid-cols-2">
               {platforms.map(([name, group]) => (
                 <Button key={name} type="button" variant="outline" className="h-auto min-w-0 justify-start gap-2 bg-card/20 p-3 text-left hover:border-primary aria-pressed:border-primary aria-pressed:bg-primary/10"
                   aria-pressed={choice === name} onClick={() => setChoice(name)}>
-                  <SubscriptionLogo name={displayName(name)} logo={sharingPlatformLogo(name, group.accounts[0]?.account.subscription.logo)} size="sm" />
+                  <SubscriptionLogo name={displayName(name)} logo={sharingPlatformLogo(name, group.accounts[0]?.account.subscription.logo)} size="xs" />
                   <span className="min-w-0 flex-1">
                     <span className="flex items-center gap-2">
                       <span className="truncate font-semibold">{displayName(name)}</span>
@@ -115,26 +111,26 @@ export function SharingSeatPicker({ open, onOpenChange, onPick, accounts, detail
               ))}
             </div>
           ) : (
-            <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,20rem),1fr))] items-start gap-3">
+            <div className="grid grid-cols-1 items-start gap-3">
               {rows.map(({ account, seats, vacancies, inactive }) => (
-                <section key={account.id} className="min-w-0 rounded-xl border bg-card/45 p-3 shadow-sm sm:p-4">
+                <section key={account.id} className="min-w-0 rounded-lg border bg-card p-3 sm:p-4">
                   <div className="flex flex-wrap items-center gap-2">
                     <SubscriptionLogo name={displayName(platform)} logo={sharingPlatformLogo(platform, account.subscription.logo)} size="xs" />
                     <h3 className="truncate text-sm font-semibold">{displayName(platform)} #{account.accountNumber}</h3>
                     {counts({ vacancies, inactive })}
                   </div>
                   <p className="mt-1 break-all text-xs text-muted-foreground">{account.loginAccount}</p>
-                  <div className="mt-3 grid grid-cols-[repeat(auto-fill,minmax(3.4rem,1fr))] gap-1.5 border-t pt-3">
+                  <div className="mt-3 grid grid-cols-[repeat(auto-fit,minmax(4.5rem,1fr))] gap-1.5 border-t pt-3">
                     {seats.map(({ seat, state, vacant, inactive }) => {
                       const label = t(vacant ? "sharing.vacant" : state === "paused" ? "sharing.paused" : inactive ? "expenseService.expired" : "sharing.active");
                       return (
                         <Button key={seat.id} type="button" variant="outline" disabled={!vacant && !inactive}
                           aria-label={t("sharing.seatNumber") + " #" + seat.seatNumber + " " + label}
                           className={"h-14 flex-col gap-0.5 px-0 text-xs disabled:opacity-100 " + (vacant
-                            ? "border-dashed border-foreground/30 bg-card/60 hover:border-primary hover:text-primary"
+                            ? "border-dashed border-primary/50 bg-primary/5 text-primary hover:border-primary hover:text-primary"
                             : inactive
                               ? "border-red-400/50 bg-red-100 text-red-800 hover:bg-red-200 hover:text-red-900 dark:bg-red-950 dark:text-red-200 dark:hover:bg-red-900"
-                              : "border-emerald-500/40 bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200")}
+                              : "border-transparent bg-muted text-muted-foreground")}
                           onClick={() => onPick({ account, seat })}>
                           <span className="font-semibold tabular-nums">#{seat.seatNumber}</span>
                           <span className="text-[11px]">{label}</span>
@@ -151,11 +147,11 @@ export function SharingSeatPicker({ open, onOpenChange, onPick, accounts, detail
           {!pending && !failed && !(platform === null ? platforms.length : rows.length) &&
             <p className="py-5 text-center text-sm text-muted-foreground">{t(groups.size && (platform === null ? platformSearch : accountSearch) ? "common.noMatches" : "sharing.noVacancies")}</p>}
         </div>
-        {platform === null && <div className="flex shrink-0 justify-end gap-3">
+        <div className="flex shrink-0 justify-end gap-3 border-t pt-3">
           <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>{t("common.cancel")}</Button>
-          <Button type="button" disabled={choice === null || !groups.has(choice)}
-            onClick={() => { setAccountSearch(""); setPlatform(choice); }}>{t("sharing.nextStep")}</Button>
-        </div>}
+          {platform === null ? <Button type="button" disabled={choice === null || !groups.has(choice)}
+            onClick={() => { setAccountSearch(""); setPlatform(choice); }}>{t("sharing.nextStep")}</Button> : <Button type="button" variant="outline" onClick={() => setPlatform(null)}><ArrowLeft/>{t("sharing.previousStep")}</Button>}
+        </div>
       </DialogContent>
     </Dialog>
   );

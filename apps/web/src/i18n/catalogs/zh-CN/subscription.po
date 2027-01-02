@@ -226,7 +226,7 @@ msgstr "7 天内订阅续费"
 #. js-lingui-explicit-id
 #: src/i18n/descriptors/subscription.ts:739
 msgid "dashboard.memberRenewalDialogTitle"
-msgstr "7 天内车友续费"
+msgstr "用户续费提醒"
 
 #. js-lingui-explicit-id
 #: src/i18n/descriptors/subscription.ts:553
@@ -866,7 +866,7 @@ msgstr "{label} (Alt+{number})"
 
 #. js-lingui-explicit-id
 msgid "dashboard.averageIncome"
-msgstr "月均收入"
+msgstr "车位收入"
 
 #. js-lingui-explicit-id
 msgid "dashboard.averageNetIncome"
@@ -1930,7 +1930,7 @@ msgstr "按内容匹配"
 #. js-lingui-explicit-id
 #: src/i18n/descriptors/subscription.ts:740
 msgid "dashboard.memberRenewalDialogDescription"
-msgstr "按到期时间排序，查看需要续费或收费的车友。"
+msgstr "按到期时间排序，查看需要续费或收费的用户。"
 
 #. js-lingui-explicit-id
 #: src/i18n/descriptors/subscription.ts:738
@@ -2400,7 +2400,7 @@ msgstr "月均摊销"
 #. js-lingui-explicit-id
 #: src/i18n/descriptors/subscription.ts:706
 msgid "dashboard.monthlySpend"
-msgstr "月均支出"
+msgstr "订阅支出"
 
 #. js-lingui-explicit-id
 #: src/i18n/descriptors/subscription.ts:661
@@ -3655,7 +3655,7 @@ msgstr "车友到期"
 #. js-lingui-explicit-id
 #: src/i18n/descriptors/subscription.ts:723
 msgid "dashboard.memberRenewals"
-msgstr "车友续费"
+msgstr "用户续费"
 
 #. js-lingui-explicit-id
 #: src/i18n/descriptors/subscription.ts:730

@@ -1443,7 +1443,7 @@ msgstr "到期或停用 {count}"
 
 #. js-lingui-explicit-id
 msgid "sharing.selectVacancy"
-msgstr "点击空位添加车友。红色车位可管理原车友，腾空后再添加。"
+msgstr "选择空位添加车友，红色车位需先腾空。"
 
 #. js-lingui-explicit-id
 msgid "sharing.noVacancies"
@@ -1686,3 +1686,255 @@ msgstr "应收加费用不能低于净实收，请核对收款和退款记录。
 #. js-lingui-explicit-id
 msgid "sharing.ledgerAmountRange"
 msgstr "{action}金额须大于 0，且不能超过 {limit}。"
+
+#. js-lingui-explicit-id
+msgid "sharing.members"
+msgstr "用户管理"
+
+#. js-lingui-explicit-id
+msgid "sharing.memberDesc"
+msgstr "管理用户的车位和收费记录"
+
+#. js-lingui-explicit-id
+msgid "sharing.memberAdd"
+msgstr "新增用户"
+
+#. js-lingui-explicit-id
+msgid "sharing.memberBind"
+msgstr "分配车位"
+
+#. js-lingui-explicit-id
+msgid "sharing.memberLookup"
+msgstr "搜索用户、联系方式或平台"
+
+#. js-lingui-explicit-id
+msgid "sharing.memberSelect"
+msgstr "选择属于同一人的车位。更新后，原链接将显示所选车位。"
+
+#. js-lingui-explicit-id
+msgid "sharing.memberNameLabel"
+msgstr "用户名称"
+
+#. js-lingui-explicit-id
+msgid "sharing.memberFree"
+msgstr "未关联"
+
+#. js-lingui-explicit-id
+msgid "sharing.memberCharge"
+msgstr "本期收费"
+
+#. js-lingui-explicit-id
+msgid "sharing.memberHistory"
+msgstr "收费记录"
+
+#. js-lingui-explicit-id
+msgid "sharing.memberUser"
+msgstr "用户名"
+
+#. js-lingui-explicit-id
+msgid "sharing.memberServices"
+msgstr "服务与车位"
+
+#. js-lingui-explicit-id
+msgid "sharing.memberEnd"
+msgstr "到期时间"
+
+#. js-lingui-explicit-id
+msgid "sharing.memberAction"
+msgstr "操作"
+
+#. js-lingui-explicit-id
+msgid "sharing.memberEmpty"
+msgstr "暂无匹配记录"
+
+#. js-lingui-explicit-id
+msgid "sharing.memberFailed"
+msgstr "操作失败，请刷新并检查车位归属和日期。"
+
+#. js-lingui-explicit-id
+msgid "sharing.memberCopy"
+msgstr "复制用户链接"
+
+#. js-lingui-explicit-id
+msgid "sharing.memberReset"
+msgstr "重置用户链接"
+
+#. js-lingui-explicit-id
+msgid "sharing.memberRevoke"
+msgstr "停用用户链接"
+
+#. js-lingui-explicit-id
+msgid "sharing.memberConfirm"
+msgstr "旧链接将立即失效，确定继续吗？"
+
+#. js-lingui-explicit-id
+msgid "sharing.memberSaved"
+msgstr "已保存"
+
+#. js-lingui-explicit-id
+msgid "sharing.memberPortal"
+msgstr "我的订阅"
+
+#. js-lingui-explicit-id
+msgid "sharing.memberInvalid"
+msgstr "链接已失效或暂时无法访问"
+
+#. js-lingui-explicit-id
+msgid "sharing.memberFuture"
+msgstr "未开始"
+
+#. js-lingui-explicit-id
+msgid "sharing.memberAll"
+msgstr "全部"
+
+#. js-lingui-explicit-id
+msgid "sharing.memberWeek"
+msgstr "7 天内"
+
+#. js-lingui-explicit-id
+msgid "sharing.memberMonth"
+msgstr "30 天内"
+
+#. js-lingui-explicit-id
+msgid "sharing.memberExpired"
+msgstr "已过期"
+
+#. js-lingui-explicit-id
+msgid "sharing.memberNewSeat"
+msgstr "登记新车位"
+
+#. js-lingui-explicit-id
+msgid "sharing.memberRenew"
+msgstr "续费视图"
+
+#. js-lingui-explicit-id
+msgid "sharing.memberFull"
+msgstr "完整视图"
+
+#. js-lingui-explicit-id
+msgid "sharing.memberLink"
+msgstr "订阅链接"
+
+#. js-lingui-explicit-id
+msgid "sharing.memberNoSeats"
+msgstr "尚未分配车位"
+
+#. js-lingui-explicit-id
+msgid "sharing.memberFolders"
+msgstr "请选择授权文件夹，保存后该服务按所选范围共享邮件。"
+
+#. js-lingui-explicit-id
+msgid "sharing.memberDateHelp"
+msgstr "可直接更正本期日期，金额和收款记录保持不变。新增账期请使用续费。"
+
+#. js-lingui-explicit-id
+msgid "sharing.memberUnlink"
+msgstr "更改联系方式将解除此车位与用户链接的关联。更换使用人请先清空车位。"
+
+#. js-lingui-explicit-id
+msgid "sharing.memberOld"
+msgstr "历史车位"
+
+#. js-lingui-explicit-id
+msgid "sharing.memberArchive"
+msgstr "已停用或离开"
+
+#. js-lingui-explicit-id
+msgid "sharing.memberRole"
+msgstr "仅展示订阅信息。邮箱与动态验证需要单独授权。"
+
+#. js-lingui-explicit-id
+msgid "sharing.memberSort"
+msgstr "默认排序"
+
+#. js-lingui-explicit-id
+msgid "sharing.memberPlatform"
+msgstr "平台"
+
+#. js-lingui-explicit-id
+msgid "sharing.memberDue"
+msgstr "到期"
+
+#. js-lingui-explicit-id
+msgid "sharing.memberLeft"
+msgstr "剩 {days} 天"
+
+#. js-lingui-explicit-id
+msgid "sharing.userLink"
+msgstr "用户链接"
+
+#. js-lingui-explicit-id
+msgid "sharing.planSeat"
+msgstr "套餐/车位"
+
+#. js-lingui-explicit-id
+msgid "sharing.memberRecent"
+msgstr "最近上车"
+
+#. js-lingui-explicit-id
+msgid "sharing.memberPending"
+msgstr "待收款"
+
+#. js-lingui-explicit-id
+msgid "sharing.memberOverdue"
+msgstr "已逾期"
+
+#. js-lingui-explicit-id
+msgid "sharing.previousStep"
+msgstr "上一步"
+
+#. js-lingui-explicit-id
+msgid "sharing.memberResetCopyFailed"
+msgstr "链接已重置，旧链接已失效。复制失败，请重新复制。"
+
+#. js-lingui-explicit-id
+msgid "sharing.memberRead"
+msgstr "接收验证邮件"
+
+#. js-lingui-explicit-id
+msgid "sharing.memberCode"
+msgstr "获取验证码"
+
+#. js-lingui-explicit-id
+msgid "sharing.memberMailEmpty"
+msgstr "暂无验证邮件"
+
+#. js-lingui-explicit-id
+msgid "sharing.memberUnavailable"
+msgstr "暂时无法读取，请刷新后重试"
+
+#. js-lingui-explicit-id
+msgid "sharing.leaveAtExpiry"
+msgstr "到期下车"
+
+#. js-lingui-explicit-id
+msgid "sharing.leaveAtExpiryHelp"
+msgstr "可使用至 {date} 当天结束。到期后停止访问，车位保留至手动设为空闲。"
+
+#. js-lingui-explicit-id
+msgid "sharing.memberDelete"
+msgstr "删除用户"
+
+#. js-lingui-explicit-id
+msgid "sharing.memberDeleteBlocked"
+msgstr "删除用户（请先清空车位）"
+
+#. js-lingui-explicit-id
+msgid "sharing.memberDeleteConfirm"
+msgstr "确定删除用户「{name}」吗？原链接将永久失效，历史账单保留。"
+
+#. js-lingui-explicit-id
+msgid "sharing.memberNoSubscriptions"
+msgstr "暂无订阅"
+
+#. js-lingui-explicit-id
+msgid "sharing.memberNotConfigured"
+msgstr "暂未设置"
+
+#. js-lingui-explicit-id
+msgid "sharing.mailCount"
+msgstr "{count} 封"
+
+#. js-lingui-explicit-id
+msgid "sharing.mailWindowHint"
+msgstr "邮件范围随时间滚动，车位到期当天仍可查看。"

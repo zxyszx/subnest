@@ -425,9 +425,9 @@ describe("Dashboard operations overview", () => {
       screen.getByRole("dialog", { name: "订阅续费" }),
     ).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "关闭" }));
-    await user.click(screen.getByRole("button", { name: /车友续费\s*1/ }));
+    await user.click(screen.getByRole("button", { name: /用户续费\s*1/ }));
     expect(
-      screen.getByRole("dialog", { name: "7 天内车友续费" }),
+      screen.getByRole("dialog", { name: "用户续费提醒" }),
     ).toHaveTextContent("已过期 1 天");
   });
 

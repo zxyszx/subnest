@@ -3,6 +3,7 @@ package main
 import (
 	"net/mail"
 	"os"
+	"slices"
 	"strings"
 
 	"github.com/pocketbase/pocketbase/core"
@@ -69,6 +70,14 @@ func configureAppSettings(app core.App) error {
 		changed = true
 	}
 
+	// Limit public member access separately from general API traffic.
+	const memberPath = "/api/member-page"
+	if !slices.ContainsFunc(settings.RateLimits.Rules, func(rule core.RateLimitRule) bool {
+		return rule.Label == memberPath || rule.Label == "POST "+memberPath
+	}) {
+		settings.RateLimits.Rules = append([]core.RateLimitRule{{Label: memberPath, MaxRequests: 60, Duration: 60}}, settings.RateLimits.Rules...)
+		changed = true
+	}
 	if backupCron := strings.TrimSpace(os.Getenv("BACKUPS_CRON")); backupCron != "" {
 		if setStringIfChanged(&settings.Backups.Cron, backupCron) {
 			changed = true

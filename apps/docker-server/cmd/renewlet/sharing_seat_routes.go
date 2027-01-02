@@ -24,6 +24,7 @@ type sharingReceivableResponse struct {
 }
 
 type sharingSeatResponse struct {
+	LeaveAtExpiry     bool                       `json:"leaveAtExpiry"`
 	Version           string                     `json:"version"`
 	ID                string                     `json:"id"`
 	SeatNumber        int                        `json:"seatNumber"`
@@ -57,6 +58,9 @@ type sharingAccountDetailPayload struct {
 }
 
 type sharingSeatUpdateRequest struct {
+	LeaveAtExpiry       *bool  `json:"leaveAtExpiry"`
+	ExpectedVersion     string `json:"expectedVersion"`
+	CorrectBill         string `json:"correctBill"`
 	MemberName          string `json:"memberName"`
 	Contact             string `json:"contact"`
 	ContactType         string `json:"contactType"`
@@ -225,7 +229,7 @@ func moveSharingSeatAtVersions(app core.App, userID, sourceID, targetID, sourceV
 		if err := ensureSharingSeatMembership(txApp, target); err != nil {
 			return err
 		}
-		fields := []string{"membershipId", "memberName", "contact", "contactType", "monthlyPrice", "currency", "billingMonths", "startDate", "expiresAt", "status", "notes"}
+		fields := []string{"membershipId", "memberName", "contact", "contactType", "monthlyPrice", "currency", "billingMonths", "startDate", "expiresAt", "leaveAtExpiry", "status", "notes"}
 		sourceValues := make(map[string]interface{}, len(fields))
 		targetValues := make(map[string]interface{}, len(fields))
 		for _, field := range fields {
@@ -355,17 +359,71 @@ func saveSharingSeatAndReceivable(app core.App, userID string, original *core.Re
 		if err != nil || seat.GetString("user") != userID {
 			return errors.New("sharing seat not found")
 		}
+		if body.ExpectedVersion != "" && sharingSeatVersion(seat) != body.ExpectedVersion {
+			return errSharingSeatConflict
+		}
 		if err := ensureSharingSeatMembership(txApp, seat); err != nil {
 			return err
 		}
+		if body.CorrectBill != "" {
+			if body.ExpectedVersion == "" || body.Renewal || body.Status == "vacant" || body.ReceivedAmount != "" || body.BillingMonths != seat.GetInt("billingMonths") {
+				return errSharingSeatConflict
+			}
+			previous, err := findSharingPeriodBills(txApp, seat, seat.GetString("startDate"), seat.GetString("expiresAt"))
+			if err != nil || len(previous) != 1 || previous[0].Id != body.CorrectBill {
+				return errSharingSeatConflict
+			}
+			bill := previous[0]
+			overlap, err := txApp.FindRecordsByFilter("sharing_receivables", "user={:u} && membershipId={:m} && status!='void' && id!={:id} && ((periodStart < {:end} && periodEnd > {:start}) || (periodStart={:start} && periodEnd={:end}))", "", 1, 0, dbx.Params{"u": userID, "m": seat.GetString("membershipId"), "id": bill.Id, "start": body.StartDate, "end": body.ExpiresAt})
+			if err != nil || len(overlap) > 0 {
+				return errSharingSeatConflict
+			}
+			if bill.GetString("dueDate") == bill.GetString("periodStart") {
+				bill.Set("dueDate", body.StartDate)
+			}
+			bill.Set("periodStart", body.StartDate)
+			bill.Set("periodEnd", body.ExpiresAt)
+			if err := txApp.Save(bill); err != nil {
+				return err
+			}
+		}
+		newOccupant := !memberOccupied(seat) || seat.GetString("contact") != body.Contact || seat.GetString("contactType") != body.ContactType
+		if m := seat.GetString("membershipId"); m != "" {
+			rows, err := txApp.FindAllRecords("sharing_bindings", dbx.HashExp{"user": userID, "membership": m})
+			if err != nil {
+				return err
+			}
+			for _, r := range rows {
+				if r.GetString("identityHash") != memberIdentity(seat) {
+					continue
+				}
+				if body.Status == "vacant" || body.Status == "archived" || newOccupant {
+					if err := releaseMemberBinding(txApp, r, seat); err != nil {
+						return err
+					}
+					continue
+				}
+				r.Set("lastEnd", body.ExpiresAt)
+				if err := txApp.Save(r); err != nil {
+					return err
+				}
+			}
+		}
 		identityChanged := seat.GetString("memberName") != body.MemberName || seat.GetString("contact") != body.Contact || seat.GetString("contactType") != body.ContactType
-		today := todayDateOnly(time.Now(), schedulerSettingsForUser(txApp, userID).Timezone)
-		linkEligible := body.Status == "active" && body.ExpiresAt >= today
 		if body.Status == "vacant" || body.Status == "archived" || identityChanged {
 			if err := revokeInboxSeatLinks(txApp, userID, seat.Id); err != nil {
 				return err
 			}
 		}
+		// Non-renewal does not suspend access or release the seat.
+		leave := seat.GetBool("leaveAtExpiry")
+		if newOccupant {
+			leave = false
+		}
+		if body.LeaveAtExpiry != nil {
+			leave = *body.LeaveAtExpiry
+		}
+		seat.Set("leaveAtExpiry", leave && body.Status == "active" && !body.Renewal)
 		seat.Set("status", body.Status)
 		if body.Status == "vacant" {
 			for _, field := range []string{"membershipId", "memberName", "contact", "contactType", "monthlyPrice", "currency", "startDate", "expiresAt", "notes"} {
@@ -389,23 +447,13 @@ func saveSharingSeatAndReceivable(app core.App, userID string, original *core.Re
 		if err := txApp.Save(seat); err != nil {
 			return err
 		}
+		if newOccupant && (body.Status == "active" || body.Status == "paused") {
+			if err := enrollNewMember(txApp, seat); err != nil {
+				return err
+			}
+		}
 		if err := upsertSharingReceivable(txApp, userID, seat, body); err != nil {
 			return err
-		}
-		account, err := findOwnedSharingAccount(txApp, userID, seat.GetString("sharingAccount"))
-		if err != nil {
-			return err
-		}
-		sub, err := txApp.FindRecordById("subscriptions", account.GetString("subscription"))
-		if err != nil {
-			return err
-		}
-		if linkEligible && sub.GetBool("familySharingEnabled") && familyVerificationMode(sub) == "totp" {
-			// Billing remains independent of a missing or disabled verification binding.
-			if _, _, bindingErr := familyTotpBinding(txApp, userID, account.Id, seat.Id); bindingErr != nil {
-				return nil
-			}
-			return ensureFamilyTotpLink(txApp, userID, account.Id, seat.Id, identityChanged)
 		}
 		return nil
 	})
@@ -643,7 +691,7 @@ func sharingSeatAPIFromRecord(app core.App, record *core.Record) (sharingSeatRes
 		Version: sharingSeatVersion(record), ID: record.Id, SeatNumber: record.GetInt("seatNumber"), MemberName: optionalSharingString(record.GetString("memberName")),
 		Contact: optionalSharingString(record.GetString("contact")), ContactType: optionalSharingString(record.GetString("contactType")),
 		MonthlyPrice: optionalSharingString(record.GetString("monthlyPrice")), Currency: optionalSharingString(record.GetString("currency")), BillingMonths: billingMonths,
-		StartDate: optionalSharingString(record.GetString("startDate")), ExpiresAt: optionalSharingString(record.GetString("expiresAt")), Status: record.GetString("status"),
+		LeaveAtExpiry: record.GetBool("leaveAtExpiry"), StartDate: optionalSharingString(record.GetString("startDate")), ExpiresAt: optionalSharingString(record.GetString("expiresAt")), Status: record.GetString("status"),
 		Notes: optionalSharingString(record.GetString("notes")), CurrentReceivable: current,
 	}, nil
 }

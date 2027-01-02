@@ -1,3 +1,5 @@
+import { useQuery } from "@tanstack/react-query";
+import { newszxcnService } from "@/services/newszxcn-service";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/sonner";
 import { copyTextToClipboard } from "@/shared/browser/clipboard";
@@ -27,7 +29,7 @@ export function SharingAccountCard({ compact, account, nearest, seats, seatState
   vacancy: boolean;
   subscriptionExpiryDays: number | null;
   onEdit: () => void;
-  onDetails: (action?: number | "links" | "move" | "ledger") => void;
+  onDetails: (action?: number | "move" | "ledger") => void;
 }) {
   const { t, formatDateOnly, formatCurrency, locale } = useI18n();
   const platform = subscriptionPlatformName(account.subscription);
@@ -39,6 +41,18 @@ export function SharingAccountCard({ compact, account, nearest, seats, seatState
   const cycle = account.subscription.billingCycle;
   const logo = sharingPlatformLogo(platform, account.subscription.logo);
   const method = account.verificationMode;
+  const mailbox = account.mailboxId;
+  const folderIds = account.folderIds ?? [];
+  const folders = useQuery({
+    queryKey: ["sharing", "mailbox-folders", mailbox],
+    queryFn: () => newszxcnService.folders(mailbox!),
+    enabled: method === "email" && !!mailbox && folderIds.length > 0,
+    staleTime: 60000,
+    retry: false,
+  });
+  const folderLabel = folders.data?.items.filter(folder => folderIds.includes(folder.id))
+    .map(folder => folder.role === "inbox" ? t("sharing.inboxFolder") : folder.name).join("、");
+
   const expiryText = nearest ? [
     nearest.daysUntilExpiry < 0 ? t("subscription.card.expiredDays", { days: Math.abs(nearest.daysUntilExpiry) })
       : nearest.daysUntilExpiry === 0 ? t("upcoming.todayShort") : t("upcoming.daysShort", { days: nearest.daysUntilExpiry }),
@@ -55,7 +69,6 @@ export function SharingAccountCard({ compact, account, nearest, seats, seatState
       <button type="button" className="absolute inset-0 rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" aria-label={`${t("sharing.accountDetails")} · ${name} #${account.accountNumber}`} onClick={() => onDetails()} />
       <div className={cn("pointer-events-none min-w-0", !compact && "pr-20 md:pr-16")}>
         <div className="flex min-h-8 items-center gap-2">
-          {!compact && <span className={cn("size-3 shrink-0 rounded-full", expired ? "bg-red-500" : "bg-emerald-500")} />}
           <SubscriptionLogo name={platform} logo={logo} size="xs" className="border-0 bg-transparent shadow-none" />
           <h2 className={cn("truncate font-bold", compact ? "text-sm" : "text-lg")} title={name}>{name}</h2>
           <span className="text-xs font-semibold text-muted-foreground">#{account.accountNumber}</span>
@@ -65,9 +78,10 @@ export function SharingAccountCard({ compact, account, nearest, seats, seatState
       <div className={cn("pointer-events-none flex flex-wrap items-center gap-2 text-xs font-semibold", compact && "max-md:row-start-2")}>
         <span className={cn("rounded-sm px-2 py-1", expired ? "bg-red-600 text-white" : "bg-primary text-primary-foreground")}>{t(expired ? "expenseService.expired" : "status.active")}</span>
         {!compact && <>
-          <span className={cn("inline-flex items-center gap-1 rounded-sm px-2 py-1", method === "email" ? "bg-blue-100 text-blue-800" : method === "totp" ? "bg-violet-100 text-violet-800" : "bg-muted text-muted-foreground")}>
+          <span className={cn("inline-flex max-w-full items-center gap-1 rounded-sm px-2 py-1", method === "email" ? "bg-blue-100 text-blue-800" : method === "totp" ? "bg-violet-100 text-violet-800" : "bg-muted text-muted-foreground")}>
             {method === "email" ? <Mail size={13} /> : <ShieldCheck size={13} />}
             {t(method === "email" ? "sharing.emailMethod" : method === "totp" ? "sharing.totpMethod" : "sharing.disabledMethod")}
+            {method === "email" && folderLabel && <span className="truncate" title={folderLabel}>{folderLabel}</span>}
           </span>
           {cycle && Object.hasOwn(CYCLE_LABELS, cycle) && <span className="rounded-sm border px-2 py-0.5">{localizedLabel(CYCLE_LABELS[cycle as BillingCycle], locale)}</span>}
         </>}
@@ -81,7 +95,7 @@ export function SharingAccountCard({ compact, account, nearest, seats, seatState
               <DropdownMenuItem className="min-h-11 gap-3" onSelect={() => onDetails()}><UsersRound />{t("sharing.editSeat")}</DropdownMenuItem>
               <DropdownMenuItem className="min-h-11 gap-3" disabled={!account.occupiedSeats} onSelect={() => onDetails("move")}><ArrowRightLeft />{t("sharing.moveSeat")}</DropdownMenuItem>
               <DropdownMenuSeparator />
-              <DropdownMenuItem className="min-h-11 gap-3" onSelect={() => onDetails("links")}><ShieldCheck />{t("sharing.verificationLinks")}</DropdownMenuItem>
+
               <DropdownMenuItem className="min-h-11 gap-3" onSelect={() => onDetails("ledger")}><History />{t("sharing.ledgerTitle")}</DropdownMenuItem>
               <DropdownMenuItem className="min-h-11 gap-3" onSelect={async () => {
                 const result = await copyTextToClipboard(account.loginAccount);
@@ -107,9 +121,9 @@ export function SharingAccountCard({ compact, account, nearest, seats, seatState
         </div>}
       </div>
       {compact ? <span className={cn("pointer-events-none text-right text-xs tabular-nums max-md:col-span-2", overdue && "text-destructive")}>{expiryText}</span> :
-        <div className="relative z-10 grid grid-cols-2 gap-2">
+        <div className="relative z-10 grid gap-2">
           <Button variant="outline" className="min-h-11 gap-1 px-1 text-xs sm:text-sm md:min-h-9" onClick={() => onDetails()}><UsersRound />{t("sharing.editSeat")}</Button>
-          <Button variant="outline" className="min-h-11 gap-1 px-1 text-xs sm:text-sm md:min-h-9" onClick={() => onDetails("links")}><ShieldCheck />{t("sharing.verificationLinks")}</Button>
+
         </div>}
     </article>
   );

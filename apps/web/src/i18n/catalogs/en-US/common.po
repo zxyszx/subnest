@@ -830,7 +830,7 @@ msgstr "Renewal reminders"
 
 #. js-lingui-explicit-id
 msgid "dashboard.overviewHint"
-msgstr "Overdue subscription and member renewals and those due in the next 7 days."
+msgstr "Financial overview and renewals overdue or due in the next 7 days."
 
 #. js-lingui-explicit-id
 msgid "dashboard.fundTask"

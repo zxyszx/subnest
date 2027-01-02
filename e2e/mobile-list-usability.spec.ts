@@ -185,21 +185,7 @@ test("mobile subscription and sharing everyday operation audit", async ({ page }
     await expect(vacantRow).toBeVisible();
     const occupiedRow = seats.locator("article").filter({ hasText: "使用中" }).first();
     await expect(occupiedRow).toBeVisible();
-    const originalSize = page.viewportSize()!;
-    await accountPanel.getByRole("button", { name: "取消", exact: true }).click();
-    await mobileAccount.getByRole("button", { name: "快捷操作" }).click();
-    await page.getByRole("menuitem", { name: "辅助验证" }).click();
-    for (const width of [320, 390, 768, 1440]) {
-      await page.setViewportSize({ width, height: 820 });
-      const selected = page.getByRole("dialog", { name: "辅助验证" }).locator('[data-link-seat]:visible').first();
-      await expect(selected).toBeVisible();
-      await selected.evaluate(element => element.scrollIntoView({ block: "nearest", behavior: "instant" }));
-      await expect(selected).toBeInViewport();
-      expect(await selected.evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
-      await page.screenshot({ path: `artifacts/mobile-list-audit/links-${width}.png`, scale: "css" });
-    }
-    await page.setViewportSize(originalSize);
-    await page.getByRole("dialog", { name: "辅助验证" }).getByRole("button", { name: "车位", exact: true }).click();
+    await expect(accountPanel.getByRole("button", { name: "辅助验证" })).toHaveCount(0);
     expect(Math.abs((await vacantRow.boundingBox())!.height - (await occupiedRow.boundingBox())!.height)).toBeLessThanOrEqual(8);
     await vacantRow.getByRole("button", { name: "添加成员", exact: true }).click();
     const vacantEditor = page.getByRole("dialog").filter({ has: page.getByRole("heading", { name: /添加成员.*#2/ }) });
@@ -291,9 +277,9 @@ test("mobile subscription and sharing everyday operation audit", async ({ page }
     await seats.getByRole("button", { name: /管理车位/ }).first().click();
     const editSeat = page.getByRole("dialog").filter({ has: page.getByRole("heading", { name: /编辑成员.*#1/ }) });
     await expect(editSeat.locator("#sharing-seat-price")).toHaveValue("15");
-    await expect(editSeat.locator("#sharing-seat-payment")).toHaveText("已收");
+    await expect(editSeat.locator("#sharing-seat-payment")).toHaveCount(0);
     await expect(editSeat.locator("#sharing-seat-price")).toBeDisabled();
-    await expect(editSeat.locator("#sharing-seat-payment")).toBeDisabled();
+    await expect(editSeat.getByRole("button", { name: "历史账单与收款" })).toBeVisible();
     await editSeat.getByRole("button", { name: "更正金额" }).click();
     const fix = page.getByRole("dialog", { name: "更正金额", exact: true });
     await fix.locator("#ledger-amount").fill("12");
@@ -301,7 +287,7 @@ test("mobile subscription and sharing everyday operation audit", async ({ page }
     await fix.getByRole("checkbox").check();
     await fix.getByRole("button", { name: "确认登记" }).click();
     await expect(editSeat.locator("#sharing-seat-price")).toHaveValue("12");
-    await expect(editSeat.locator("#sharing-seat-payment")).toHaveText("已收");
+    await expect(editSeat.getByText("¥12 CNY", { exact: true })).toBeVisible();
     await editSeat.locator("form").getByRole("button", { name: "取消", exact: true }).click();
     await seats.getByRole("button", { name: /续费/ }).first().click();
     // A new renewal intentionally starts a new pending period; capture it separately.

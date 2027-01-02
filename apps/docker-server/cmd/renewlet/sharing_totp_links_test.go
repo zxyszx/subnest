@@ -3,9 +3,7 @@ package main
 import (
 	"fmt"
 	"net/http"
-	"strings"
 	"testing"
-	"time"
 )
 
 func TestFamilyTotpLinksIsolateSeatsAndProtectOwnership(t *testing.T) {
@@ -48,100 +46,22 @@ func TestFamilyTotpLinksIsolateSeatsAndProtectOwnership(t *testing.T) {
 		t.Fatal(err)
 	}
 	route := "/api/app/sharing/accounts/" + account.Id + "/totp-links"
-	get := serveTestRequest(t, app, http.MethodGet, route, "", token)
-	payload := decodeAPISuccessDataForTest[struct {
-		Links []sharingTotpLink `json:"links"`
-	}](t, get.Body.Bytes())
-	if len(payload.Links) != 3 {
-		t.Fatalf("expected default and two seat links, got %s", get.Body.String())
-	}
-	bySeat := map[string]sharingTotpLink{}
-	for _, link := range payload.Links {
-		bySeat[link.SeatID] = link
-		if !link.Valid {
-			t.Fatal("new link invalid")
+	for _, auth := range []string{token, foreignToken} {
+		for _, method := range []string{"GET", "POST", "DELETE"} {
+			if res := serveTestRequest(t, app, method, route, "{}", auth); res.Code != 404 {
+				t.Fatalf("legacy link route %s: %d", method, res.Code)
+			}
 		}
 	}
-	for _, link := range payload.Links {
-		if link.ExpiresAt != nil {
-			t.Fatal("2FA links must not have a fixed expiration")
-		}
-	}
-	public := func(path string) int {
-		return serveTestRequest(t, app, http.MethodGet, "/api/online-totp/"+strings.TrimPrefix(path, "/otp/"), "", "").Code
-	}
-	for _, link := range payload.Links {
-		if public(link.Path) != http.StatusOK {
-			t.Fatal("public seat link unavailable")
-		}
-	}
-	if strings.Contains(get.Body.String(), rfcOnlineTotpSecret) || strings.Contains(get.Body.String(), "secretCiphertext") {
-		t.Fatal("secret exposed")
-	}
-	for _, method := range []string{http.MethodGet, http.MethodPost} {
-		r := serveTestRequest(t, app, method, route, `{}`, foreignToken)
-		if r.Code != http.StatusNotFound {
-			t.Fatalf("foreign %s status %d", method, r.Code)
-		}
-	}
-	seatReset := serveTestRequest(t, app, http.MethodPost, route, `{"seatId":"`+seats[0].Id+`","reset":true}`, token)
-	if seatReset.Code != http.StatusOK {
-		t.Fatal(seatReset.Body.String())
-	}
-	old := bySeat[""]
-	rotated := serveTestRequest(t, app, http.MethodPost, route, `{"seatId":"","reset":true}`, token)
-	if rotated.Code != http.StatusOK {
-		t.Fatal(rotated.Body.String())
-	}
-	if public(old.Path) != http.StatusNotFound {
-		t.Fatal("old default token still valid")
-	}
-	newPayload := decodeAPISuccessDataForTest[struct {
-		Links []sharingTotpLink `json:"links"`
-	}](t, rotated.Body.Bytes())
-	bySeat[""] = newPayload.Links[0]
-	revoked := serveTestRequest(t, app, http.MethodDelete, route+"/"+bySeat[""].ID, "", token)
-	if revoked.Code != http.StatusOK {
-		t.Fatal(revoked.Body.String())
-	}
-	if err := syncFamilyTotpLinks(app, sub); err != nil {
+	if err := migrateMemberLinks(app); err != nil {
 		t.Fatal(err)
 	}
-	if public(bySeat[""].Path) != http.StatusNotFound {
-		t.Fatal("revoked token resurrected")
+	links, err := app.FindAllRecords("sharing_totp_links")
+	if err != nil || len(links) != 0 {
+		t.Fatal("old family 2FA links retained")
 	}
-	if err := ensureFamilyTotpLink(app, owner.Id, account.Id, "", true); err != nil {
-		t.Fatal(err)
-	}
-	generic, err := app.FindRecordById("sharing_totp_links", bySeat[""].ID)
-	if err != nil {
-		t.Fatal(err)
-	}
-	currentToken, err := transformOnlineTotpSecret(app, generic.GetString("tokenCiphertext"), false)
-	if err != nil {
-		t.Fatal(err)
-	}
-	currentPath := "/otp/" + currentToken
-	if public(currentPath) != http.StatusOK {
-		t.Fatal("new permanent default token unavailable")
-	}
-	generic.Set("expiresAt", time.Now().Add(-time.Minute).UTC().Format(time.RFC3339))
-	if err := app.Save(generic); err != nil {
-		t.Fatal(err)
-	}
-	if public(currentPath) != http.StatusNotFound {
-		t.Fatal("expired token accepted")
-	}
-	otpRecord, err := app.FindRecordById("online_totp_accounts", otp.ID)
-	if err != nil {
-		t.Fatal(err)
-	}
-	otpRecord.Set("enabled", false)
-	if err := app.Save(otpRecord); err != nil {
-		t.Fatal(err)
-	}
-	if _, _, err := familyTotpBinding(app, owner.Id, account.Id, seats[0].Id); err == nil {
-		t.Fatal("disabled TOTP accepted")
+	if _, _, err := familyTotpBinding(app, owner.Id, account.Id, seats[0].Id); err != nil {
+		t.Fatal("2FA configuration lost", err)
 	}
 }
 

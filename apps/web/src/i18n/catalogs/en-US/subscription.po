@@ -866,7 +866,7 @@ msgstr "{label} (Alt+{number})"
 
 #. js-lingui-explicit-id
 msgid "dashboard.averageIncome"
-msgstr "Average monthly income"
+msgstr "Seat income"
 
 #. js-lingui-explicit-id
 msgid "dashboard.averageNetIncome"
@@ -2400,7 +2400,7 @@ msgstr "Amortized"
 #. js-lingui-explicit-id
 #: src/i18n/descriptors/subscription.ts:706
 msgid "dashboard.monthlySpend"
-msgstr "Monthly spend"
+msgstr "Subscription expenses"
 
 #. js-lingui-explicit-id
 #: src/i18n/descriptors/subscription.ts:661

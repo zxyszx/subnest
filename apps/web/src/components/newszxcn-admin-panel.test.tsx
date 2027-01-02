@@ -1,11 +1,12 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, within } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
+import { render, screen } from "@testing-library/react";
+
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NewSzxcnAdminPanel } from "@/components/newszxcn-admin-panel";
 
 const mocks = vi.hoisted(() => ({ getConfig: vi.fn(), mailboxes: vi.fn(), links: vi.fn(), folders: vi.fn() }));
 vi.mock("@/services/newszxcn-service", () => ({ newszxcnService: mocks }));
+vi.mock("@/hooks/use-sharing",()=>({useSharingAccounts:()=>({data:{accounts:[{familySharingEnabled:true,verificationMode:"email",mailboxId:"mailbox-1",folderIds:["custom"]}]}})}));
 vi.mock("@/i18n/I18nProvider", () => ({ useI18n: () => ({ t: (key: string) => key }) }));
 
 function renderPanel() {
@@ -21,34 +22,10 @@ describe("NewSzxcnAdminPanel", () => {
     mocks.folders.mockResolvedValue({ items: [{ id: "inbox", name: "Inbox", role: "inbox" }, { id: "custom", name: "Netflix" }] });
   });
 
-  it("shows selected folder names in the list and uses the management action label", async () => {
+  it("shows family mailbox usage without standalone links",async()=>{
     renderPanel();
-    expect(await screen.findByText("已分享 · 收件箱、Netflix · 最近 30 分钟")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "管理分享" })).toBeInTheDocument();
-    expect(screen.queryByRole("heading", { name: "共享收件箱" })).not.toBeInTheDocument();
-  });
-
-  it("shows a concise summary before editing an existing share", async () => {
-    const user = userEvent.setup();
-    renderPanel();
-    await user.click(await screen.findByRole("button", { name: "管理分享" }));
-    const dialog = screen.getByRole("dialog");
-    expect(within(dialog).getByText("当前分享")).toBeInTheDocument();
-    expect(within(dialog).getByText("收件箱、Netflix")).toBeInTheDocument();
-    expect(within(dialog).queryByText("访问范围")).not.toBeInTheDocument();
-    await user.click(within(dialog).getByRole("button", { name: "更改访问范围" }));
-    expect(within(dialog).getByText("访问范围")).toBeInTheDocument();
-    expect(within(dialog).getByRole("button", { name: "保存更改" })).toBeDisabled();
-  });
-
-  it("opens an unshared mailbox directly in setup mode", async () => {
-    mocks.links.mockResolvedValue({ links: [] });
-    const user = userEvent.setup();
-    renderPanel();
-    await user.click(await screen.findByRole("button", { name: "管理分享" }));
-    const dialog = screen.getByRole("dialog");
-    expect(within(dialog).getByText("访问范围")).toBeInTheDocument();
-    expect(within(dialog).getByRole("button", { name: "开启分享" })).toBeDisabled();
-    expect(within(dialog).queryByText("当前分享")).not.toBeInTheDocument();
+    expect(await screen.findByText("已分享")).toBeInTheDocument();
+    expect(screen.queryByRole("button",{name:"管理分享"})).not.toBeInTheDocument();
+    expect(mocks.links).not.toHaveBeenCalled();
   });
 });

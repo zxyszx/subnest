@@ -21,6 +21,8 @@ const Expenses = lazy(lazyRouteLoader("expenses"));
 const Dashboard = lazy(lazyRouteLoader("dashboard"));
 const Subscriptions = lazy(lazyRouteLoader("subscriptions"));
 const Funds = lazy(lazyRouteLoader("funds"));
+const Members = lazy(lazyRouteLoader("members"));
+const MemberPage = lazy(lazyRouteLoader("memberPage"));
 const Sharing = lazy(lazyRouteLoader("sharing"));
 const OnlineTotp = lazy(lazyRouteLoader("onlineTotp"));
 const Calendar = lazy(lazyRouteLoader("calendar"));
@@ -58,6 +60,7 @@ export default function App() {
             <Route path="members" element={<Navigate to="/sharing" replace />} />
             <Route path="subscriptions" element={<Subscriptions />} />
             <Route path="funds" element={<Funds />} />
+            <Route path="users" element={<Members />} />
             <Route path="sharing" element={<Sharing />} />
             <Route path="online-2fa" element={<OnlineTotp />} />
             <Route path="calendar" element={<Calendar />} />
@@ -71,6 +74,7 @@ export default function App() {
           <Route path="/forgot-password" element={<ForgotPassword />} />
           <Route path="/reset-password" element={<ResetPassword />} />
           <Route path="/status/:token" element={<PublicStatus />} />
+          <Route path="/u" element={<MemberPage />} />
           <Route path="/s/:shortKey" element={<SharedInbox />} />
           <Route path="/otp/:shareKey" element={<PublicOnlineTotp />} />
           <Route path="/privacy" element={<Privacy />} />

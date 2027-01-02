@@ -1,3 +1,4 @@
+import { sharingPlatformLogo } from "@/lib/sharing-platform-logo";
 import { Button } from "@/components/ui/button";
 import { useI18n } from "@/i18n/I18nProvider";
 import type { SharingUpcomingSeatRenewal } from "@/lib/sharing-financials";
@@ -35,7 +36,7 @@ export function SharingUpcomingRenewals({ items, emptyText, pending = false, lim
 
   if (visibleItems.length === 0) {
     return (
-      <p className="flex min-h-40 flex-1 items-center justify-center py-4 text-center text-sm leading-6 text-muted-foreground">
+      <p className={cn("flex flex-1 items-center justify-center py-4 text-center text-sm leading-6 text-muted-foreground", compact ? "min-h-16" : "min-h-40")}>
         {emptyText ?? t("sharing.upcomingDialogEmpty")}
       </p>
     );
@@ -60,7 +61,7 @@ export function SharingUpcomingRenewals({ items, emptyText, pending = false, lim
           <div className="min-w-0">
             <CalendarAccountIdentity
               platformName={account.subscription.name}
-              logo={account.subscription.logo ?? undefined}
+              logo={sharingPlatformLogo(account.subscription.platformName || account.subscription.name, account.subscription.logo)}
               accountNumber={account.accountNumber}
               size="sm"
               logoContrast={false}

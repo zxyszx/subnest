@@ -13,7 +13,7 @@ for (const mode of ["light", "dark"] as const) {
     await page.goto("/");
     await page.evaluate(() => localStorage.setItem("subnest_interface_style", "classic"));
     await page.reload();
-    await expect(page.getByRole("heading", { name: "续费提醒" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "仪表盘" })).toBeVisible();
     const root = page.locator("html");
     await expect(root).toHaveAttribute("data-interface-style", "pixel");
     const menuTrigger = page.getByTestId("account-menu-trigger");
@@ -37,7 +37,7 @@ for (const mode of ["light", "dark"] as const) {
       ["幻想", "anime", /repeating-conic-gradient/, "14px"],
       ["高级黑金", "premium", /radial-gradient/, "2px"],
       ["液态玻璃", "glass", /radial-gradient.*radial-gradient/, "12px"],
-      ["Meow", "meow", "none", "24px"], ["天真", "naive", /radial-gradient/, "28px"],
+      ["Meow", "meow", "none", "18px"], ["天真", "naive", /radial-gradient/, "28px"],
       ["素墨", "ink", "none", "14px"],
     ] as const) {
       const option = page.getByRole("menuitemradio", { name: label, exact: true });
@@ -228,7 +228,7 @@ test("dashboard supports horizontal desktop navigation, manual renewal and mobil
     autoRenew: false,
   });
   await page.reload();
-  await expect(page.getByRole("heading", { name: "续费提醒" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "仪表盘" })).toBeVisible();
   await expect(page.getByTestId("dashboard-revenue-chart")).toHaveCount(0);
   await expect(page.getByText("扣款失败", { exact: true })).toHaveCount(0);
   const output = "artifacts/dashboard";

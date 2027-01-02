@@ -40,6 +40,8 @@ type sharingAccountResponse struct {
 	AdditionalCredential        *sharingCredentialMetadataItem `json:"additionalCredential"`
 	VerificationMode            string                         `json:"verificationMode"`
 	FamilySharingEnabled        bool                           `json:"familySharingEnabled"`
+	MailboxID                   string                         `json:"mailboxId,omitempty"`
+	FolderIDs                   []string                       `json:"folderIds,omitempty"`
 	VerificationLink            *string                        `json:"verificationLink"`
 	MonthlyCost                 string                         `json:"monthlyCost"`
 	Currency                    string                         `json:"currency"`
@@ -618,6 +620,7 @@ func sharingAccountAPIFromRecord(app core.App, record *core.Record) (sharingAcco
 	if err != nil {
 		return sharingAccountResponse{}, err
 	}
+	mailbox, folders := familyMailbox(subscription)
 	loginAccount := subscription.GetString("sharingLoginAccount")
 	encryptedCredentials := subscription.GetString("sharingEncryptedCredentials")
 	verificationLink := subscription.GetString("sharingVerificationLink")
@@ -649,13 +652,14 @@ func sharingAccountAPIFromRecord(app core.App, record *core.Record) (sharingAcco
 			BillingCycle:     subscription.GetString("billingCycle"),
 			OneTimeTermCount: subscription.GetInt("oneTimeTermCount"),
 		},
-		Name:                        record.GetString("name"),
-		AccountNumber:               sharingSubscriptionAccountNumber(subscription, record),
-		LoginAccount:                loginAccount,
-		HasPassword:                 hasPassword,
-		AdditionalCredential:        credentialMetadata.AdditionalCredential,
-		VerificationMode:            familyVerificationMode(subscription),
-		FamilySharingEnabled:        subscription.GetBool("familySharingEnabled"),
+		Name:                 record.GetString("name"),
+		AccountNumber:        sharingSubscriptionAccountNumber(subscription, record),
+		LoginAccount:         loginAccount,
+		HasPassword:          hasPassword,
+		AdditionalCredential: credentialMetadata.AdditionalCredential,
+		VerificationMode:     familyVerificationMode(subscription),
+		FamilySharingEnabled: subscription.GetBool("familySharingEnabled"),
+		MailboxID:            mailbox, FolderIDs: folders,
 		VerificationLink:            safeSharingVerificationLink(verificationLink),
 		MonthlyCost:                 moneyUnitsToString(monthlyCostUnits),
 		Currency:                    subscription.GetString("currency"),
