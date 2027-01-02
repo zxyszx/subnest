@@ -1857,7 +1857,7 @@ msgstr "This seat or bill changed. Refresh and check it again."
 
 #. js-lingui-explicit-id
 msgid "sharing.memberDateHelp"
-msgstr "Changing the start date or cycle updates expiry and preserves the total and payments. Use Renew for a new period."
+msgstr "Changing the billing period start or cycle recalculates expiry. The original join date, total and payments stay unchanged. Use Renew for a new period."
 
 #. js-lingui-explicit-id
 msgid "sharing.memberUnlink"
@@ -1986,3 +1986,11 @@ msgstr "Not configured"
 #. js-lingui-explicit-id
 msgid "sharing.mailWindowHint"
 msgstr "The window rolls forward with time. Email remains available through the last day of the seat period."
+
+#. js-lingui-explicit-id
+msgid "sharing.firstJoined"
+msgstr "First joined"
+
+#. js-lingui-explicit-id
+msgid "sharing.periodStart"
+msgstr "Billing period start"

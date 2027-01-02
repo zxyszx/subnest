@@ -94,6 +94,7 @@ export const sharingSeatSchema = z.object({
   currency: z.string().regex(/^[A-Z]{3}$/).nullable(),
   billingMonths: z.number().int().positive().nullable(),
   startDate: dateInputSchema.nullable(),
+  joinedAt: dateInputSchema.optional(),
   accessStart: dateInputSchema.optional(),
   expiresAt: dateInputSchema.nullable(),
   leaveAtExpiry: z.boolean().optional(),

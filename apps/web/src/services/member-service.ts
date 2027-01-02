@@ -55,6 +55,7 @@ export function memberPage(key: string, signal: AbortSignal) {
             windowMinutes: z.number().optional(),
             method: z.enum(["email", "totp", "none"]).optional(),
             today: z.string().optional(),
+            joinedAt: z.string().optional(),
             start: z.string().optional(),
             end: z.string(),
             status: z.enum(["active", "paused", "archived", "future", "expired"]),

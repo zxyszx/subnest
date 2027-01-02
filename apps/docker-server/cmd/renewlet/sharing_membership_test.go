@@ -72,6 +72,9 @@ func TestMembershipMoveKeepsPaidAndRefundedHistoryAndOriginalAccountTotals(t *te
 		t.Fatal(err)
 	}
 	moved, _ := f.app.FindRecordById("sharing_seats", target.Id)
+	if moved.GetString("joinedAt") != "2099-01-01" {
+		t.Fatal("move lost the original boarding date")
+	}
 	current, err := sharingSeatAPIFromRecord(f.app, moved)
 	if err != nil || current.CurrentReceivable == nil || current.CurrentReceivable.ID != bill.Id || current.CurrentReceivable.Status != "partial" {
 		t.Fatal("current member lost paid/refunded bill after move")
@@ -153,4 +156,50 @@ func TestMembershipVoidCannotUseNewOccupantsBillAsReplacement(t *testing.T) {
 	if saved.GetString("status") != "pending" {
 		t.Fatal("old member debt was changed")
 	}
+}
+
+func TestMembershipFirstBoardingSurvivesQuarterlyRenewal(t *testing.T) {
+	f := newLedgerFixture(t)
+	save := func(body sharingSeatUpdateRequest, want string) *core.Record {
+		t.Helper()
+		if err := saveSharingSeatAndReceivable(f.app, f.user.Id, f.seat, body); err != nil {
+			t.Fatal(err)
+		}
+		seat, err := f.app.FindRecordById("sharing_seats", f.seat.Id)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if seat.GetString("joinedAt") != want || seat.GetString("startDate") != body.StartDate {
+			t.Fatalf("joined %s, period %s", seat.GetString("joinedAt"), seat.GetString("startDate"))
+		}
+		return seat
+	}
+	vacant := sharingSeatUpdateRequest{Status: "vacant"}
+	save(vacant, "")
+	body := membershipBody("First")
+	body.BillingMonths, body.BillingAmount, body.MonthlyPrice = 3, "45", "15"
+	body.StartDate, body.ExpiresAt = "2026-06-10", "2026-09-10"
+	save(body, "2026-06-10")
+	body.Renewal, body.StartDate, body.ExpiresAt = true, body.ExpiresAt, "2026-12-10"
+	seat := save(body, "2026-06-10")
+	anonymous := f.bill(t, "45", "45", "CNY", "paid")
+	anonymous.Set("membershipId", seat.GetString("membershipId"))
+	anonymous.Set("periodStart", "2026-04-10")
+	anonymous.Set("periodEnd", "2026-07-10")
+	if err := f.app.Save(anonymous); err != nil {
+		t.Fatal(err)
+	}
+	seat.Set("joinedAt", "")
+	if err := f.app.Save(seat); err != nil {
+		t.Fatal(err)
+	}
+	api, err := sharingSeatAPIFromRecord(f.app, seat)
+	if err != nil || api.JoinedAt != "2026-06-10" {
+		t.Fatalf("legacy joined %s: %v", api.JoinedAt, err)
+	}
+	body.Renewal, body.ExpectedVersion, body.CorrectBill = false, api.Version, api.CurrentReceivable.ID
+	body.BillingMonths, body.MonthlyPrice, body.ExpiresAt = 1, "45", "2026-10-10"
+	save(body, "2026-06-10")
+	save(vacant, "")
+	save(membershipBody("Second"), "2099-01-01")
 }

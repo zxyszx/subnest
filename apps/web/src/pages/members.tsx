@@ -178,9 +178,10 @@ export default function Members() {
   const quickCounts = new Map(quickFilters.map((key) => [key, new Set<string>()]));
   const matched = searched.filter((row) => {
     const { seat, account } = row;
+    const joinedAt = seat.joinedAt ?? seat.startDate;
     const flags = {
       "sharing.memberRecent":
-        !!seat.startDate && seat.startDate <= today && daysBetweenDateOnly(seat.startDate, today) < 7,
+        !!joinedAt && joinedAt <= today && daysBetweenDateOnly(joinedAt, today) < 7,
       "dashboard.dueToday": seat.status === "active" && seat.expiresAt === today,
       "sharing.memberPending": ["pending", "partial", "overdue"].includes(seat.currentReceivable?.status ?? ""),
       "status.paused": seat.status === "paused",

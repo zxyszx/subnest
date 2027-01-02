@@ -113,11 +113,14 @@ test("user links can be copied and rotated independently", async ({ page, contex
   await menu.click();
   await page.getByRole("menuitem", { name: "编辑", exact: true }).click();
   const editor = page.getByRole("dialog");
+  await expect(editor.getByText("首次上车日期", { exact: true })).toBeVisible();
+  await expect(editor.getByText(assignment.startDate, { exact: true })).toBeVisible();
   await editor.getByRole("button", { name: "月付", exact: true }).click();
   await editor.getByRole("button", { name: "保存车位" }).click();
   await expect(row).toContainText("2099-02-01");
   await guest.getByRole("button", { name: /刷新|Refresh/i }).click();
   await expect(guest.locator("#member-details")).toContainText("2099-02-01");
+  await expect(guest.locator("#member-details")).toContainText(assignment.startDate);
   await expect(guest.locator("#member-details")).toContainText("changed@example.test");
   await page.bringToFront();
   await menu.click();

@@ -1857,7 +1857,7 @@ msgstr "车位或账单已变更，请刷新后重新核对。"
 
 #. js-lingui-explicit-id
 msgid "sharing.memberDateHelp"
-msgstr "修改开始日或周期会重算到期日，保留本期总额和收款。新增账期请用“续费”。"
+msgstr "修改本期开始日期或周期会重算到期日，首次上车日期、本期总额和收款不变。新增账期请用“续费”。"
 
 #. js-lingui-explicit-id
 msgid "sharing.memberUnlink"
@@ -1986,3 +1986,11 @@ msgstr "暂未设置"
 #. js-lingui-explicit-id
 msgid "sharing.mailWindowHint"
 msgstr "邮件范围随时间滚动，车位到期当天仍可查看。"
+
+#. js-lingui-explicit-id
+msgid "sharing.firstJoined"
+msgstr "首次上车日期"
+
+#. js-lingui-explicit-id
+msgid "sharing.periodStart"
+msgstr "本期开始日期"

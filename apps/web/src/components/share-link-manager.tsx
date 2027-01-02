@@ -133,7 +133,7 @@ export function ResponsiveSeatList({ items }: { items: SeatLinkItem[] }) {
 function SeatIdentity({ seat }: { seat: SharingSeat }) {
   const { t } = useI18n();
   const member = seat.memberName || t("sharing.totpVacant");
-  return <div className="flex min-w-0 items-center gap-3"><SeatAvatar name={member} /><div className="min-w-0"><p className="truncate text-sm font-semibold">{t("sharing.totpSeat", { number: seat.seatNumber, member })}</p><p className="truncate text-xs text-muted-foreground">{seat.startDate ? t("sharing.joinedAt", { date: seat.startDate }) : t("sharing.joinDateMissing")}</p></div></div>;
+  return <div className="flex min-w-0 items-center gap-3"><SeatAvatar name={member} /><div className="min-w-0"><p className="truncate text-sm font-semibold">{t("sharing.totpSeat", { number: seat.seatNumber, member })}</p><p className="truncate text-xs text-muted-foreground">{(seat.joinedAt ?? seat.startDate) ? t("sharing.joinedAt", { date: seat.joinedAt ?? seat.startDate }) : t("sharing.joinDateMissing")}</p></div></div>;
 }
 
 function SeatRow({ item }: { item: SeatLinkItem }) {

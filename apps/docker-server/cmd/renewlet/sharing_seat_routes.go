@@ -24,6 +24,7 @@ type sharingReceivableResponse struct {
 }
 
 type sharingSeatResponse struct {
+	JoinedAt          string                     `json:"joinedAt,omitempty"`
 	AccessStart       string                     `json:"accessStart,omitempty"`
 	LeaveAtExpiry     bool                       `json:"leaveAtExpiry"`
 	Version           string                     `json:"version"`
@@ -240,7 +241,7 @@ func moveSharingSeatAtVersions(app core.App, userID, sourceID, targetID, sourceV
 		if err := ensureSharingSeatMembership(txApp, target); err != nil {
 			return err
 		}
-		fields := []string{"membershipId", "memberName", "contact", "contactType", "monthlyPrice", "currency", "billingMonths", "startDate", "expiresAt", "leaveAtExpiry", "status", "notes"}
+		fields := []string{"membershipId", "memberName", "contact", "contactType", "monthlyPrice", "currency", "billingMonths", "joinedAt", "startDate", "expiresAt", "leaveAtExpiry", "status", "notes"}
 		sourceValues := make(map[string]interface{}, len(fields))
 		targetValues := make(map[string]interface{}, len(fields))
 		for _, field := range fields {
@@ -376,6 +377,11 @@ func saveSharingSeatAndReceivable(app core.App, userID string, original *core.Re
 		if err := ensureSharingSeatMembership(txApp, seat); err != nil {
 			return err
 		}
+		// Freeze the original date before a correction can change the first bill.
+		joinedAt := sharingJoinedAt(txApp, seat)
+		if joinedAt == "" {
+			joinedAt = body.StartDate
+		}
 		if body.CorrectBill != "" {
 			if body.ExpectedVersion == "" || body.Renewal || body.Status == "vacant" || body.ReceivedAmount != "" {
 				return errSharingSeatConflict
@@ -436,7 +442,7 @@ func saveSharingSeatAndReceivable(app core.App, userID string, original *core.Re
 		seat.Set("leaveAtExpiry", leave && body.Status == "active" && !body.Renewal)
 		seat.Set("status", body.Status)
 		if body.Status == "vacant" {
-			for _, field := range []string{"membershipId", "memberName", "contact", "contactType", "monthlyPrice", "currency", "startDate", "expiresAt", "notes"} {
+			for _, field := range []string{"membershipId", "memberName", "contact", "contactType", "monthlyPrice", "currency", "joinedAt", "startDate", "expiresAt", "notes"} {
 				seat.Set(field, "")
 			}
 			seat.Set("billingMonths", nil)
@@ -448,6 +454,7 @@ func saveSharingSeatAndReceivable(app core.App, userID string, original *core.Re
 		seat.Set("monthlyPrice", body.MonthlyPrice)
 		seat.Set("currency", body.Currency)
 		seat.Set("billingMonths", body.BillingMonths)
+		seat.Set("joinedAt", joinedAt)
 		seat.Set("startDate", body.StartDate)
 		seat.Set("expiresAt", body.ExpiresAt)
 		seat.Set("notes", body.Notes)
@@ -706,6 +713,7 @@ func sharingSeatAPIFromRecord(app core.App, record *core.Record) (sharingSeatRes
 		Version: sharingSeatVersion(record), ID: record.Id, SeatNumber: record.GetInt("seatNumber"), MemberName: optionalSharingString(record.GetString("memberName")),
 		Contact: optionalSharingString(record.GetString("contact")), ContactType: optionalSharingString(record.GetString("contactType")),
 		MonthlyPrice: optionalSharingString(record.GetString("monthlyPrice")), Currency: optionalSharingString(record.GetString("currency")), BillingMonths: billingMonths,
+		JoinedAt:      sharingJoinedAt(app, record),
 		LeaveAtExpiry: record.GetBool("leaveAtExpiry"), StartDate: optionalSharingString(record.GetString("startDate")), ExpiresAt: optionalSharingString(record.GetString("expiresAt")), Status: record.GetString("status"),
 		Notes: optionalSharingString(record.GetString("notes")), CurrentReceivable: current,
 	}, nil

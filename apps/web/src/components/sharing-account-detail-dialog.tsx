@@ -743,7 +743,7 @@ export function SharingSeatDialog({ quickDays, today, account, seat: originalSea
               </div>}
             </FormField>
           </div><div className="space-y-3">
-            <SharingPeriodFields draft={draft} error={validationErrors.dates}
+            <SharingPeriodFields joinedAt={registration ? undefined : seat.joinedAt ?? seat.startDate} draft={draft} error={validationErrors.dates}
               onDates={(startDate, expiresAt) => setDraft(current => current && ({ ...current, startDate, expiresAt }))} />
             {periodError && <p role="alert" className="text-sm text-destructive">{periodError}</p>}
             {registration ? <label className="flex min-h-11 items-center gap-2 text-sm">

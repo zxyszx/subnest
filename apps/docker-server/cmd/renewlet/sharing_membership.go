@@ -64,3 +64,25 @@ func sharingLedgerScope(app core.App, userID, accountID string) (string, dbx.Exp
 	}
 	return "user = {:user} && (" + strings.Join(filters, " || ") + ")", dbx.And(dbx.HashExp{"user": userID}, dbx.Or(conditions...)), params, nil
 }
+
+// Older seats only stored the latest period. Never infer an earlier date from
+// a physical seat number or from a bill without a matching member snapshot.
+func sharingJoinedAt(app core.App, seat *core.Record) string {
+	if seat.GetString("status") == "vacant" || seat.GetString("memberName") == "" {
+		return ""
+	}
+	if joined := seat.GetString("joinedAt"); joined != "" {
+		return joined
+	}
+	start := seat.GetString("startDate")
+	if seat.GetString("membershipId") == "" || start == "" {
+		return start
+	}
+	bills, err := app.FindRecordsByFilter("sharing_receivables",
+		"user={:user} && membershipId={:membership} && status!='void' && periodStart!='' && periodStart<{:start} && memberContact={:contact} && memberContactType={:kind} && (memberContact!='' || memberName={:name})",
+		"periodStart", 1, 0, dbx.Params{"user": seat.GetString("user"), "membership": seat.GetString("membershipId"), "start": start, "contact": seat.GetString("contact"), "kind": seat.GetString("contactType"), "name": seat.GetString("memberName")})
+	if err == nil && len(bills) > 0 {
+		return bills[0].GetString("periodStart")
+	}
+	return start
+}
