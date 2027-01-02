@@ -24,6 +24,7 @@ type sharingReceivableResponse struct {
 }
 
 type sharingSeatResponse struct {
+	AccessStart       string                     `json:"accessStart,omitempty"`
 	LeaveAtExpiry     bool                       `json:"leaveAtExpiry"`
 	Version           string                     `json:"version"`
 	ID                string                     `json:"id"`
@@ -117,6 +118,9 @@ func handleSharingSeatUpdate(app core.App, e *core.RequestEvent) error {
 	}
 	if err := saveSharingSeatAndReceivable(app, e.Auth.Id, seat, body); err != nil {
 		var conflict *sharingSeatBillConflict
+		if errors.Is(err, errMemberConflict) {
+			return apiErrorJSON(e, http.StatusConflict, "SHARING_MEMBER_CONFLICT", "SHARING_MEMBER_CONFLICT", nil)
+		}
 		if body.Renewal && errors.As(err, &conflict) {
 			return apiErrorJSON(e, http.StatusConflict, "SHARING_SEAT_BILL_CONFLICT", conflict.Error(), conflict.Bills)
 		}
@@ -366,7 +370,7 @@ func saveSharingSeatAndReceivable(app core.App, userID string, original *core.Re
 			return err
 		}
 		if body.CorrectBill != "" {
-			if body.ExpectedVersion == "" || body.Renewal || body.Status == "vacant" || body.ReceivedAmount != "" || body.BillingMonths != seat.GetInt("billingMonths") {
+			if body.ExpectedVersion == "" || body.Renewal || body.Status == "vacant" || body.ReceivedAmount != "" {
 				return errSharingSeatConflict
 			}
 			previous, err := findSharingPeriodBills(txApp, seat, seat.GetString("startDate"), seat.GetString("expiresAt"))

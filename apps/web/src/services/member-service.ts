@@ -24,6 +24,7 @@ export const directoryOptions = {
     apiFetch("/api/app/sharing/members", directory, { signal, cache: "no-store" }),
 };
 export type MemberCommand =
+  | { action: "confirmWechat"; id: string; contact: string; duplicates: string[] }
   | { action: "copy" | "reset" | "revoke" | "delete"; id: string }
   | { action: "bind"; id: string; label: string; seats: Record<string, string> };
 export function memberCommand(input: MemberCommand) {

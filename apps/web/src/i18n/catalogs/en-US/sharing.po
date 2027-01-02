@@ -1824,8 +1824,20 @@ msgid "sharing.memberFolders"
 msgstr "Choose the folders to share for this service."
 
 #. js-lingui-explicit-id
+msgid "sharing.memberConflict"
+msgstr "Duplicate or unconfirmed contact. In Members, verify the original link and choose “Confirm WeChat and keep this link” before retrying."
+
+#. js-lingui-explicit-id
+msgid "sharing.memberWechatKeep"
+msgstr "Confirm WeChat and keep this link"
+
+#. js-lingui-explicit-id
+msgid "sharing.memberWechatConfirm"
+msgstr "Do all {count} records for WeChat ID {contact} belong to the same person? This link will access all their seats. Other duplicate records will be deleted and their links disabled."
+
+#. js-lingui-explicit-id
 msgid "sharing.memberDateHelp"
-msgstr "Correct dates without changing payments. Use Renew to start a new period."
+msgstr "Changing the cycle recalculates expiry from the start date. The total and payments stay unchanged. Use Correct amount to change the total."
 
 #. js-lingui-explicit-id
 msgid "sharing.memberUnlink"

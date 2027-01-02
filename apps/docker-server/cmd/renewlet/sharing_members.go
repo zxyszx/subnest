@@ -47,10 +47,12 @@ func ensureMemberCollections(app core.App, users *core.Collection) error {
 }
 
 type memberCommand struct {
-	Action string            `json:"action"`
-	ID     string            `json:"id"`
-	Label  string            `json:"label"`
-	Seats  map[string]string `json:"seats"`
+	Action     string            `json:"action"`
+	Contact    string            `json:"contact"`
+	Duplicates []string          `json:"duplicates"`
+	ID         string            `json:"id"`
+	Label      string            `json:"label"`
+	Seats      map[string]string `json:"seats"`
 }
 
 func memberIdentity(s *core.Record) string {
@@ -137,6 +139,8 @@ func handleMemberCommand(app core.App, e *core.RequestEvent) error {
 			return invalid
 		}
 		switch b.Action {
+		case "confirmWechat":
+			return confirmWechatProfile(tx, p, b.Contact, b.Duplicates)
 		case "delete":
 			rows, err := tx.FindAllRecords("sharing_bindings", dbx.HashExp{"user": owner, "profile": p.Id})
 			if err != nil {
@@ -216,11 +220,13 @@ func handleMembers(app core.App, e *core.RequestEvent) error {
 		byMember[b.GetString("membership")] = b
 	}
 
+	today := todayDateOnly(time.Now(), schedulerSettingsForUser(app, owner).Timezone)
 	for _, s := range seats {
 		seat, err := sharingSeatAPIFromRecord(app, s)
 		if err != nil {
 			return err
 		}
+		seat.AccessStart = memberAccessStart(app, s, today)
 		profile := ""
 		if b := byMember[s.GetString("membershipId")]; b != nil && matchesMemberSeat(b, s) {
 			profile = b.GetString("profile")
@@ -308,7 +314,7 @@ func memberPageWithRequest(app core.App, e *core.RequestEvent, request memberInb
 		if sharingSeatAccessCode(app, s.GetString("user"), s.Id) == "SHARING_SEAT_EXPIRED" {
 			item["status"] = "expired"
 		}
-		item["start"] = s.GetString("startDate")
+
 		item["leaveAtExpiry"] = s.GetBool("leaveAtExpiry")
 		a, err := findOwnedSharingAccount(app, b.GetString("user"), s.GetString("sharingAccount"))
 		if err != nil {
@@ -333,7 +339,9 @@ func memberPageWithRequest(app core.App, e *core.RequestEvent, request memberInb
 		}
 		today := todayDateOnly(time.Now(), schedulerSettingsForUser(app, b.GetString("user")).Timezone)
 		item["today"] = today
-		if item["status"] == "active" && s.GetString("startDate") > today {
+		start := memberAccessStart(app, s, today)
+		item["start"] = start
+		if item["status"] == "active" && start > today {
 			item["status"] = "future"
 		}
 		account := strings.TrimSpace(sub.GetString("sharingLoginAccount"))
@@ -464,13 +472,18 @@ func enrollNewMember(tx core.App, seat *core.Record) error {
 	contact := strings.TrimSpace(seat.GetString("contact"))
 	kind := memberContactType(seat)
 	var ids []string
-	if contact != "" && kind != "" {
+	if contact != "" {
 		matches := dbx.HashExp{"user": owner, "contact": contact}
 		profiles, err := tx.FindAllRecords("sharing_profiles", matches)
 		if err != nil {
 			return err
 		}
 		for _, p := range profiles {
+			// The directory displays untyped legacy contacts as WeChat. Require
+			// the owner to confirm that association before granting URL access.
+			if kind == "" || (kind == "wechat" && memberContactType(p) == "") {
+				return errMemberConflict
+			}
 			if memberContactType(p) == kind {
 				ids = append(ids, p.Id)
 			}
@@ -480,7 +493,7 @@ func enrollNewMember(tx core.App, seat *core.Record) error {
 			return err
 		}
 		for _, other := range seats {
-			if memberContactType(other) != kind || other.Id == seat.Id || !memberOccupied(other) || other.GetString("membershipId") == "" {
+			if kind == "" || memberContactType(other) != kind || other.Id == seat.Id || !memberOccupied(other) || other.GetString("membershipId") == "" {
 				continue
 			}
 			rows, err := tx.FindAllRecords("sharing_bindings", dbx.HashExp{"user": owner, "membership": other.GetString("membershipId")})
@@ -510,4 +523,38 @@ func enrollNewMember(tx core.App, seat *core.Record) error {
 		return err
 	}
 	return bindMemberSeat(tx, owner, p.Id, seat)
+}
+
+// Early renewal advances the editable bill, but access continues through the
+// previous period. Never bridge gaps or borrow a previous occupant's bill.
+func memberAccessStart(app core.App, seat *core.Record, today string) string {
+	start := seat.GetString("startDate")
+	membership := seat.GetString("membershipId")
+	if start <= today || membership == "" || seat.GetString("status") != "active" {
+		return start
+	}
+	bills, err := app.FindRecordsByFilter("sharing_receivables",
+		"user={:owner} && membershipId={:membership} && status!='void' && periodEnd>={:today} && periodEnd<={:start} && periodStart<{:start}",
+		"-periodEnd,periodStart", 0, 0, dbx.Params{"owner": seat.GetString("user"), "membership": membership, "today": today, "start": start})
+	if err != nil {
+		return start
+	}
+	cursor := start
+	for _, bill := range bills {
+		from := bill.GetString("periodStart")
+		if bill.GetString("periodEnd") != cursor || !isValidDateOnly(from) || from >= cursor {
+			continue
+		}
+		if bill.GetString("memberContact") != seat.GetString("contact") || bill.GetString("memberContactType") != seat.GetString("contactType") {
+			continue
+		}
+		if seat.GetString("contact") == "" && bill.GetString("memberName") != seat.GetString("memberName") {
+			continue
+		}
+		cursor = from
+		if cursor <= today {
+			return cursor
+		}
+	}
+	return start
 }

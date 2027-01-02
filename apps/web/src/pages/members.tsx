@@ -382,6 +382,9 @@ export default function Members() {
                 pagination.items.map(([key, list]) => {
                   const first = list[0];
                   const profile = profiles.find((p) => p.id === (first ? first.profile : key));
+                  const wechatMatches = profile?.contact && (!profile.contactType || profile.contactType === "wechat")
+                    ? profiles.filter(p => p.contact === profile.contact && (!p.contactType || p.contactType === "wechat"))
+                    : [];
                   const contacts = Array.from(identities.get(key)?.values() ?? []);
                   const assign = () =>
                     bind(profile ?? { ...emptyProfile, label: first?.seat.memberName ?? "" }, first);
@@ -454,8 +457,8 @@ export default function Members() {
                                     t(seat.status === "paused" ? "status.paused" : "sharing.memberArchive")
                                   ) : days !== null && days < 0 ? (
                                     <span className="member-expired">{t("sharing.memberExpired")}</span>
-                                  ) : seat.startDate && seat.startDate > today ? (
-                                    t("sharing.memberFuture")
+                                  ) : (seat.accessStart ?? seat.startDate ?? "") > today ? (
+                                    <span>{t("sharing.memberFuture")}<time className="block tabular-nums">{seat.accessStart ?? seat.startDate}</time></span>
                                   ) : seat.leaveAtExpiry ? (
                                     <span className="text-amber-700 dark:text-amber-400">
                                       {t("sharing.leaveAtExpiry")}
@@ -526,6 +529,21 @@ export default function Members() {
                                               {t("sharing.memberCopy")}
                                             </DropdownMenuItem>
                                           )}
+                                          {profile.active && profile.contact && !wechatMatches.some(p => p.revoked) &&
+                                            (wechatMatches.length > 1 || !profile.contactType) && (
+                                              <DropdownMenuItem onSelect={() => {
+                                                const contact = profile.contact;
+                                                if (contact && window.confirm(t("sharing.memberWechatConfirm", { contact, count: wechatMatches.length }))) {
+                                                  mutation.mutate({
+                                                    action: "confirmWechat", id: profile.id, contact,
+                                                    duplicates: wechatMatches.filter(p => p.id !== profile.id).map(p => p.id),
+                                                  });
+                                                }
+                                              }}>
+                                                <Users />
+                                                {t("sharing.memberWechatKeep")}
+                                              </DropdownMenuItem>
+                                            )}
                                           {(profile.active || profile.revoked) &&
                                             (["reset", "revoke"] as const)
                                               .filter((action) => !profile.revoked || action === "reset")
