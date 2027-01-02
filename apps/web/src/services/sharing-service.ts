@@ -9,7 +9,7 @@ import {
   sharingAccountUpdateSchema,
   sharingAccountsResponseSchema,
   sharingCredentialsResponseSchema,
-  sharingSeatUpdateSchema,
+  sharingSeatUpdateSchema, joinCorrectionSchema, type JoinCorrection,
   sharingSeatMoveSchema,
   type SharingAccount,
   type SharingAccountCreate,
@@ -94,8 +94,8 @@ export const sharingService = {
     );
   },
 
-  async updateSeat(id: string, input: SharingSeatUpdate): Promise<SharingAccountDetail> {
-    const payload = sharingSeatUpdateSchema.parse(input);
+  async updateSeat(id: string, input: SharingSeatUpdate | JoinCorrection): Promise<SharingAccountDetail> {
+    const payload = ("correctJoinedAt" in input ? joinCorrectionSchema : sharingSeatUpdateSchema).parse(input);
     return await apiFetch(
       `/api/app/sharing/seats/${encodeURIComponent(id)}`,
       sharingAccountDetailResponseSchema,

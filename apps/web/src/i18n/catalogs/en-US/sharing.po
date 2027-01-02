@@ -1994,3 +1994,51 @@ msgstr "First joined"
 #. js-lingui-explicit-id
 msgid "sharing.periodStart"
 msgstr "Billing period start"
+
+#. js-lingui-explicit-id
+msgid "sharing.dateReview"
+msgstr "Review dates"
+
+#. js-lingui-explicit-id
+msgid "sharing.reviewJoin"
+msgstr "Review first join date"
+
+#. js-lingui-explicit-id
+msgid "sharing.joinHint"
+msgstr "This legacy date is estimated from matching bills or the current period. Check the original records."
+
+#. js-lingui-explicit-id
+msgid "sharing.joinOnly"
+msgstr "Only the join date will be saved. The editor will close and discard other unsaved edits. Bills and receipts stay unchanged."
+
+#. js-lingui-explicit-id
+msgid "sharing.joinSave"
+msgstr "Confirm and save date"
+
+#. js-lingui-explicit-id
+msgid "sharing.correctPeriod"
+msgstr "Correct current period"
+
+#. js-lingui-explicit-id
+msgid "sharing.nextPeriod"
+msgstr "Next period charge"
+
+#. js-lingui-explicit-id
+msgid "sharing.periodPreview"
+msgstr "Period after saving"
+
+#. js-lingui-explicit-id
+msgid "sharing.applyRate"
+msgstr "Use previous monthly rate · {amount}"
+
+#. js-lingui-explicit-id
+msgid "sharing.unchangedTotal"
+msgstr "The total remains {amount}. Use Correct amount to adjust it."
+
+#. js-lingui-explicit-id
+msgid "sharing.renewGap"
+msgstr "The current period ends on {date}. Check the new start date."
+
+#. js-lingui-explicit-id
+msgid "sharing.joinAfter"
+msgstr "The first join date cannot be later than the period start."

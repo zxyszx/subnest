@@ -16,3 +16,15 @@ export function sharingRenewalDates(currentExpiryDate: string, billingMonths: nu
     expiresAt: sharingExpiryDate(currentExpiryDate, billingMonths),
   };
 }
+
+export function needsDateReview(seat: {
+  joinDatePending?: boolean | undefined;
+  joinedAt?: string | undefined;
+  startDate: string | null;
+  expiresAt: string | null;
+  billingMonths: number | null;
+}) {
+  return Boolean(seat.joinDatePending || !seat.startDate || !seat.expiresAt ||
+    (seat.joinedAt && seat.joinedAt > seat.startDate) ||
+    (seat.billingMonths && sharingExpiryDate(seat.startDate, seat.billingMonths) !== seat.expiresAt));
+}

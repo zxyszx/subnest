@@ -1994,3 +1994,51 @@ msgstr "首次上车日期"
 #. js-lingui-explicit-id
 msgid "sharing.periodStart"
 msgstr "本期开始日期"
+
+#. js-lingui-explicit-id
+msgid "sharing.dateReview"
+msgstr "日期待核对"
+
+#. js-lingui-explicit-id
+msgid "sharing.reviewJoin"
+msgstr "核对首次上车日期"
+
+#. js-lingui-explicit-id
+msgid "sharing.joinHint"
+msgstr "旧记录的日期根据可匹配的账单或当前账期推算，请对照原始记录确认。"
+
+#. js-lingui-explicit-id
+msgid "sharing.joinOnly"
+msgstr "只保存首次上车日期并关闭编辑。其他未保存的修改将丢失，账单和收款不变。"
+
+#. js-lingui-explicit-id
+msgid "sharing.joinSave"
+msgstr "确认并保存日期"
+
+#. js-lingui-explicit-id
+msgid "sharing.correctPeriod"
+msgstr "更正本期账单"
+
+#. js-lingui-explicit-id
+msgid "sharing.nextPeriod"
+msgstr "下一期收费"
+
+#. js-lingui-explicit-id
+msgid "sharing.periodPreview"
+msgstr "保存后的账期"
+
+#. js-lingui-explicit-id
+msgid "sharing.applyRate"
+msgstr "按原月均价填入 {amount}"
+
+#. js-lingui-explicit-id
+msgid "sharing.unchangedTotal"
+msgstr "本期总额仍为 {amount}，如需调整请使用“更正金额”。"
+
+#. js-lingui-explicit-id
+msgid "sharing.renewGap"
+msgstr "本期到期日为 {date}，新账期未接续，请核对。"
+
+#. js-lingui-explicit-id
+msgid "sharing.joinAfter"
+msgstr "首次上车日期不能晚于本期开始日期。"

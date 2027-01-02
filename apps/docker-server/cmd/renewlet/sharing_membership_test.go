@@ -203,3 +203,37 @@ func TestMembershipFirstBoardingSurvivesQuarterlyRenewal(t *testing.T) {
 	save(vacant, "")
 	save(membershipBody("Second"), "2099-01-01")
 }
+
+func TestMembershipJoinDateCorrectionDoesNotChangeBilling(t *testing.T) {
+	f := newLedgerFixture(t)
+	if err := saveSharingSeatAndReceivable(f.app, f.user.Id, f.seat, membershipBody("First")); err != nil {
+		t.Fatal(err)
+	}
+	seat, _ := f.app.FindRecordById("sharing_seats", f.seat.Id)
+	bill := membershipBill(t, f, seat)
+	if !sharingJoinDatePending(seat) {
+		t.Fatal("legacy date not flagged")
+	}
+	body := sharingSeatUpdateRequest{ExpectedVersion: sharingSeatVersion(seat), CorrectJoinedAt: "2099-01-02"}
+	if err := saveSharingSeatAndReceivable(f.app, f.user.Id, seat, body); err == nil {
+		t.Fatal("accepted date after current period start")
+	}
+	body.CorrectJoinedAt = "2098-10-01"
+	if err := normalizeSharingSeatUpdateRequest(&body); err != nil {
+		t.Fatal(err)
+	}
+	if err := saveSharingSeatAndReceivable(f.app, f.user.Id, seat, body); err != nil {
+		t.Fatal(err)
+	}
+	updated, _ := f.app.FindRecordById("sharing_seats", seat.Id)
+	if sharingJoinDatePending(updated) || updated.GetString("joinedAt") != body.CorrectJoinedAt || updated.GetString("startDate") != "2099-01-01" || sharingBillVersion(membershipBill(t, f, updated)) != sharingBillVersion(bill) {
+		t.Fatal("incorrect correction or changed bill")
+	}
+	if err := saveSharingSeatAndReceivable(f.app, f.user.Id, seat, body); err == nil {
+		t.Fatal("stale correction accepted")
+	}
+	body.ReceivedAmount = "100"
+	if normalizeSharingSeatUpdateRequest(&body) == nil {
+		t.Fatal("mixed correction and payment accepted")
+	}
+}

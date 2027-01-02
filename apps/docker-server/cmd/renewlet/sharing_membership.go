@@ -86,3 +86,8 @@ func sharingJoinedAt(app core.App, seat *core.Record) string {
 	}
 	return start
 }
+
+// A reconstructed date is a candidate until an operator checks the history.
+func sharingJoinDatePending(seat *core.Record) bool {
+	return memberOccupied(seat) && (seat.GetString("joinedAt") == "" || seat.GetBool("joinDatePending"))
+}

@@ -24,6 +24,7 @@ type sharingReceivableResponse struct {
 }
 
 type sharingSeatResponse struct {
+	JoinDatePending   bool                       `json:"joinDatePending,omitempty"`
 	JoinedAt          string                     `json:"joinedAt,omitempty"`
 	AccessStart       string                     `json:"accessStart,omitempty"`
 	LeaveAtExpiry     bool                       `json:"leaveAtExpiry"`
@@ -62,6 +63,7 @@ type sharingAccountDetailPayload struct {
 type sharingSeatUpdateRequest struct {
 	LeaveAtExpiry       *bool  `json:"leaveAtExpiry"`
 	ExpectedVersion     string `json:"expectedVersion"`
+	CorrectJoinedAt     string `json:"correctJoinedAt"`
 	CorrectBill         string `json:"correctBill"`
 	MemberName          string `json:"memberName"`
 	Contact             string `json:"contact"`
@@ -241,7 +243,7 @@ func moveSharingSeatAtVersions(app core.App, userID, sourceID, targetID, sourceV
 		if err := ensureSharingSeatMembership(txApp, target); err != nil {
 			return err
 		}
-		fields := []string{"membershipId", "memberName", "contact", "contactType", "monthlyPrice", "currency", "billingMonths", "joinedAt", "startDate", "expiresAt", "leaveAtExpiry", "status", "notes"}
+		fields := []string{"membershipId", "memberName", "contact", "contactType", "monthlyPrice", "currency", "billingMonths", "joinDatePending", "joinedAt", "startDate", "expiresAt", "leaveAtExpiry", "status", "notes"}
 		sourceValues := make(map[string]interface{}, len(fields))
 		targetValues := make(map[string]interface{}, len(fields))
 		for _, field := range fields {
@@ -287,6 +289,12 @@ func findOwnedSharingSeat(app core.App, userID, seatID string) (*core.Record, er
 }
 
 func normalizeSharingSeatUpdateRequest(body *sharingSeatUpdateRequest) error {
+	if body.CorrectJoinedAt != "" {
+		if !isValidDateOnly(body.CorrectJoinedAt) || len(body.ExpectedVersion) != 64 || *body != (sharingSeatUpdateRequest{ExpectedVersion: body.ExpectedVersion, CorrectJoinedAt: body.CorrectJoinedAt}) {
+			return errors.New("invalid join date correction")
+		}
+		return nil
+	}
 	body.MemberName = strings.TrimSpace(body.MemberName)
 	body.Contact = strings.TrimSpace(body.Contact)
 	body.ContactType = strings.TrimSpace(body.ContactType)
@@ -374,6 +382,15 @@ func saveSharingSeatAndReceivable(app core.App, userID string, original *core.Re
 		if body.ExpectedVersion != "" && sharingSeatVersion(seat) != body.ExpectedVersion {
 			return errSharingSeatConflict
 		}
+		if body.CorrectJoinedAt != "" {
+			if !memberOccupied(seat) || body.ExpectedVersion == "" || !isValidDateOnly(body.CorrectJoinedAt) || body.CorrectJoinedAt > seat.GetString("startDate") {
+				return errSharingSeatConflict
+			}
+			seat.Set("joinedAt", body.CorrectJoinedAt)
+			seat.Set("joinDatePending", false)
+			return txApp.Save(seat)
+		}
+		seat.Set("joinDatePending", sharingJoinDatePending(seat) && body.Status != "vacant")
 		if err := ensureSharingSeatMembership(txApp, seat); err != nil {
 			return err
 		}
@@ -713,7 +730,7 @@ func sharingSeatAPIFromRecord(app core.App, record *core.Record) (sharingSeatRes
 		Version: sharingSeatVersion(record), ID: record.Id, SeatNumber: record.GetInt("seatNumber"), MemberName: optionalSharingString(record.GetString("memberName")),
 		Contact: optionalSharingString(record.GetString("contact")), ContactType: optionalSharingString(record.GetString("contactType")),
 		MonthlyPrice: optionalSharingString(record.GetString("monthlyPrice")), Currency: optionalSharingString(record.GetString("currency")), BillingMonths: billingMonths,
-		JoinedAt:      sharingJoinedAt(app, record),
+		JoinedAt: sharingJoinedAt(app, record), JoinDatePending: sharingJoinDatePending(record),
 		LeaveAtExpiry: record.GetBool("leaveAtExpiry"), StartDate: optionalSharingString(record.GetString("startDate")), ExpiresAt: optionalSharingString(record.GetString("expiresAt")), Status: record.GetString("status"),
 		Notes: optionalSharingString(record.GetString("notes")), CurrentReceivable: current,
 	}, nil

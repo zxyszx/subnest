@@ -45,12 +45,6 @@ export function SharingPeriodFields({ draft, joinedAt, error, onDates }: {
   const manual = automaticEnd && draft.expiresAt && draft.expiresAt !== automaticEnd;
   return (
     <>
-      {joinedAt && (
-        <div className="flex items-center justify-between rounded-md bg-muted/50 px-3 py-2 text-sm">
-          <span className="text-muted-foreground">{t("sharing.firstJoined")}</span>
-          <time className="font-medium tabular-nums" dateTime={joinedAt}>{joinedAt}</time>
-        </div>
-      )}
       <FormFieldRow alignAt="sm" rowClassName="sm:grid-cols-2" errors={[{ id: "sharing-seat-dates-error", message: error }]}>
         <FormField id="sharing-seat-start" label={startLabel}>{field =>
           <DateOnlyPickerField id={field.id} value={draft.startDate || undefined}

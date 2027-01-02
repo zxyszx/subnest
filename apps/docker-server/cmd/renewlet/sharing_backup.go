@@ -19,7 +19,7 @@ import (
 // verification grants are never accepted from the portable file.
 var sharingBackupFields = map[string][]string{
 	"sharing_accounts":      {"subscription", "name", "accountNumber", "loginAccount", "monthlyCost", "currency", "nextBillingDate", "paymentMethod", "cardLast4", "capacity", "status", "notes", "created", "sourceCreatedAt"},
-	"sharing_seats":         {"membershipId", "sharingAccount", "seatNumber", "memberName", "contact", "contactType", "monthlyPrice", "currency", "billingMonths", "joinedAt", "startDate", "expiresAt", "leaveAtExpiry", "status", "notes", "created", "sourceCreatedAt"},
+	"sharing_seats":         {"membershipId", "sharingAccount", "seatNumber", "memberName", "contact", "contactType", "monthlyPrice", "currency", "billingMonths", "joinDatePending", "joinedAt", "startDate", "expiresAt", "leaveAtExpiry", "status", "notes", "created", "sourceCreatedAt"},
 	"sharing_receivables":   {"membershipId", "memberName", "memberContact", "memberContactType", "sharingAccount", "seat", "periodStart", "periodEnd", "dueDate", "amount", "paidAmount", "feeAmount", "refundAmount", "currency", "status", "paidAt", "notes", "created", "sourceCreatedAt"},
 	"sharing_expenses":      {"sharingAccount", "periodStart", "periodEnd", "dueDate", "amount", "currency", "status", "paidAt", "notes", "created", "sourceCreatedAt"},
 	"sharing_ledger_events": {"receivable", "requestId", "action", "amount", "reason", "replacementId", "commandHash", "created", "sourceCreatedAt"},

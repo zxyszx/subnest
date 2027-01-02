@@ -141,6 +141,7 @@ func ensureSharingSeatsCollection(app core.App, users, accounts *core.Collection
 			&core.TextField{Name: "currency", Max: 8, Pattern: `^$|^[A-Z]{3}$`},
 			&core.NumberField{Name: "billingMonths", OnlyInt: true, Min: &minOne, Max: &maxBillingMonths},
 			sharingDateField("joinedAt", false),
+			&core.BoolField{Name: "joinDatePending"},
 			sharingDateField("startDate", false),
 			sharingDateField("expiresAt", false),
 			&core.BoolField{Name: "leaveAtExpiry"},

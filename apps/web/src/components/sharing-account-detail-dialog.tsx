@@ -19,6 +19,7 @@ import { FormField, FormFieldRow } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { SearchableSelect, type SearchableSelectOption } from "@/components/ui/searchable-select";
+import { JoinReview, BillingPreview } from "./sharing-billing-review";
 import { SavedBillSummary, SharingPeriodFields } from "./sharing-period-fields";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { toast } from "@/components/ui/sonner";
@@ -677,6 +678,8 @@ export function SharingSeatDialog({ quickDays, today, account, seat: originalSea
             </FormFieldRow>
           </section> : null}
 
+          {!registration && <JoinReview key={seat.id} seat={seat} canEdit={mode === "edit"} busy={updateSeat.isPending}
+            onSave={async input => { await updateSeat.mutateAsync({ seatId: seat.id, input }); onOpenChange(false); }} />}
           {savedBill && <SavedBillSummary bill={savedBill} months={seat.billingMonths || 1} />}
           {mode === "edit" && seat.currentReceivable && ["pending", "partial", "overdue"].includes(seat.currentReceivable.status) &&
             <CurrentReceipt key={seat.currentReceivable.id} accountId={account.id} seatId={seat.id} bill={seat.currentReceivable} />}
@@ -692,7 +695,7 @@ export function SharingSeatDialog({ quickDays, today, account, seat: originalSea
           {mode==="edit" && seat.memberName && draft.contact!==(seat.contact??"") && <p role="alert" className="text-sm text-destructive">{t("sharing.memberUnlink")}</p>}
           <div className="min-w-0 space-y-3 border-t pt-4">
             {mode === "edit" && seat.currentReceivable ? <p className="rounded-lg bg-muted p-3 text-sm text-muted-foreground">{t("sharing.memberDateHelp")}</p> : null}
-            <div className="flex items-center gap-2 text-sm font-semibold"><ReceiptText className="h-4 w-4" />{t("sharing.billingDetails")}</div>
+            <div className="flex items-center gap-2 text-sm font-semibold"><ReceiptText className="h-4 w-4" />{t(savedBill ? "sharing.correctPeriod" : mode === "renew" ? "sharing.nextPeriod" : "sharing.billingDetails")}</div>
             {!savedBill && <>
             <FormFieldRow alignAt="sm" rowClassName="sm:grid-cols-2">
               <FormField id="sharing-seat-price" label={t("sharing.periodCharge")} error={validationErrors.amount} description={moneyStringSchema.safeParse(draft.billingAmount).success && !existingBill ? `${t("sharing.monthlyEquivalent")} ${formatCurrency(Number(divideMoney(draft.billingAmount, draft.billingMonths)), draft.currency)}` : undefined}>{(field) => <Input className="bg-secondary" id={field.id} aria-describedby={field.describedBy} aria-invalid={field.invalid} type="text" inputMode="decimal" value={existingBill?.amount ?? draft.billingAmount} disabled={Boolean(existingBill)} placeholder={t("sharing.periodChargePlaceholder")} onChange={(event) => update("billingAmount", event.target.value)} />}</FormField>
@@ -745,6 +748,8 @@ export function SharingSeatDialog({ quickDays, today, account, seat: originalSea
           </div><div className="space-y-3">
             <SharingPeriodFields joinedAt={registration ? undefined : seat.joinedAt ?? seat.startDate} draft={draft} error={validationErrors.dates}
               onDates={(startDate, expiresAt) => setDraft(current => current && ({ ...current, startDate, expiresAt }))} />
+            {!existingBill && <BillingPreview seat={seat} draft={draft} renew={mode === "renew"}
+              onApply={amount => update("billingAmount", amount)} />}
             {periodError && <p role="alert" className="text-sm text-destructive">{periodError}</p>}
             {registration ? <label className="flex min-h-11 items-center gap-2 text-sm">
               <input type="checkbox" className="size-4 accent-primary" checked={rememberRate} onChange={event => setRememberRate(event.target.checked)} />

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { SHARING_BILLING_MONTH_PRESETS, sharingExpiryDate, sharingRenewalDates } from "@/lib/sharing-billing";
+import { needsDateReview, SHARING_BILLING_MONTH_PRESETS, sharingExpiryDate, sharingRenewalDates } from "@/lib/sharing-billing";
 
 describe("sharingExpiryDate", () => {
   it("includes one- and two-month renewal presets", () => {
@@ -28,4 +28,12 @@ describe("sharingExpiryDate", () => {
     expect(sharingExpiryDate("", 3)).toBe("");
     expect(sharingExpiryDate("2026-09-24", 0)).toBe("");
   });
+});
+
+it("flags unconfirmed history, impossible joins and off-cycle dates without flagging normal renewals", () => {
+  const seat = { startDate: "2026-06-10", expiresAt: "2026-09-10", billingMonths: 3, joinedAt: "2026-03-10" };
+  expect(needsDateReview(seat)).toBe(false);
+  expect(needsDateReview({ ...seat, joinDatePending: true })).toBe(true);
+  expect(needsDateReview({ ...seat, joinedAt: "2026-07-10" })).toBe(true);
+  expect(needsDateReview({ ...seat, expiresAt: "2027-04-10" })).toBe(true);
 });
