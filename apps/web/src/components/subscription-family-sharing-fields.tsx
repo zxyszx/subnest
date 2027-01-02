@@ -235,16 +235,15 @@ export function SubscriptionFamilySharingFields({ id, subscriptionId, value, onC
         renderOption={(option) => option.label}
       />}</FormField> : null}
       {mode === "email" && inboxFailed && <p role="alert" className="text-xs text-destructive">{t("sharing.loadLinksFailed")}</p>}
-      {mode === "email" && mailboxId && <fieldset className="grid gap-2">
+      {mode === "email" && mailboxId && <fieldset className="grid min-w-0 gap-2">
         <legend className="text-sm font-medium">{t("sharing.authorizedFolders")}</legend>
         <p role="status" className="text-xs text-muted-foreground">{folderError ? t("sharing.loadLinksFailed") : t("sharing.memberFolders")}</p>
-        <div className="max-h-44 divide-y overflow-y-auto rounded-md border">{folders.map(folder => <label key={folder.id} className="flex min-h-10 cursor-pointer items-center gap-2 px-3 text-sm hover:bg-muted/50">
-          <input type="checkbox" aria-label={folderLabel(folder)} checked={selectedFolders.includes(folder.id)} onChange={event => {
+        <div className="flex max-h-44 min-w-0 flex-wrap gap-x-1 gap-y-0.5 overflow-y-auto rounded-md border p-1">{folders.map(folder => <label key={folder.id} className="inline-flex min-h-10 max-w-full cursor-pointer items-center gap-1.5 rounded-sm px-1.5 text-sm hover:bg-muted/50 has-checked:bg-primary/10 sm:min-h-8">
+          <input className="shrink-0 accent-primary" type="checkbox" aria-label={folderLabel(folder)} checked={selectedFolders.includes(folder.id)} onChange={event => {
             const ids = selectedFolders.filter(id => id !== folder.id && folders.some(item => item.id === id));
             if (event.target.checked) ids.push(folder.id);
             onChange({ ...value, mailboxId: mailboxId ?? "", folderIds: ids.sort(), verificationLink: "" });
-          }} /><span className="min-w-0 flex-1 wrap-anywhere">{folderLabel(folder)}</span>
-          {folder.totalCount != null && <span className="text-xs tabular-nums text-muted-foreground">{t("sharing.mailCount", {count: folder.totalCount})}</span>}
+          }} /><span className="min-w-0 wrap-anywhere">{folderLabel(folder)}</span>
         </label>)}</div>
         <label className="mt-1 flex flex-wrap items-center justify-between gap-2 text-sm font-medium">
           {t("sharing.recentMailRange")}

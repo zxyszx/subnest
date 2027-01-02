@@ -14,7 +14,7 @@ import (
 
 // Called only after resolving the token, binding and current active occupancy.
 // Never hand a second, independently usable verification link to a visitor.
-func memberAccess(app core.App, e *core.RequestEvent, key string, b, s, a, sub *core.Record, action, message string, request memberInboxRequest) error {
+func memberAccess(app core.App, e *core.RequestEvent, key string, b, s, a, sub *core.Record, action, message, cursor string, request memberInboxRequest) error {
 	unavailable := func() error { return e.NotFoundError("ACCESS_UNAVAILABLE", nil) }
 	owner := b.GetString("user")
 	switch action {
@@ -84,7 +84,10 @@ func memberAccess(app core.App, e *core.RequestEvent, key string, b, s, a, sub *
 			}) || live == nil || live.Id != s.Id || sharingSeatVersion(live) != sharingSeatVersion(s) || subErr != nil || fresh.GetString("updated") != sub.GetString("updated") || validateInboxSeat(app, owner, s.Id, mailbox, address) != nil {
 				return unavailable()
 			}
-			return apiSuccessJSON(e, 200, map[string]any{"mailboxAddress": address, "folderNames": names})
+			return apiSuccessJSON(e, 200, map[string]any{"folderNames": names})
+		}
+		if len(cursor) > 4096 || (cursor != "" && message != "") {
+			return unavailable()
 		}
 		if message == "." || message == ".." || strings.ContainsAny(message, "/\\%?#") || len(message) > 512 {
 			return unavailable()
@@ -110,6 +113,8 @@ func memberAccess(app core.App, e *core.RequestEvent, key string, b, s, a, sub *
 		path := "/api/open/v1/subnest/grants/" + url.PathEscape(grant.GetString("grantId")) + "/messages"
 		if message != "" {
 			path += "/" + url.PathEscape(message)
+		} else if cursor != "" {
+			path += "?cursor=" + url.QueryEscape(cursor)
 		}
 		raw, err := request(app, owner, http.MethodGet, path, nil)
 		if err != nil {

@@ -94,9 +94,24 @@ describe("SubscriptionFamilySharingFields isolated seat sharing", () => {
   });
   it("asks for a folder without creating a general link", async () => {
     const pending = vi.fn();
+    mocks.folders.mockResolvedValue({ items: [
+      { id: "custom", name: "Netflix", totalCount: 4 },
+      { id: "other", name: "Prime Video", totalCount: 7 },
+    ] });
     mocks.links.mockResolvedValue({ links: [] });
     render(<Harness onPendingChange={pending} />);
     expect(await screen.findByText("sharing.memberFolders")).toBeInTheDocument();
+    const netflix = await screen.findByRole("checkbox", { name: "Netflix" });
+    expect(netflix.closest("label")?.textContent).toBe("Netflix");
+    const other = screen.getByRole("checkbox", { name: "Prime Video" });
+    const user = userEvent.setup();
+    await user.click(netflix);
+    await user.click(other);
+    expect(netflix).toBeChecked();
+    expect(other).toBeChecked();
+    await user.click(netflix);
+    expect(netflix).not.toBeChecked();
+    expect(other).toBeChecked();
     await waitFor(() => expect(pending).toHaveBeenLastCalledWith(false));
   });
   it("keeps the platform login account independent when selecting a forwarding mailbox", async () => {

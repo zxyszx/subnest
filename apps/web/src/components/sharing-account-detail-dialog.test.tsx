@@ -199,6 +199,23 @@ describe("SharingAccountDetailDialog account credentials", () => {
     expect(mocks.password).toHaveBeenCalledTimes(1);
   });
 
+  it("saves the displayed WeChat default when entering a contact without changing the selector", async () => {
+    mocks.seats = [{
+      id: "free-seat", seatNumber: 1, memberName: "Member", contact: null, contactType: null,
+      monthlyPrice: "0", currency: "CNY", billingMonths: 1, startDate: "2026-10-16",
+      expiresAt: "2026-11-16", status: "active", notes: null,
+      currentReceivable: { id: "free-bill", periodStart: "2026-10-16", periodEnd: "2026-11-16", dueDate: "2026-10-16", amount: "0", paidAmount: "0", currency: "CNY", status: "paid", paidAt: null },
+    }];
+    const user = userEvent.setup();
+    render(<TooltipProvider><SharingAccountDetailDialog account={account} mode="seats" open onOpenChange={vi.fn()} /></TooltipProvider>);
+    await user.click(screen.getAllByRole("button", { name: "sharing.editSeat" })[0]!);
+    expect(screen.getByRole("textbox", { name: "sharing.periodCharge" })).toHaveValue("0");
+    await user.type(screen.getByRole("textbox", { name: "sharing.contact" }), "ordinary-name");
+    await user.click(screen.getByRole("button", { name: "sharing.saveSeat" }));
+    await waitFor(() => expect(mocks.updateSeat).toHaveBeenCalledTimes(1));
+    expect(mocks.updateSeat.mock.calls[0]?.[0]?.input).toMatchObject({ contactType: "wechat", contact: "ordinary-name" });
+  });
+
   it("preserves a zero charge when reopening a paid seat", async () => {
     mocks.seats = [{
       id: "free-seat", seatNumber: 1, memberName: "Member", contact: null, contactType: null,

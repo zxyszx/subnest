@@ -70,15 +70,18 @@ func TestMemberPortalAccessAndReturn(t *testing.T) {
 			return []byte(`{"id":"seat-grant"}`), nil
 		case "/api/open/v1/subnest/grants/seat-grant/messages":
 			return []byte(`{"items":[{"id":"m","subject":"test-mail"}]}`), nil
+		case "/api/open/v1/subnest/grants/seat-grant/messages?cursor=a%2Bb%26x%3D1":
+			return []byte(`{"items":[{"id":"older"}]}`), nil
 		case "/api/open/v1/subnest/grants/seat-grant/messages/m":
 			return []byte(`{"bodyText":"test-content"}`), nil
 		}
 		t.Fatal(path)
 		return nil, nil
 	}
+	cursor := ""
 	check := func(action, message, want string) {
 		t.Helper()
-		raw, _ := json.Marshal(map[string]string{"key": key, "binding": id, "action": action, "message": message})
+		raw, _ := json.Marshal(map[string]string{"key": key, "binding": id, "action": action, "message": message, "cursor": cursor})
 		res := httptest.NewRecorder()
 		e := &core.RequestEvent{App: app, Event: router.Event{Request: httptest.NewRequest("POST", "/api/member-page", strings.NewReader(string(raw))), Response: res}}
 		err := memberPageWithRequest(app, e, request)
@@ -87,6 +90,9 @@ func TestMemberPortalAccessAndReturn(t *testing.T) {
 				t.Fatal("access not denied", action)
 			}
 			return
+		}
+		if action == "mailbox" && strings.Contains(res.Body.String(), "shared@example.com") {
+			t.Fatal("mailbox address exposed")
 		}
 		if err != nil || !strings.Contains(res.Body.String(), want) {
 			t.Fatalf("%s %v %s", action, err, res.Body.String())
@@ -109,8 +115,12 @@ func TestMemberPortalAccessAndReturn(t *testing.T) {
 	}
 	check("password", "", "portal-test-password")
 	check("mailbox", "", `"folderNames":["Netflix verification"]`)
-	check("mailbox", "", "shared@example.com")
 	check("email", "", "test-mail")
+	check("", "", `"windowMinutes":30`)
+	cursor = "a+b&x=1"
+	check("email", "", "older")
+	check("email", "m", "")
+	cursor = ""
 	check("email", "m", "test-content")
 	check("email", "../", "")
 	// A legacy mailbox date cannot shorten the member's seat period.
@@ -119,7 +129,7 @@ func TestMemberPortalAccessAndReturn(t *testing.T) {
 		t.Fatal(err)
 	}
 	check("", "", `"method":"email"`)
-	check("mailbox", "", "shared@example.com")
+	check("mailbox", "", `"folderNames":["Netflix verification"]`)
 	seat, _ := app.FindRecordById("sharing_seats", f.seat.Id)
 	seat.Set("expiresAt", todayDateOnly(time.Now(), schedulerSettingsForUser(app, f.user.Id).Timezone))
 	if err := app.Save(seat); err != nil {

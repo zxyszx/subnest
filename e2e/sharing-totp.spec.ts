@@ -81,7 +81,7 @@ test("family 2FA matches accounts, wraps long emails and verifies a member link 
     await expect(details).toContainText(account);
     await details.getByRole("button", { name: /显示密码|查看密码/ }).click();
     await expect(details).toContainText("e2e-only-password");
-    await details.getByRole("button", { name: "获取验证码" }).click();
+    await expect(details.getByRole("button", { name: "获取验证码" })).toHaveCount(0);
     await expect(details.locator("output")).toHaveText(/^\d{6}$/);
     await page.goto("/sharing");
     await sharingRow.getByRole("button", { name: /^账号资料 ·/ }).click({ position: { x: 8, y: 8 } });
