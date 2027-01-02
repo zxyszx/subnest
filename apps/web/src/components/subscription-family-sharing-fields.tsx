@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Ban, Copy, Eye, EyeOff, Loader2, Mail, RefreshCw, ShieldCheck, UsersRound } from "lucide-react";
+import { Ban, ChevronDown, Folder, Copy, Eye, EyeOff, Loader2, Mail, RefreshCw, ShieldCheck, UsersRound } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { FieldError } from "@/components/ui/field-error";
 import { FormField, FormFieldRow } from "@/components/ui/form-field";
@@ -236,15 +236,27 @@ export function SubscriptionFamilySharingFields({ id, subscriptionId, value, onC
       />}</FormField> : null}
       {mode === "email" && inboxFailed && <p role="alert" className="text-xs text-destructive">{t("sharing.loadLinksFailed")}</p>}
       {mode === "email" && mailboxId && <fieldset className="grid min-w-0 gap-2">
-        <legend className="text-sm font-medium">{t("sharing.authorizedFolders")}</legend>
+        <details key={mailboxId} open={showEnabledControl} className="group rounded-md border bg-background">
+          <summary className="flex min-h-12 cursor-pointer list-none items-center gap-2 px-3 text-sm font-medium [&::-webkit-details-marker]:hidden">
+            <Folder className="size-4 shrink-0 text-primary" />
+            {t("sharing.authorizedFolders")}
+            <span className="ml-auto min-w-0 truncate text-xs text-muted-foreground">
+              {folders.filter(folder => selectedFolders.includes(folder.id)).map(folderLabel).join("、")}
+            </span>
+            <span className="shrink-0 text-xs tabular-nums">{selectedFolders.length} / {folders.length}</span>
+            <ChevronDown className="size-4 shrink-0 group-open:rotate-180" />
+          </summary>
+          <div className="grid max-h-56 grid-cols-1 gap-1 overflow-y-auto overscroll-contain border-t p-2 sm:grid-cols-2">
+            {folders.map(folder => <label key={folder.id} className="flex min-h-11 min-w-0 cursor-pointer items-center gap-2 rounded-md px-3 text-sm hover:bg-muted has-checked:bg-primary/10 has-checked:text-primary">
+              <input className="size-4 shrink-0 accent-primary" type="checkbox" aria-label={folderLabel(folder)} checked={selectedFolders.includes(folder.id)} onChange={event => {
+                const ids = selectedFolders.filter(id => id !== folder.id && folders.some(item => item.id === id));
+                if (event.target.checked) ids.push(folder.id);
+                onChange({ ...value, mailboxId, folderIds: ids.sort(), verificationLink: "" });
+              }} /><span className="min-w-0 wrap-anywhere">{folderLabel(folder)}</span>
+            </label>)}
+          </div>
+        </details>
         <p role="status" className="text-xs text-muted-foreground">{folderError ? t("sharing.loadLinksFailed") : t("sharing.memberFolders")}</p>
-        <div className="flex max-h-44 min-w-0 flex-wrap gap-x-1 gap-y-0.5 overflow-y-auto rounded-md border p-1">{folders.map(folder => <label key={folder.id} className="inline-flex min-h-10 max-w-full cursor-pointer items-center gap-1.5 rounded-sm px-1.5 text-sm hover:bg-muted/50 has-checked:bg-primary/10 sm:min-h-8">
-          <input className="shrink-0 accent-primary" type="checkbox" aria-label={folderLabel(folder)} checked={selectedFolders.includes(folder.id)} onChange={event => {
-            const ids = selectedFolders.filter(id => id !== folder.id && folders.some(item => item.id === id));
-            if (event.target.checked) ids.push(folder.id);
-            onChange({ ...value, mailboxId: mailboxId ?? "", folderIds: ids.sort(), verificationLink: "" });
-          }} /><span className="min-w-0 wrap-anywhere">{folderLabel(folder)}</span>
-        </label>)}</div>
         <label className="mt-1 flex flex-wrap items-center justify-between gap-2 text-sm font-medium">
           {t("sharing.recentMailRange")}
           <select className="h-10 rounded-md border bg-background px-3 text-sm" value={value.windowMinutes ?? 30} onChange={e=>update("windowMinutes",Number(e.target.value))}>

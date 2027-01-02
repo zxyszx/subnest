@@ -43,6 +43,7 @@ export function SubscriptionDialog(props: SubscriptionDialogProps) {
     ? initialCreateSubscription ?? props.loadingPreview
     : null;
   const isCloneCreateMode = Boolean(clonePreview);
+  const familyEditor = props.mode === "edit" && props.scope === "family-sharing";
   const modulePending = Content === null;
   // An edit opened from an uncached route starts with no detail. Remount once the
   // owned detail arrives so every controlled field initializes from one snapshot.
@@ -53,7 +54,7 @@ export function SubscriptionDialog(props: SubscriptionDialogProps) {
   if (props.open && error) throw error;
 
   return (
-    <Dialog open={props.open} onOpenChange={handleParentOpenChange}>
+    <Dialog open={props.open} {...(familyEditor ? {} : { onOpenChange: handleParentOpenChange })}>
       {"trigger" in props && props.trigger ? (
         <DialogTrigger
           asChild
@@ -68,7 +69,8 @@ export function SubscriptionDialog(props: SubscriptionDialogProps) {
       <DialogContent
         closeLabel={t("common.close")}
         dismissMode="explicit"
-        layout={props.mode === "edit" && props.scope === "family-sharing" ? "content" : "frame"}
+        layout="frame"
+        hideClose={familyEditor}
         overlayClassName="bg-black/40"
         className="workspace-detail-panel workspace-detail-panel-compact h5-subscription-dialog-panel border-border bg-card p-0"
         onOpenAutoFocus={(event) => { event.preventDefault(); titleRef.current?.focus(); }}

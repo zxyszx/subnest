@@ -148,17 +148,10 @@ export default function Sharing() {
   const renewalDetailsPending = accountDetailQueries.some((query) => query.isPending);
   const occupiedSeats = visibleAccounts.reduce((total, account) => total + account.occupiedSeats, 0);
   const capacity = visibleAccounts.reduce((total, account) => total + account.capacity, 0);
-  const saveFamilySharing = (changes: Parameters<typeof updateSubscription.mutate>[0]["changes"]) => {
+  const saveFamilySharing = async (changes: Parameters<typeof updateSubscription.mutate>[0]["changes"]) => {
     if (!editingSubscriptionId) return;
-    updateSubscription.mutate(
-      { id: editingSubscriptionId, changes },
-      {
-        onSuccess: async () => {
-          await queryClient.invalidateQueries({ queryKey: sharingQueryKeys.all, refetchType: "active" });
-          setEditingSubscriptionId(null);
-        },
-      },
-    );
+    await updateSubscription.mutateAsync({ id: editingSubscriptionId, changes });
+    await queryClient.invalidateQueries({ queryKey: sharingQueryKeys.all, refetchType: "active" });
   };
 
   const seatTones = (account: SharingAccount): SharingSeatTone[] => {

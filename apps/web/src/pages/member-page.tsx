@@ -6,8 +6,6 @@ import { useEffect, useState, useRef } from "react";
 import { useLocation } from "react-router";
 import {
   CalendarDays,
-  ChevronDown,
-  KeyRound,
   UserRound,
   Layers3,
   Armchair,
@@ -103,7 +101,6 @@ function Portfolio({ token }: { token: string }) {
     paused: "sharing.paused",
     archived: "sharing.memberOld",
   } as const;
-  const [expanded, setExpanded] = useState("");
   const [selected, setSelected] = useState("");
   const items = data?.items ?? [];
   const current =
@@ -158,7 +155,6 @@ function Portfolio({ token }: { token: string }) {
                       aria-pressed={active}
                       aria-controls="member-details"
                       onClick={(event) => {
-                        setExpanded("");
                         setSelected(item.id);
                         event.currentTarget.scrollIntoView({ block: "nearest", inline: "nearest" });
                       }}
@@ -276,18 +272,8 @@ function Portfolio({ token }: { token: string }) {
                     <UserRound className="size-5 text-primary" />
                     {t("sharing.accountDetails")}
                   </h3>
-                  <button
-                    className="flex min-h-12 w-full items-center gap-2 text-sm font-medium md:hidden"
-                    aria-expanded={expanded === current.id}
-                    aria-controls="account-panel"
-                    onClick={() => setExpanded(expanded === current.id ? "" : current.id)}
-                  >
-                    <KeyRound className="size-4 text-primary" />
-                    {t("sharing.accountDetails")}
-                    <ChevronDown className={`ml-auto size-4 ${expanded === current.id ? "rotate-180" : ""}`} />
-                  </button>
-                  <div id="account-panel" className={expanded === current.id ? "" : "hidden md:block"}>
-                    <dl className="space-y-2 pb-4 text-sm md:mt-4">
+                  <div id="account-panel">
+                    <dl className="portal-credentials text-sm md:mt-4 md:space-y-2 md:pb-4">
                       <Credentials
                         key={JSON.stringify([
                           current.version,
@@ -296,7 +282,6 @@ function Portfolio({ token }: { token: string }) {
                           current.accountNumber,
                           current.status,
                           current.loginAccount,
-                          expanded,
                           revision,
                         ])}
                         token={token}
@@ -304,7 +289,7 @@ function Portfolio({ token }: { token: string }) {
                         onChanged={refreshNow}
                       />
                     </dl>
-                    <dl className="space-y-3 border-t pt-4 pb-4 text-sm">
+                    <dl className="hidden space-y-3 border-t pt-4 pb-4 text-sm md:block">
                       {current.number != null && (
                         <div className="flex justify-between">
                           <dt className="flex items-center gap-2 text-muted-foreground">
@@ -334,7 +319,7 @@ function Portfolio({ token }: { token: string }) {
                 )}
                 {method && method !== "none" && (
                   <section
-                    className="portal-channel min-w-0"
+                    className="portal-channel min-w-0" data-method={method}
                     aria-label={t(method === "email" ? "sharing.emailMethod" : "sharing.totpMethod")}
                   >
                     <Verification
@@ -352,6 +337,11 @@ function Portfolio({ token }: { token: string }) {
                       method={method}
                     />
                   </section>
+                )}
+                {current.start && current.status !== "future" && (
+                  <p className="flex justify-between px-2 text-xs text-muted-foreground md:hidden">
+                    {t("sharing.startDate")} <time>{current.start}</time>
+                  </p>
                 )}
               </div>
             </article>
@@ -517,15 +507,22 @@ function AutoTotp({ token, item, onChanged }: { token: string; item: Item; onCha
   useEffect(() => {
     const controller = new AbortController();
     let timer: ReturnType<typeof setTimeout>;
+    let failures = 0;
+    function retryLater() {
+      setResult(null);
+      timer = setTimeout(load, Math.min(30000, 2000 * 2 ** Math.min(failures++, 4)));
+    }
     async function load() {
+      if (controller.signal.aborted || document.hidden) return;
       try {
         const { code, validUntil } = await memberAccess(token, { id, version }, "totp", controller.signal);
         if (controller.signal.aborted) return;
         const until = Date.parse(validUntil ?? "");
         if (!code || !(until > Date.now())) {
-          setResult(null);
+          retryLater();
           return;
         }
+        failures = 0;
         const tick = () => {
           const left = until - Date.now();
           if (left <= 0) {
@@ -540,7 +537,11 @@ function AutoTotp({ token, item, onChanged }: { token: string; item: Item; onCha
       } catch (err) {
         if (controller.signal.aborted) return;
         if (changed(err)) refresh.current();
-        else setResult(null);
+        else if (!(err instanceof ApiError) || err.status === 0 || err.status >= 500) retryLater();
+        else {
+          setResult(null);
+          if (err.status === 429) timer = setTimeout(load, 60000);
+        }
       }
     }
     void load();
@@ -557,7 +558,7 @@ function AutoTotp({ token, item, onChanged }: { token: string; item: Item; onCha
         {t("sharing.totpMethod")}
       </h3>
       {result ? (
-        <div className="mx-auto flex max-w-xs flex-col items-center gap-4 py-4 [&_output]:text-2xl">
+        <div className="mx-auto flex max-w-xs flex-col items-center gap-3 py-2 [&_output]:text-2xl">
           <CodeCopy key={result.code} code={result.code} />
           <div className="flex w-full items-center gap-3 text-xs text-muted-foreground tabular-nums">
             <div className="h-1 flex-1 overflow-hidden rounded-full bg-muted">
@@ -571,7 +572,7 @@ function AutoTotp({ token, item, onChanged }: { token: string; item: Item; onCha
         </div>
       ) : result === null ? (
         <button
-          className="min-h-10 text-primary"
+          className="min-h-11 text-primary"
           onClick={() => {
             setResult(undefined);
             setRetry((n) => n + 1);

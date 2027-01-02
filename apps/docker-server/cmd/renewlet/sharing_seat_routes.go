@@ -117,6 +117,13 @@ func handleSharingSeatUpdate(app core.App, e *core.RequestEvent) error {
 		return e.NotFoundError("SHARING_ACCOUNT_NOT_FOUND", err)
 	}
 	if err := saveSharingSeatAndReceivable(app, e.Auth.Id, seat, body); err != nil {
+		var overlap *sharingPeriodOverlap
+		if errors.As(err, &overlap) {
+			return apiErrorJSON(e, http.StatusConflict, overlap.Error(), overlap.Error(), overlap)
+		}
+		if errors.Is(err, errSharingSeatConflict) {
+			return apiErrorJSON(e, http.StatusConflict, "SHARING_SEAT_CONFLICT", "SHARING_SEAT_CONFLICT", nil)
+		}
 		var conflict *sharingSeatBillConflict
 		if errors.Is(err, errMemberConflict) {
 			return apiErrorJSON(e, http.StatusConflict, "SHARING_MEMBER_CONFLICT", "SHARING_MEMBER_CONFLICT", nil)
@@ -378,9 +385,8 @@ func saveSharingSeatAndReceivable(app core.App, userID string, original *core.Re
 				return errSharingSeatConflict
 			}
 			bill := previous[0]
-			overlap, err := txApp.FindRecordsByFilter("sharing_receivables", "user={:u} && membershipId={:m} && status!='void' && id!={:id} && ((periodStart < {:end} && periodEnd > {:start}) || (periodStart={:start} && periodEnd={:end}))", "", 1, 0, dbx.Params{"u": userID, "m": seat.GetString("membershipId"), "id": bill.Id, "start": body.StartDate, "end": body.ExpiresAt})
-			if err != nil || len(overlap) > 0 {
-				return errSharingSeatConflict
+			if err := checkSharingPeriod(txApp, seat, body, bill.Id); err != nil {
+				return err
 			}
 			if bill.GetString("dueDate") == bill.GetString("periodStart") {
 				bill.Set("dueDate", body.StartDate)
@@ -534,6 +540,11 @@ func upsertSharingReceivable(app core.App, userID string, seat *core.Record, bod
 	if len(rows) > 0 {
 		receivable = rows[0]
 	} else {
+		if body.Renewal {
+			if err := checkSharingPeriod(app, seat, body, ""); err != nil {
+				return err
+			}
+		}
 		collection, collectionErr := app.FindCollectionByNameOrId("sharing_receivables")
 		if collectionErr != nil {
 			return collectionErr

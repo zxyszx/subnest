@@ -212,6 +212,8 @@ export function SubscriptionDialogContent(props: SubscriptionDialogContentProps)
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (props.mode === "edit" && props.scope === "family-sharing" &&
+        !(event.nativeEvent as SubmitEvent).submitter?.hasAttribute("data-family-save")) return;
     if (logoUploadStatus === "uploading" || submitting) return;
 
     const submissionFormData = getSubmissionFormData();
@@ -334,6 +336,7 @@ export function SubscriptionDialogContent(props: SubscriptionDialogContentProps)
           <Button
             type="button"
             variant="outline"
+            disabled={submitting}
             onClick={props.onRequestClose}
             className="w-full border-border sm:w-auto"
           >
@@ -341,6 +344,7 @@ export function SubscriptionDialogContent(props: SubscriptionDialogContentProps)
           </Button>
           <Button
             type="submit"
+            data-family-save=""
             disabled={submitDisabled}
             className="w-full bg-primary text-primary-foreground hover:bg-primary-glow sm:w-auto"
           >
