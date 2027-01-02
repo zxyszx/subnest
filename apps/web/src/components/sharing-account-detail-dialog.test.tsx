@@ -121,7 +121,7 @@ describe("SharingAccountDetailDialog account credentials", () => {
     mocks.outstandingAmount = "0.00";
   });
 
-  it("renews against the displayed existing bill and records only the entered receipt", async () => {
+  it("reuses the existing order without offering a second payment entry in the seat dialog", async () => {
     const version = "a".repeat(64);
     mocks.seats = [{
       id: "renew-seat", seatNumber: 1, memberName: "Member", contact: null, contactType: null,
@@ -139,17 +139,15 @@ describe("SharingAccountDetailDialog account credentials", () => {
     const renewal = screen.getByRole("dialog", { name: "sharing.renewSeat #1" });
     await within(renewal).findByRole("heading", { name: "sharing.renewalExistingBill" });
     expect(within(renewal).getByLabelText("sharing.periodCharge")).toHaveValue("60");
-    await user.click(within(renewal).getByRole("checkbox", { name: "sharing.ledgerReceive" }));
-    const received = within(renewal).getByLabelText("sharing.receivedAmount");
-    await user.clear(received);
-    await user.type(received, "20");
-    expect(within(renewal).getByText(/sharing.balanceDue · 30.00 CNY/)).toBeVisible();
-    await user.click(within(renewal).getByRole("button", { name: "sharing.renewalReceiveAndExtend" }));
+    expect(within(renewal).queryByRole("checkbox", { name: "sharing.ledgerReceive" })).toBeNull();
+    expect(within(renewal).queryByLabelText("sharing.receivedAmount")).toBeNull();
+    await user.click(within(renewal).getByRole("button", { name: "sharing.renewalUseExisting" }));
     expect(mocks.updateSeat).toHaveBeenCalledTimes(1);
     const submitted = mocks.updateSeat.mock.calls[0]?.[0];
     expect(submitted?.seatId).toBe("renew-seat");
-    expect(submitted?.input).toMatchObject({ renewal: true, existingBillVersion: version, billingAmount: "60", receivedAmount: "20" });
-    expect(submitted?.input.receiptRequestId).toMatch(/^[a-f0-9-]{36}$/);
+    expect(submitted?.input).toMatchObject({ renewal: true, existingBillVersion: version, billingAmount: "60" });
+    expect(submitted?.input.receiptRequestId).toBeUndefined();
+    expect(submitted?.input.receivedAmount).toBeUndefined();
   });
 
   it("shows only family sharing with account controls above seats", () => {

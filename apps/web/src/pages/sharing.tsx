@@ -48,7 +48,7 @@ export default function Sharing() {
   const defaultCurrency = settingsQuery.data?.settings.defaultCurrency ?? "CNY";
   const today = useZonedToday(settingsQuery.data?.settings.timezone ?? "UTC");
   const { convert } = useExchangeRates(settingsQuery.data?.settings.exchangeRateProvider);
-  const [initialAction, setInitialAction] = useState<"ledger" | "move" | SharingSeat | null>(null);
+  const [initialAction, setInitialAction] = useState<"move" | SharingSeat | null>(null);
   const [selectedAccount, setSelectedAccount] = useState<SharingAccount | null>(null);
   const [view, setView] = useState<"grid" | "list">("grid");
   const [picking, setPicking] = useState(false);
@@ -265,7 +265,7 @@ export default function Sharing() {
           today={today} accounts={matchingAccounts} details={accountDetails} pending={renewalDetailsPending}
           failed={accountDetailQueries.some(query => query.isError)} />}
         {tenant && <Suspense fallback={null}><TenantEditor open={!selectedAccount} mode="edit" today={today} account={tenant.account} seat={tenant.seat}
-          ledgerRevision={0} onOpenChange={open => { if (!open) setTenant(null); }} onOpenLedger={() => { setInitialAction("ledger"); setSelectedAccount(tenant.account); }} /></Suspense>}
+          onOpenChange={open => { if (!open) setTenant(null); }} /></Suspense>}
 
         {accountsQuery.isError ? (
           <div className="mt-4 rounded-lg border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive sm:mt-6">{t("sharing.loadFailed")}</div>

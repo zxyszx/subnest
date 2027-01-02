@@ -7,7 +7,7 @@ import { CYCLE_LABELS, type BillingCycle } from "@/types/subscription";
 import { localizedLabel } from "@/i18n/locales";
 import { sharingPlatformLogo } from "@/lib/sharing-platform-logo";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { CalendarClock, Copy, Mail, ShieldCheck, Settings, Pencil, ArrowRightLeft, History, UsersRound } from "lucide-react";
+import { CalendarClock, Copy, Mail, ShieldCheck, Settings, Pencil, ArrowRightLeft, UsersRound } from "lucide-react";
 import { CopyButton } from "@/components/copy-button";
 import type { SharingAccount, SharingSeat } from "@renewlet/shared/schemas/sharing";
 import { SubscriptionLogo } from "@/components/subscription-logo";
@@ -29,7 +29,7 @@ export function SharingAccountCard({ compact, account, nearest, seats, seatState
   vacancy: boolean;
   subscriptionExpiryDays: number | null;
   onEdit: () => void;
-  onDetails: (action?: number | "move" | "ledger") => void;
+  onDetails: (action?: number | "move") => void;
 }) {
   const { t, formatDateOnly, formatCurrency, locale } = useI18n();
   const platform = subscriptionPlatformName(account.subscription);
@@ -96,7 +96,6 @@ export function SharingAccountCard({ compact, account, nearest, seats, seatState
               <DropdownMenuItem className="min-h-11 gap-3" disabled={!account.occupiedSeats} onSelect={() => onDetails("move")}><ArrowRightLeft />{t("sharing.moveSeat")}</DropdownMenuItem>
               <DropdownMenuSeparator />
 
-              <DropdownMenuItem className="min-h-11 gap-3" onSelect={() => onDetails("ledger")}><History />{t("sharing.ledgerTitle")}</DropdownMenuItem>
               <DropdownMenuItem className="min-h-11 gap-3" onSelect={async () => {
                 const result = await copyTextToClipboard(account.loginAccount);
                 toast[result.ok ? "success" : "error"](t(result.ok ? "sharing.copySuccess" : "sharing.copyFailed"));

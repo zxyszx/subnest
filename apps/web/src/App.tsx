@@ -26,6 +26,7 @@ const MemberPage = lazy(lazyRouteLoader("memberPage"));
 const Sharing = lazy(lazyRouteLoader("sharing"));
 const OnlineTotp = lazy(lazyRouteLoader("onlineTotp"));
 const Calendar = lazy(lazyRouteLoader("calendar"));
+const Orders = lazy(lazyRouteLoader("orders"));
 const Statistics = lazy(lazyRouteLoader("statistics"));
 const Settings = lazy(lazyRouteLoader("settings"));
 const SharedInboxAdmin = lazy(lazyRouteLoader("sharedInboxAdmin"));
@@ -64,6 +65,7 @@ export default function App() {
             <Route path="sharing" element={<Sharing />} />
             <Route path="online-2fa" element={<OnlineTotp />} />
             <Route path="calendar" element={<Calendar />} />
+            <Route path="orders" element={<Orders />} />
             <Route path="statistics" element={<Statistics />} />
             <Route path="settings" element={<Settings />} />
             <Route path="shared-inboxes" element={<ProtectedRoute adminOnly><SharedInboxAdmin /></ProtectedRoute>} />

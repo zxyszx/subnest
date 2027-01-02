@@ -14,7 +14,7 @@ const profile = z.object({
 const directory = apiSuccessResponseSchema(
   z.object({
     profiles: z.array(profile),
-    items: z.array(z.object({ accountId: z.string(), profile: z.string(), seat: sharingSeatSchema })),
+    items: z.array(z.object({ accountId: z.string(), profile: z.string(), orderKey: z.string().optional(), seat: sharingSeatSchema })),
   }),
 );
 export type Profile = z.infer<typeof profile>;

@@ -1,3 +1,4 @@
+import { useRouter } from "@/lib/router";
 import { needsDateReview } from "@/lib/sharing-billing";
 import { SharingSeatPicker } from "@/components/sharing-seat-picker";
 import { MemberPlatforms } from "@/components/member-platforms";
@@ -9,6 +10,7 @@ import { sharingPlatformLogo } from "@/lib/sharing-platform-logo";
 import { lazy, Suspense, useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
+  ReceiptText,
   Search,
   ArrowUpDown,
   ArrowUp,
@@ -20,7 +22,6 @@ import {
   RefreshCw,
   Plus,
   Users,
-  ReceiptText,
   Pencil,
 } from "lucide-react";
 import type { SharingAccount, SharingSeat } from "@renewlet/shared/schemas/sharing";
@@ -51,18 +52,13 @@ import { toast } from "@/components/ui/sonner";
 import { copyTextToClipboard } from "@/shared/browser/clipboard";
 import { directoryOptions, memberCommand, type Profile } from "@/services/member-service";
 
-const SharingLedgerDialog = lazy(() =>
-  import("@/components/sharing-ledger-dialog").then((module) => ({ default: module.SharingLedgerDialog })),
-);
 const SharingSeatDialog = lazy(() =>
   import("@/components/sharing-account-detail-dialog").then((module) => ({ default: module.SharingSeatDialog })),
 );
-type Row = { seat: SharingSeat; account: SharingAccount; profile: string };
+type Row = { seat: SharingSeat; account: SharingAccount; profile: string; orderKey: string };
 type Edit = {
   row: Row;
-  mode: "renew" | "edit" | "ledger";
-  bill?: string | undefined;
-  fix?: boolean | undefined;
+  mode: "renew" | "edit";
 };
 const quickFilters = [
   "sharing.memberRecent",
@@ -84,11 +80,11 @@ function SeatActions({ list, onEdit }: { list: Row[]; onEdit: (edit: Edit) => vo
   if (!first) return null;
   return (
     <>
-      {(["edit", "ledger", "renew"] as const).map((mode) => {
+      {(["edit", "renew"] as const).map((mode) => {
         if (mode === "edit" && list.length === 1) return null;
-        const Icon = mode === "edit" ? Pencil : mode === "ledger" ? ReceiptText : RefreshCw;
+        const Icon = mode === "edit" ? Pencil : RefreshCw;
         const label = t(
-          mode === "edit" ? "sharing.editSeat" : mode === "ledger" ? "sharing.memberHistory" : "sharing.renewSeat",
+          mode === "edit" ? "sharing.editSeat" : "sharing.renewSeat",
         );
         const disabled = (row: Row) => mode === "renew" && row.seat.status === "archived";
         if (list.length === 1)
@@ -141,6 +137,7 @@ function SeatActions({ list, onEdit }: { list: Row[]; onEdit: (edit: Edit) => vo
 }
 export default function Members() {
   useRouteReady();
+  const router = useRouter();
   const { t } = useI18n();
   const today = useZonedToday(useSettingsEnvelope().data?.settings.timezone ?? "UTC");
   const query = useQuery(directoryOptions);
@@ -163,7 +160,7 @@ export default function Members() {
   const rows: Row[] = (data?.items ?? [])
     .flatMap((item) => {
       const account = byAccount.get(item.accountId);
-      return account ? [{ account, seat: item.seat, profile: item.profile }] : [];
+      return account ? [{ account, seat: item.seat, profile: item.profile, orderKey: item.orderKey || item.profile }] : [];
     })
     .sort((a, b) => (a.seat.expiresAt || "z").localeCompare(b.seat.expiresAt || "z"));
   const names = new Map(profiles.map((p) => [p.id, p.label]));
@@ -595,6 +592,14 @@ export default function Members() {
                                           {t("sharing.memberDelete")}
                                         </DropdownMenuItem>
                                       )}
+                                      <DropdownMenuItem onSelect={() => {
+                                        const params = new URLSearchParams();
+                                        const ids = profile ? [profile.id] : occupied.filter(row => identityKey(row) === key).map(row => row.orderKey);
+                                        for (const id of new Set(ids)) params.append("user_id", id || "unknown");
+                                        router.push("/orders?" + params.toString());
+                                      }}>
+                                        <ReceiptText />{t("sharing.orderUser")}
+                                      </DropdownMenuItem>
                                       <SeatActions list={list} onEdit={setEdit} />
                                     </DropdownMenuContent>
                                   </DropdownMenu>
@@ -616,7 +621,7 @@ export default function Members() {
           <SharingSeatPicker
             open={!edit}
             onOpenChange={setPicking}
-            onPick={({ account, seat }) => setEdit({ mode: "edit", row: { account, seat, profile: "" } })}
+            onPick={({ account, seat }) => setEdit({ mode: "edit", row: { account, seat, orderKey: "", profile: "" } })}
             accounts={(accounts.data?.accounts ?? []).filter((a) => a.status === "active")}
             details={details}
             today={today}
@@ -625,30 +630,18 @@ export default function Members() {
           />
         )}
         <Suspense fallback={null}>
-          {edit &&
-            (edit.mode === "ledger" ? (
-              <SharingLedgerDialog
-                account={edit.row.account}
-                seats={[edit.row.seat]}
-                initialSeatId={edit.row.seat.id}
-                initialBillId={edit.bill}
-                quickFix={!!edit.fix}
-                onClose={() => setEdit(undefined)}
-              />
-            ) : (
+          {edit && (
               <SharingSeatDialog
                 today={today}
                 mode={edit.mode}
                 open
                 account={edit.row.account}
                 seat={edit.row.seat}
-                ledgerRevision={0}
                 onOpenChange={(v) => {
                   if (!v) setEdit(undefined);
                 }}
-                onOpenLedger={(bill, fix) => setEdit({ ...edit, mode: "ledger", bill, fix })}
               />
-            ))}
+            )}
         </Suspense>
         {binding && (
           <Dialog

@@ -174,6 +174,8 @@ func ensureSharingReceivablesCollection(app core.App, users, accounts, seats *co
 			&core.TextField{Name: "memberName", Max: 120},
 			&core.TextField{Name: "memberContact", Max: 320},
 			&core.TextField{Name: "memberContactType", Max: 32},
+			&core.TextField{Name: "orderProfile", Max: 32},
+			&core.SelectField{Name: "orderKind", Values: []string{"new", "renew"}, MaxSelect: 1},
 			sharingDateField("periodStart", true),
 			sharingDateField("periodEnd", true),
 			sharingDateField("dueDate", true),

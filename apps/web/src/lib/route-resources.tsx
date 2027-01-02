@@ -137,6 +137,12 @@ export const routeResources = {
     fallback: LightweightRouteFallback,
     usesPrivateShell: true,
   },
+  orders: {
+    path: "/orders",
+    load: () => import("@/pages/orders"),
+    fallback: SubscriptionsRouteFallback,
+    usesPrivateShell: true,
+  },
   statistics: {
     path: "/statistics",
     load: loadStatistics,

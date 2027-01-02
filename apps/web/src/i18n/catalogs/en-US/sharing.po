@@ -951,7 +951,7 @@ msgstr "Login account"
 #. js-lingui-explicit-id
 #: src/i18n/descriptors/sharing.ts:188
 msgid "sharing.moveSeatHint"
-msgstr "Move to a vacant seat or swap with its current member. Membership and current payment status are preserved. Bills and amounts remain with the original account and can be viewed from the new location."
+msgstr "Move to a vacant seat or swap with its current member. Membership and current payment status are preserved. Bills and amounts remain with the original account and can be viewed in Orders."
 
 #. js-lingui-explicit-id
 #: src/i18n/descriptors/sharing.ts:179
@@ -1625,11 +1625,11 @@ msgstr "Help"
 
 #. js-lingui-explicit-id
 msgid "sharing.renewalExistingBill"
-msgstr "A bill already exists for this period"
+msgstr "This period already has an order. Record payments in Orders."
 
 #. js-lingui-explicit-id
 msgid "sharing.renewalDuplicateBills"
-msgstr "Review the multiple bills for this period"
+msgstr "Review the duplicate orders for this period in Orders."
 
 #. js-lingui-explicit-id
 msgid "sharing.renewalUseExisting"
@@ -1849,7 +1849,7 @@ msgstr "Use cycle dates"
 
 #. js-lingui-explicit-id
 msgid "sharing.overlap"
-msgstr "Overlaps the bill for {start} to {end}. Adjust the dates or review this charge in the ledger."
+msgstr "Overlaps the bill for {start} to {end}. Adjust the dates or review this charge in Orders."
 
 #. js-lingui-explicit-id
 msgid "sharing.staleBill"
@@ -2066,3 +2066,139 @@ msgstr "Seat term"
 #. js-lingui-explicit-id
 msgid "sharing.renewalStart"
 msgstr "Renewal period start"
+
+#. js-lingui-explicit-id
+msgid "sharing.orders"
+msgstr "Orders"
+
+#. js-lingui-explicit-id
+msgid "sharing.orderHelp"
+msgstr "Review purchases and renewals, record payments and refunds, or correct amounts."
+
+#. js-lingui-explicit-id
+msgid "sharing.orderAdd"
+msgstr "Add order"
+
+#. js-lingui-explicit-id
+msgid "sharing.orderSearch"
+msgstr "Search by order ID, member or plan"
+
+#. js-lingui-explicit-id
+msgid "sharing.orderType"
+msgstr "Type"
+
+#. js-lingui-explicit-id
+msgid "sharing.orderCycle"
+msgstr "Cycle"
+
+#. js-lingui-explicit-id
+msgid "sharing.orderStatus"
+msgstr "Order status"
+
+#. js-lingui-explicit-id
+msgid "sharing.orderId"
+msgstr "Order ID"
+
+#. js-lingui-explicit-id
+msgid "sharing.orderPlan"
+msgstr "Plan"
+
+#. js-lingui-explicit-id
+msgid "sharing.orderPaid"
+msgstr "Paid"
+
+#. js-lingui-explicit-id
+msgid "sharing.orderCreated"
+msgstr "Created"
+
+#. js-lingui-explicit-id
+msgid "sharing.orderDetail"
+msgstr "Order information"
+
+#. js-lingui-explicit-id
+msgid "sharing.orderNew"
+msgstr "New"
+
+#. js-lingui-explicit-id
+msgid "sharing.orderLegacy"
+msgstr "Legacy"
+
+#. js-lingui-explicit-id
+msgid "sharing.orderDone"
+msgstr "Completed"
+
+#. js-lingui-explicit-id
+msgid "sharing.orderEmpty"
+msgstr "No matching orders"
+
+#. js-lingui-explicit-id
+msgid "sharing.orderSeat"
+msgstr "Choose a vacant seat for a purchase or a member for a renewal."
+
+#. js-lingui-explicit-id
+msgid "sharing.orderNoSeat"
+msgstr "No matching seats"
+
+#. js-lingui-explicit-id
+msgid "sharing.orderMember"
+msgstr "Member"
+
+#. js-lingui-explicit-id
+msgid "sharing.orderSearchSeat"
+msgstr "Search accounts, plans or members"
+
+#. js-lingui-explicit-id
+msgid "sharing.orderUser"
+msgstr "Their orders"
+
+#. js-lingui-explicit-id
+msgid "sharing.orderReset"
+msgstr "Reset"
+
+#. js-lingui-explicit-id
+msgid "sharing.orderBasic"
+msgstr "Basic information"
+
+#. js-lingui-explicit-id
+msgid "sharing.orderMoney"
+msgstr "Payment details"
+
+#. js-lingui-explicit-id
+msgid "sharing.orderTime"
+msgstr "Dates"
+
+#. js-lingui-explicit-id
+msgid "sharing.orderUpdated"
+msgstr "Updated"
+
+#. js-lingui-explicit-id
+msgid "sharing.orderRefund"
+msgstr "Refunded"
+
+#. js-lingui-explicit-id
+msgid "sharing.orderPeriod"
+msgstr "Order period"
+
+#. js-lingui-explicit-id
+msgid "sharing.orderSubmit"
+msgstr "Create order"
+
+#. js-lingui-explicit-id
+msgid "sharing.orderTotal"
+msgstr "Order amount"
+
+#. js-lingui-explicit-id
+msgid "sharing.orderPayment"
+msgstr "Payment received"
+
+#. js-lingui-explicit-id
+msgid "sharing.orderDue"
+msgstr "Pending payment"
+
+#. js-lingui-explicit-id
+msgid "sharing.orderCancelled"
+msgstr "Cancelled"
+
+#. js-lingui-explicit-id
+msgid "sharing.orderSize"
+msgstr "Rows per page"

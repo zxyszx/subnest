@@ -648,6 +648,7 @@ func upsertSharingReceivable(app core.App, userID string, seat *core.Record, bod
 	}
 
 	setSharingBillMemberSnapshot(receivable, seat)
+	receivable.Set("orderKind", map[bool]string{true: "renew", false: "new"}[body.Renewal])
 	receivable.Set("periodStart", body.StartDate)
 	receivable.Set("periodEnd", body.ExpiresAt)
 	receivable.Set("dueDate", body.StartDate)
