@@ -681,7 +681,7 @@ export function SharingSeatDialog({ quickDays, today, account, seat: originalSea
             </FormFieldRow>
           </section> : null}
 
-          {!registration && <JoinReview key={seat.id} seat={seat} canEdit={mode === "edit"} busy={updateSeat.isPending}
+          {!registration && <JoinReview today={today} key={seat.id} seat={seat} canEdit={mode === "edit"} busy={updateSeat.isPending}
             onSave={async input => { await updateSeat.mutateAsync({ seatId: seat.id, input }); onOpenChange(false); }} />}
           {savedBill && <SavedBillSummary bill={savedBill} months={seat.billingMonths || 1} />}
           {mode === "edit" && seat.currentReceivable && ["pending", "partial", "overdue"].includes(seat.currentReceivable.status) &&
@@ -749,7 +749,7 @@ export function SharingSeatDialog({ quickDays, today, account, seat: originalSea
               </div>}
             </FormField>
           </div><div className="space-y-3">
-            <SharingPeriodFields joinedAt={registration ? undefined : seat.joinedAt ?? seat.startDate} draft={draft} error={errors.dates}
+            <SharingPeriodFields renewal={mode === "renew" || Boolean(seat.joinedAt && draft.startDate > seat.joinedAt)} joinedAt={registration ? undefined : seat.joinedAt ?? seat.startDate} draft={draft} error={errors.dates}
               onDates={(startDate, expiresAt) => setDraft(current => current && ({ ...current, startDate, expiresAt }))} />
             {!existingBill && <BillingPreview seat={seat} draft={draft} renew={mode === "renew"}
               onApply={amount => update("billingAmount", amount)} />}

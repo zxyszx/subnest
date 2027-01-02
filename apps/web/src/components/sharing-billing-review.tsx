@@ -10,7 +10,8 @@ import { Button } from "./ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "./ui/dialog";
 import { toast } from "./ui/sonner";
 
-export function JoinReview({ seat, canEdit, busy, onSave }: {
+export function JoinReview({ seat, today, canEdit, busy, onSave }: {
+  today: string;
   seat: SharingSeat;
   canEdit: boolean;
   busy: boolean;
@@ -19,43 +20,61 @@ export function JoinReview({ seat, canEdit, busy, onSave }: {
   const { t } = useI18n();
   const joined = seat.joinedAt ?? seat.startDate;
   const [date, setDate] = useState<string | undefined>();
+  const [restore, setRestore] = useState(false);
   const [open, setOpen] = useState(false);
   if (!joined || !seat.startDate) return null;
-  const invalid = !date || date > seat.startDate;
+  const canRestore = canEdit && seat.version && seat.status === "active" && seat.accessStart && seat.accessStart > today;
+  const invalid = !date || date > seat.startDate || (restore && date > today);
   return (
-    <section className="space-y-2 rounded-lg border p-3 text-sm">
+    <section aria-label={t("sharing.seatTerm")} className="space-y-2 rounded-lg border p-3 text-sm">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap gap-3">
-          <span className="text-muted-foreground">{t("sharing.firstJoined")}</span>
-          <time className="font-semibold tabular-nums" dateTime={joined}>{joined}</time>
-        </div>
+        <strong>{t("sharing.seatTerm")}</strong>
+        {seat.status === "active" && seat.expiresAt && seat.expiresAt >= today && (
+          <span className="rounded-md bg-muted px-2 py-1 text-xs font-medium">
+            {t((seat.accessStart ?? seat.startDate) > today ? "sharing.memberFuture" : "sharing.active")}
+          </span>
+        )}
+      </div>
+      <dl className="grid grid-cols-2 gap-3 border-t pt-3">
+        {([[t("sharing.firstJoined"), joined], [t("sharing.expiresAt"), seat.expiresAt]] as const).map(([label, value]) =>
+          <div key={label}>
+            <dt className="text-xs text-muted-foreground">{label}</dt>
+            <dd className="mt-1 font-semibold tabular-nums">{value ? <time dateTime={value}>{value}</time> : "—"}</dd>
+          </div>
+        )}
+      </dl>
+      <div className="flex flex-wrap items-center justify-end gap-2">
         {canEdit && seat.version && seat.status !== "archived" && (
           <Button type="button" variant="outline" className="min-h-11" disabled={busy}
-            onClick={() => { setDate(joined); setOpen(true); }}>{t("sharing.reviewJoin")}</Button>
+            onClick={() => { setRestore(false); setDate(joined); setOpen(true); }}>{t("sharing.reviewJoin")}</Button>
         )}
       </div>
       {seat.joinDatePending && <p className="text-muted-foreground">{t("sharing.joinHint")}</p>}
+      {canRestore && <Button type="button" variant="outline" disabled={busy} className="min-h-11 w-full"
+        onClick={() => { setRestore(true); setDate(joined <= today ? joined : undefined); setOpen(true); }}>
+        {t("sharing.restoreEarly")}
+      </Button>}
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent dismissMode="explicit" closeLabel={t("sharing.cancel")}>
           <DialogHeader>
-            <DialogTitle>{t("sharing.reviewJoin")}</DialogTitle>
-            <DialogDescription>{t("sharing.joinOnly")}</DialogDescription>
+            <DialogTitle>{t(restore ? "sharing.restoreEarly" : "sharing.reviewJoin")}</DialogTitle>
+            <DialogDescription>{restore ? t("sharing.restoreHint", { date: seat.startDate }) : t("sharing.joinOnly")}</DialogDescription>
           </DialogHeader>
           <label htmlFor="confirm-joined">{t("sharing.firstJoined")}</label>
-          <DateOnlyPickerField id="confirm-joined" value={date} maxDate={seat.startDate}
+          <DateOnlyPickerField id="confirm-joined" value={date} maxDate={restore ? today : seat.startDate}
             placeholder={t("sharing.firstJoined")} onChange={v => setDate(v ?? undefined)} />
           {date && invalid && <p role="alert">{t("sharing.joinAfter")}</p>}
           <Button type="button" disabled={busy || invalid} onClick={async () => {
             if (!date || !seat.version || invalid) return;
             try {
-              await onSave({ correctJoinedAt: date, expectedVersion: seat.version });
+              await onSave({ correctJoinedAt: date, expectedVersion: seat.version, ...(restore ? { restoreAccess: true } : {}) });
               setOpen(false);
             } catch (error) {
               toast.error(t("sharing.seatSaveFailed"), {
                 description: error instanceof ApiError && error.status === 409 ? t("sharing.staleBill") : getDisplayErrorMessage(error),
               });
             }
-          }}>{t("sharing.joinSave")}</Button>
+          }}>{t(restore ? "sharing.restoreConfirm" : "sharing.joinSave")}</Button>
         </DialogContent>
       </Dialog>
     </section>

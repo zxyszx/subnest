@@ -1857,7 +1857,7 @@ msgstr "车位或账单已变更，请刷新后重新核对。"
 
 #. js-lingui-explicit-id
 msgid "sharing.memberDateHelp"
-msgstr "修改本期开始日期或周期会重算到期日，首次上车日期、本期总额和收款不变。新增账期请用“续费”。"
+msgstr "提前续费从原到期日顺延，车位开始日期不变。更改账单日期或周期会重算到期日，保留原金额和收款。"
 
 #. js-lingui-explicit-id
 msgid "sharing.memberUnlink"
@@ -1993,7 +1993,7 @@ msgstr "首次上车日期"
 
 #. js-lingui-explicit-id
 msgid "sharing.periodStart"
-msgstr "本期开始日期"
+msgstr "账期开始日"
 
 #. js-lingui-explicit-id
 msgid "sharing.dateReview"
@@ -2005,7 +2005,7 @@ msgstr "核对首次上车日期"
 
 #. js-lingui-explicit-id
 msgid "sharing.joinHint"
-msgstr "旧记录的日期根据可匹配的账单或当前账期推算，请对照原始记录确认。"
+msgstr "首次上车日期由历史记录推算，如有偏差可单独更正。"
 
 #. js-lingui-explicit-id
 msgid "sharing.joinOnly"
@@ -2017,7 +2017,7 @@ msgstr "确认并保存日期"
 
 #. js-lingui-explicit-id
 msgid "sharing.correctPeriod"
-msgstr "更正本期账单"
+msgstr "更正已保存账单"
 
 #. js-lingui-explicit-id
 msgid "sharing.nextPeriod"
@@ -2041,8 +2041,28 @@ msgstr "本期到期日为 {date}，新账期未接续，请核对。"
 
 #. js-lingui-explicit-id
 msgid "sharing.joinAfter"
-msgstr "首次上车日期不能晚于本期开始日期。"
+msgstr "首次上车日期不能晚于账期开始日。"
 
 #. js-lingui-explicit-id
 msgid "sharing.renewEarlier"
 msgstr "续费不能缩短已保存的有效期。如需更正本期，请编辑成员。"
+
+#. js-lingui-explicit-id
+msgid "sharing.restoreEarly"
+msgstr "提前续费后恢复使用"
+
+#. js-lingui-explicit-id
+msgid "sharing.restoreConfirm"
+msgstr "确认连续续费并立即恢复使用"
+
+#. js-lingui-explicit-id
+msgid "sharing.restoreHint"
+msgstr "仅限已在使用且续费前有效至 {date} 的车友。确认后原链接将立即可用，可查看账号和密码。保存首次上车日期并关闭编辑，账单、收款和到期日不变，其他未保存的修改会丢失。"
+
+#. js-lingui-explicit-id
+msgid "sharing.seatTerm"
+msgstr "车位有效期"
+
+#. js-lingui-explicit-id
+msgid "sharing.renewalStart"
+msgstr "续费账期开始日"

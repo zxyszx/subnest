@@ -63,6 +63,7 @@ type sharingAccountDetailPayload struct {
 type sharingSeatUpdateRequest struct {
 	LeaveAtExpiry       *bool  `json:"leaveAtExpiry"`
 	ExpectedVersion     string `json:"expectedVersion"`
+	RestoreAccess       bool   `json:"restoreAccess"`
 	CorrectJoinedAt     string `json:"correctJoinedAt"`
 	CorrectBill         string `json:"correctBill"`
 	MemberName          string `json:"memberName"`
@@ -246,7 +247,7 @@ func moveSharingSeatAtVersions(app core.App, userID, sourceID, targetID, sourceV
 		if err := ensureSharingSeatMembership(txApp, target); err != nil {
 			return err
 		}
-		fields := []string{"membershipId", "memberName", "contact", "contactType", "monthlyPrice", "currency", "billingMonths", "joinDatePending", "joinedAt", "startDate", "expiresAt", "leaveAtExpiry", "status", "notes"}
+		fields := []string{"membershipId", "memberName", "contact", "contactType", "monthlyPrice", "currency", "billingMonths", "joinDatePending", "accessUntil", "joinedAt", "startDate", "expiresAt", "leaveAtExpiry", "status", "notes"}
 		sourceValues := make(map[string]interface{}, len(fields))
 		targetValues := make(map[string]interface{}, len(fields))
 		for _, field := range fields {
@@ -292,11 +293,8 @@ func findOwnedSharingSeat(app core.App, userID, seatID string) (*core.Record, er
 }
 
 func normalizeSharingSeatUpdateRequest(body *sharingSeatUpdateRequest) error {
-	if body.CorrectJoinedAt != "" {
-		if !isValidDateOnly(body.CorrectJoinedAt) || len(body.ExpectedVersion) != 64 || *body != (sharingSeatUpdateRequest{ExpectedVersion: body.ExpectedVersion, CorrectJoinedAt: body.CorrectJoinedAt}) {
-			return errors.New("invalid join date correction")
-		}
-		return nil
+	if body.CorrectJoinedAt != "" || body.RestoreAccess {
+		return validateJoinCorrection(*body)
 	}
 	body.MemberName = strings.TrimSpace(body.MemberName)
 	body.Contact = strings.TrimSpace(body.Contact)
@@ -389,9 +387,7 @@ func saveSharingSeatAndReceivable(app core.App, userID string, original *core.Re
 			if !memberOccupied(seat) || body.ExpectedVersion == "" || !isValidDateOnly(body.CorrectJoinedAt) || body.CorrectJoinedAt > seat.GetString("startDate") {
 				return errSharingSeatConflict
 			}
-			seat.Set("joinedAt", body.CorrectJoinedAt)
-			seat.Set("joinDatePending", false)
-			return txApp.Save(seat)
+			return correctMemberJoin(txApp, seat, body)
 		}
 		seat.Set("joinDatePending", sharingJoinDatePending(seat) && body.Status != "vacant")
 		if err := ensureSharingSeatMembership(txApp, seat); err != nil {
@@ -407,6 +403,9 @@ func saveSharingSeatAndReceivable(app core.App, userID string, original *core.Re
 				(body.Renewal && body.ExpiresAt < seat.GetString("expiresAt")) {
 				return errSharingDateOrder
 			}
+		}
+		if err := preserveEarlyAccess(txApp, seat, body); err != nil {
+			return err
 		}
 		if body.CorrectBill != "" {
 			if body.ExpectedVersion == "" || body.Renewal || body.Status == "vacant" || body.ReceivedAmount != "" {
@@ -468,7 +467,7 @@ func saveSharingSeatAndReceivable(app core.App, userID string, original *core.Re
 		seat.Set("leaveAtExpiry", leave && body.Status == "active" && !body.Renewal)
 		seat.Set("status", body.Status)
 		if body.Status == "vacant" {
-			for _, field := range []string{"membershipId", "memberName", "contact", "contactType", "monthlyPrice", "currency", "joinedAt", "startDate", "expiresAt", "notes"} {
+			for _, field := range []string{"membershipId", "memberName", "contact", "contactType", "monthlyPrice", "currency", "accessUntil", "joinedAt", "startDate", "expiresAt", "notes"} {
 				seat.Set(field, "")
 			}
 			seat.Set("billingMonths", nil)
@@ -698,12 +697,14 @@ func sharingAccountDetailAPI(app core.App, record *core.Record) (sharingAccountD
 	if err != nil {
 		return sharingAccountDetailPayload{}, err
 	}
+	today := todayDateOnly(time.Now(), schedulerSettingsForUser(app, record.GetString("user")).Timezone)
 	seats := make([]sharingSeatResponse, 0, len(rows))
 	for _, row := range rows {
 		seat, seatErr := sharingSeatAPIFromRecord(app, row)
 		if seatErr != nil {
 			return sharingAccountDetailPayload{}, seatErr
 		}
+		seat.AccessStart = memberAccessStart(app, row, today)
 		seats = append(seats, seat)
 	}
 	totals, err := sharingAccountTotalsAPI(app, record, account)

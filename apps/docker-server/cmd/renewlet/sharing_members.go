@@ -557,5 +557,12 @@ func memberAccessStart(app core.App, seat *core.Record, today string) string {
 			return cursor
 		}
 	}
+	// A verified carry-over covers the missing legacy period only. Later
+	// renewals still need an unbroken chain back to that exact boundary.
+	if until := seat.GetString("accessUntil"); until == cursor && today < until {
+		if joined := seat.GetString("joinedAt"); isValidDateOnly(joined) && joined <= today {
+			return joined
+		}
+	}
 	return start
 }

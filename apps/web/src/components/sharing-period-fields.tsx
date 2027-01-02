@@ -33,14 +33,15 @@ export function SavedBillSummary({ bill, months }: { bill: Bill; months: number 
   );
 }
 
-export function SharingPeriodFields({ draft, joinedAt, error, onDates }: {
+export function SharingPeriodFields({ draft, joinedAt, renewal, error, onDates }: {
+  renewal?: boolean;
   joinedAt: string | null | undefined;
   draft: SharingSeatDraft;
   error: string | undefined;
   onDates: (start: string, end: string) => void;
 }) {
   const { t } = useI18n();
-  const startLabel = joinedAt ? t("sharing.periodStart") : t("sharing.firstJoined");
+  const startLabel = renewal ? t("sharing.renewalStart") : joinedAt ? t("sharing.periodStart") : t("sharing.firstJoined");
   const automaticEnd = sharingExpiryDate(draft.startDate, draft.billingMonths);
   const manual = automaticEnd && draft.expiresAt && draft.expiresAt !== automaticEnd;
   return (

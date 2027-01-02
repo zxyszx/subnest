@@ -1857,7 +1857,7 @@ msgstr "This seat or bill changed. Refresh and check it again."
 
 #. js-lingui-explicit-id
 msgid "sharing.memberDateHelp"
-msgstr "Changing the billing period start or cycle recalculates expiry. The original join date, total and payments stay unchanged. Use Renew for a new period."
+msgstr "Early renewals extend the original expiry without changing the join date. Editing the bill dates or cycle recalculates expiry and preserves charges and receipts."
 
 #. js-lingui-explicit-id
 msgid "sharing.memberUnlink"
@@ -2005,7 +2005,7 @@ msgstr "Review first join date"
 
 #. js-lingui-explicit-id
 msgid "sharing.joinHint"
-msgstr "This legacy date is estimated from matching bills or the current period. Check the original records."
+msgstr "The first join date is estimated from past records. You can correct it if needed."
 
 #. js-lingui-explicit-id
 msgid "sharing.joinOnly"
@@ -2017,7 +2017,7 @@ msgstr "Confirm and save date"
 
 #. js-lingui-explicit-id
 msgid "sharing.correctPeriod"
-msgstr "Correct current period"
+msgstr "Correct saved bill"
 
 #. js-lingui-explicit-id
 msgid "sharing.nextPeriod"
@@ -2046,3 +2046,23 @@ msgstr "The first join date cannot be later than the period start."
 #. js-lingui-explicit-id
 msgid "sharing.renewEarlier"
 msgstr "Renewal cannot shorten the current term. Edit the member to correct this period."
+
+#. js-lingui-explicit-id
+msgid "sharing.restoreEarly"
+msgstr "Restore access after early renewal"
+
+#. js-lingui-explicit-id
+msgid "sharing.restoreConfirm"
+msgstr "Confirm continuous renewal and restore access now"
+
+#. js-lingui-explicit-id
+msgid "sharing.restoreHint"
+msgstr "Only for an existing member covered until {date}. Their link will immediately show account credentials. Saves the join date and closes the editor, discarding other unsaved edits. Bills, receipts and expiry stay unchanged."
+
+#. js-lingui-explicit-id
+msgid "sharing.seatTerm"
+msgstr "Seat term"
+
+#. js-lingui-explicit-id
+msgid "sharing.renewalStart"
+msgstr "Renewal period start"
