@@ -121,3 +121,213 @@ func TestNewMemberAutoEnrollment(t *testing.T) {
 		t.Fatal("wrong profile count", len(profiles), err)
 	}
 }
+
+func TestMemberReturnAndCycleCorrectionPreserveLink(t *testing.T) {
+	f := newLedgerFixture(t)
+	body := membershipBody("Returning")
+	body.BillingMonths = 3
+	body.ExpiresAt = "2099-04-01"
+	body.MonthlyPrice = "33.333333"
+	save := func(b sharingSeatUpdateRequest) {
+		t.Helper()
+		if err := saveSharingSeatAndReceivable(f.app, f.user.Id, f.seat, b); err != nil {
+			t.Fatal(err)
+		}
+	}
+	save(body)
+	p, err := f.app.FindFirstRecordByData("sharing_profiles", "contact", body.Contact)
+	if err != nil {
+		t.Fatal(err)
+	}
+	key, err := decryptSharingCredential(f.app, p.GetString("cipher"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	seat, _ := findOwnedSharingSeat(f.app, f.user.Id, f.seat.Id)
+	original := membershipBill(t, f, seat)
+	edit := membershipBody("Returning")
+	edit.ExpectedVersion = sharingSeatVersion(seat)
+	edit.CorrectBill = original.Id
+	save(edit)
+	current, _ := findOwnedSharingSeat(f.app, f.user.Id, f.seat.Id)
+	bill := membershipBill(t, f, current)
+	if current.GetInt("billingMonths") != 1 || bill.Id != original.Id || bill.GetString("periodEnd") != edit.ExpiresAt || bill.GetString("paidAmount") != "100" {
+		t.Fatal("lost cycle correction or payment")
+	}
+	save(sharingSeatUpdateRequest{Status: "vacant"})
+	if rows, err := profileBindings(f.app, key); err != nil || len(rows) != 0 {
+		t.Fatal("released seat still visible", err)
+	}
+	body.MemberName = "New nickname"
+	body.PaymentStatus = "pending"
+	save(body)
+	rows, err := profileBindings(f.app, key)
+	if err != nil || len(rows) != 1 || boundSeat(f.app, rows[0]) == nil || rows[0].GetString("membership") == seat.GetString("membershipId") {
+		t.Fatal("original link did not follow new occupancy", err)
+	}
+	profiles, err := f.app.FindAllRecords("sharing_profiles", dbx.HashExp{"user": f.user.Id})
+	if err != nil || len(profiles) != 1 || profiles[0].Id != p.Id {
+		t.Fatal("duplicate profile", err)
+	}
+}
+
+func TestMemberConfirmWechatKeepsSelectedLegacyLink(t *testing.T) {
+	f := newLedgerFixture(t)
+	body := membershipBody("Legacy")
+	if err := saveSharingSeatAndReceivable(f.app, f.user.Id, f.seat, body); err != nil {
+		t.Fatal(err)
+	}
+	active, _ := f.app.FindFirstRecordByData("sharing_profiles", "contact", body.Contact)
+	oldKey, _ := decryptSharingCredential(f.app, active.GetString("cipher"))
+	target, _ := memberRecord(f.app, "sharing_profiles", f.user.Id, "")
+	target.Set("contact", body.Contact)
+	target.Set("label", "Original")
+	key, err := issueMemberKey(f.app, target)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, other := createRouteTestUser(t, f.app, "other-operator")
+	post := func(token string, ids []string, want int) {
+		t.Helper()
+		raw, _ := json.Marshal(memberCommand{Action: "confirmWechat", ID: target.Id, Contact: body.Contact, Duplicates: ids})
+		res := serveTestRequest(t, f.app, "POST", "/api/app/sharing/members", string(raw), token)
+		if res.Code != want {
+			t.Fatal("unexpected status", res.Code)
+		}
+	}
+	post(other, []string{active.Id}, 400)
+	post(f.token, nil, 400)
+	post(f.token, []string{active.Id}, 200)
+	if _, err := profileBindings(f.app, oldKey); err == nil {
+		t.Fatal("duplicate still active")
+	}
+	if rows, err := profileBindings(f.app, key); err != nil || len(rows) != 1 || boundSeat(f.app, rows[0]) == nil {
+		t.Fatal("selected link lost binding", err)
+	}
+}
+
+func TestMemberLegacyReturnRequiresConfirmation(t *testing.T) {
+	f := newLedgerFixture(t)
+	body := membershipBody("Legacy")
+	body.ContactType = ""
+	save := func(b sharingSeatUpdateRequest) error {
+		return saveSharingSeatAndReceivable(f.app, f.user.Id, f.seat, b)
+	}
+	if err := save(body); err != nil {
+		t.Fatal(err)
+	}
+	p, err := f.app.FindFirstRecordByData("sharing_profiles", "contact", body.Contact)
+	if err != nil {
+		t.Fatal(err)
+	}
+	key, err := decryptSharingCredential(f.app, p.GetString("cipher"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := save(sharingSeatUpdateRequest{Status: "vacant"}); err != nil {
+		t.Fatal(err)
+	}
+	for _, kind := range []string{"", "wechat"} {
+		body.ContactType = kind
+		if err := save(body); err != errMemberConflict {
+			t.Fatal("unconfirmed contact reused or duplicated", err)
+		}
+	}
+	raw, _ := json.Marshal(memberCommand{Action: "confirmWechat", ID: p.Id, Contact: body.Contact})
+	res := serveTestRequest(t, f.app, "POST", "/api/app/sharing/members", string(raw), f.token)
+	if res.Code != 200 {
+		t.Fatal(res.Code)
+	}
+	if err := save(body); err != nil {
+		t.Fatal(err)
+	}
+	if rows, err := profileBindings(f.app, key); err != nil || len(rows) != 1 {
+		t.Fatal("lost legacy link", err)
+	}
+	disabled, _ := memberRecord(f.app, "sharing_profiles", f.user.Id, "")
+	disabled.Set("contact", body.Contact)
+	disabled.Set("revoked", true)
+	if err := f.app.Save(disabled); err != nil {
+		t.Fatal(err)
+	}
+	raw, _ = json.Marshal(memberCommand{Action: "confirmWechat", ID: p.Id, Contact: body.Contact, Duplicates: []string{disabled.Id}})
+	res = serveTestRequest(t, f.app, "POST", "/api/app/sharing/members", string(raw), f.token)
+	if res.Code != 400 {
+		t.Fatal("merged disabled link", res.Code)
+	}
+}
+
+func TestMemberEarlyRenewalContinuesOnlySameOccupancy(t *testing.T) {
+	f := newLedgerFixture(t)
+	app := f.app
+	sub, err := app.FindRecordById("subscriptions", f.account.GetString("subscription"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	sub.Set("familySharingEnabled", true)
+	sub.Set("sharingCapacity", 1)
+	sub.Set("sharingLoginAccount", "early@example.test")
+	if err := app.Save(sub); err != nil {
+		t.Fatal(err)
+	}
+	body := membershipBody("Early")
+	body.StartDate = "2020-01-01"
+	body.ExpiresAt = "2099-01-10"
+	save := func() {
+		t.Helper()
+		if err := saveSharingSeatAndReceivable(app, f.user.Id, f.seat, body); err != nil {
+			t.Fatal(err)
+		}
+	}
+	save()
+	first, _ := findOwnedSharingSeat(app, f.user.Id, f.seat.Id)
+	bill := membershipBill(t, f, first)
+	profile, _ := app.FindFirstRecordByData("sharing_profiles", "contact", body.Contact)
+	key, err := decryptSharingCredential(app, profile.GetString("cipher"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	body.StartDate = body.ExpiresAt
+	body.ExpiresAt = "2099-04-10"
+	body.Renewal = true
+	save()
+	check := func(status, start string) {
+		t.Helper()
+		res := serveTestRequest(t, app, "POST", "/api/member-page", `{"key":"`+key+`"}`, "")
+		data := decodeAPISuccessDataForTest[struct {
+			Items []struct{ Status, Start, End, LoginAccount string }
+		}](t, res.Body.Bytes())
+		if len(data.Items) != 1 {
+			t.Fatal("missing item")
+		}
+		item := data.Items[0]
+		if item.Status != status || item.Start != start || item.End != body.ExpiresAt || (item.LoginAccount != "") != (status == "active") {
+			t.Fatal("incorrect renewal access", item.Status, item.Start)
+		}
+		res = serveTestRequest(t, app, "GET", "/api/app/sharing/members", "", f.token)
+		directory := decodeAPISuccessDataForTest[struct {
+			Items []struct{ Seat sharingSeatResponse }
+		}](t, res.Body.Bytes())
+		if len(directory.Items) != 1 || directory.Items[0].Seat.AccessStart != start || *directory.Items[0].Seat.StartDate != body.StartDate {
+			t.Fatal("directory and editable bill dates disagree")
+		}
+	}
+	check("active", "2020-01-01")
+	bill.Set("periodEnd", "2099-01-09")
+	if err := app.Save(bill); err != nil {
+		t.Fatal(err)
+	}
+	check("future", body.StartDate)
+	bill.Set("periodEnd", body.StartDate)
+	bill.Set("memberContact", "different")
+	if err := app.Save(bill); err != nil {
+		t.Fatal(err)
+	}
+	check("future", body.StartDate)
+	bill.Set("memberContact", body.Contact)
+	bill.Set("status", "void")
+	if err := app.Save(bill); err != nil {
+		t.Fatal(err)
+	}
+	check("future", body.StartDate)
+}

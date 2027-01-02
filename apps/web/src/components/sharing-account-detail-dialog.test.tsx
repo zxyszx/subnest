@@ -232,6 +232,28 @@ describe("SharingAccountDetailDialog account credentials", () => {
     expect(mocks.updateSeat.mock.calls[0]?.[0]?.input).toMatchObject({ billingAmount: "0", monthlyPrice: "0", paymentStatus: "paid" });
   });
 
+  it("corrects a paid quarter to one month without releasing the seat or recording a new payment", async () => {
+    mocks.seats = [{
+      id: "quarter", version: "a".repeat(64), seatNumber: 1, memberName: "Member",
+      contact: "returning", contactType: null, monthlyPrice: "5", currency: "CNY",
+      billingMonths: 3, startDate: "2026-01-31", expiresAt: "2026-04-30", status: "active", notes: null,
+      currentReceivable: { id: "paid-quarter", periodStart: "2026-01-31", periodEnd: "2026-04-30",
+        dueDate: "2026-01-31", amount: "15", paidAmount: "15", currency: "CNY", status: "paid", paidAt: null },
+    }];
+    const user = userEvent.setup();
+    render(<TooltipProvider><SharingAccountDetailDialog account={account} mode="seats" open onOpenChange={vi.fn()} /></TooltipProvider>);
+    await user.click(screen.getAllByRole("button", { name: "sharing.editSeat" })[0]!);
+    expect(screen.getByRole("textbox", { name: "sharing.periodCharge" })).toBeDisabled();
+    await user.click(screen.getByRole("button", { name: "sharing.monthly" }));
+    await user.click(screen.getByRole("button", { name: "sharing.saveSeat" }));
+    await waitFor(() => expect(mocks.updateSeat).toHaveBeenCalledTimes(1));
+    const input = mocks.updateSeat.mock.calls[0]?.[0]?.input;
+    expect(input).toMatchObject({ expectedVersion: "a".repeat(64), correctBill: "paid-quarter",
+      billingMonths: 1, billingAmount: "15", monthlyPrice: "15", expiresAt: "2026-02-28",
+      status: "active", paymentStatus: "paid", contactType: "" });
+    expect(input).not.toHaveProperty("receivedAmount");
+  });
+
   it("preserves the entered period total when switching to quarterly", async () => {
     mocks.seats = [{
       id: "seat-2",

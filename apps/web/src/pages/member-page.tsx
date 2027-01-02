@@ -250,6 +250,9 @@ function Portfolio({ token }: { token: string }) {
                     )}
                   </div>
                   <div className="portal-expiry flex w-full flex-row-reverse items-center justify-between gap-1 text-xs tabular-nums md:w-auto md:flex-col md:items-end md:text-sm">
+                    {current.status === "future" && current.start && (
+                      <span>{t("sharing.startDate")} <time>{current.start}</time></span>
+                    )}
                     {(current.status === "active" || current.status === "expired") &&
                       days !== undefined &&
                       (current.status !== "expired" || days < 0) && (

@@ -27,7 +27,7 @@ test("user links can be copied and rotated independently", async ({ page, contex
   const assignment = {
     memberName: name,
     contact: name,
-    contactType: "wechat",
+    contactType: "", // Legacy default before the operator confirmed WeChat.
     monthlyPrice: "15",
     billingAmount: "15",
     currency: "CNY",
@@ -38,7 +38,7 @@ test("user links can be copied and rotated independently", async ({ page, contex
     notes: "",
     paymentStatus: "paid",
   };
-  const saveSeat = async (vacant: boolean) => {
+  const saveSeat = async (vacant: boolean, renewal = false) => {
     const latest = await productApiFetch(page, "/api/app/sharing/accounts/" + family.id);
     const current = (latest.json as { data: { seats: { id: string; version: string }[] } }).data.seats.find(
       (s) => s.id === seat.id,
@@ -48,6 +48,7 @@ test("user links can be copied and rotated independently", async ({ page, contex
       body: {
         ...assignment,
         expectedVersion: current.version,
+        ...(renewal ? { renewal: true, startDate: assignment.expiresAt, expiresAt: "2099-04-01", billingMonths: 3, monthlyPrice: "5" } : {}),
         ...(vacant ? { status: "vacant", memberName: "", contact: "", contactType: "" } : {}),
       },
     });
@@ -93,8 +94,31 @@ test("user links can be copied and rotated independently", async ({ page, contex
   await saveSeat(true);
   await guest.reload();
   await expect(guest.getByRole("status")).toContainText(/暂无订阅|No subscriptions/i);
+  await page.bringToFront();
+  await page.reload();
+  await menu.click();
+  page.once("dialog", (dialog) => dialog.accept());
+  const confirmed = page.waitForResponse(response =>
+    response.url().endsWith("/api/app/sharing/members") && response.request().method() === "POST",
+  );
+  await page.getByRole("menuitem", { name: "确认微信并保留此链接" }).click();
+  expect((await confirmed).ok()).toBe(true);
+  assignment.contactType = "wechat";
   await saveSeat(false);
   await guest.getByRole("button", { name: /刷新|Refresh/i }).click();
+  await expect(guest.locator("#member-details")).toContainText("changed@example.test");
+  await page.bringToFront();
+  await saveSeat(false, true);
+  await page.reload();
+  await expect(row.locator(".member-status")).toHaveText("使用中");
+  await menu.click();
+  await page.getByRole("menuitem", { name: "编辑", exact: true }).click();
+  const editor = page.getByRole("dialog");
+  await editor.getByRole("button", { name: "月付", exact: true }).click();
+  await editor.getByRole("button", { name: "保存车位" }).click();
+  await expect(row).toContainText("2099-02-01");
+  await guest.getByRole("button", { name: /刷新|Refresh/i }).click();
+  await expect(guest.locator("#member-details")).toContainText("2099-02-01");
   await expect(guest.locator("#member-details")).toContainText("changed@example.test");
   await page.bringToFront();
   await menu.click();

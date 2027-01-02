@@ -10,7 +10,7 @@ import { useCustomConfigState } from "@/contexts/CustomConfigContext";
 import { useI18n } from "@/i18n/I18nProvider";
 import type { MessageKey } from "@/i18n/messages";
 import { SHARING_BILLING_MONTH_PRESETS, sharingExpiryDate } from "@/lib/sharing-billing";
-import { contactTypes, inferLegacyContactType, initialSeat, storeRate, type SharingSeatDraft } from "@/lib/sharing-seat-draft";
+import { contactTypes, draftContactType, inferLegacyContactType, initialSeat, storeRate, type SharingSeatDraft } from "@/lib/sharing-seat-draft";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -553,7 +553,8 @@ export function SharingSeatDialog({ quickDays, today, account, seat: originalSea
   const updateStartDate = (startDate: string) => setDraft((current) => current ? {
     ...current,
     startDate,
-    expiresAt: mode==="edit"&&seat.currentReceivable?current.expiresAt:sharingExpiryDate(startDate, current.billingMonths),
+    expiresAt: mode === "edit" && seat.currentReceivable && current.billingMonths === seat.billingMonths
+      ? current.expiresAt : sharingExpiryDate(startDate, current.billingMonths),
   } : current);
   const billingAmount = existingBill?.amount ?? draft.billingAmount;
   const errors: Partial<Record<"member" | "amount" | "dates", string>> = {};
@@ -584,11 +585,18 @@ export function SharingSeatDialog({ quickDays, today, account, seat: originalSea
       if (addingReceipt && receiptRequest.current?.key !== requestKey) {
         receiptRequest.current = { key: requestKey, id: crypto.randomUUID() };
       }
+      const correcting = mode === "edit" && seat.currentReceivable && draft.status !== "vacant" &&
+        (draft.startDate !== seat.startDate || draft.expiresAt !== seat.expiresAt || draft.billingMonths !== seat.billingMonths);
+      // Leave an unchanged legacy identity intact during billing edits.
+      const contactType = !registration && input.contact.trim() === seat.contact?.trim() &&
+        input.contactType === draftContactType(seat)
+        ? seat.contactType || "" : input.contactType || inferLegacyContactType(input.contact) || "";
       await updateSeat.mutateAsync({
         seatId: seat.id,
         input: {
-          ...input, contactType: input.contactType || inferLegacyContactType(input.contact) || "", billingAmount, monthlyPrice, ...(seat.version ? { expectedVersion: seat.version } : {}),
-          ...(mode==="edit" && seat.currentReceivable && draft.status!=="vacant" && (draft.startDate!==seat.startDate||draft.expiresAt!==seat.expiresAt)?{correctBill:seat.currentReceivable.id}:{}), currency: existingBill?.currency ?? draft.currency,
+          ...input, contactType, billingAmount, monthlyPrice, ...(seat.version ? { expectedVersion: seat.version } : {}),
+          ...(correcting && seat.currentReceivable ? { correctBill: seat.currentReceivable.id } : {}),
+          currency: existingBill?.currency ?? draft.currency,
           ...(mode === "renew" ? { renewal: true } : {}),
           ...(existingBill ? { existingBillVersion: existingBill.version } : {}),
           ...(addingReceipt && receiptRequest.current ? { receivedAmount, receiptRequestId: receiptRequest.current.id } : {}),
@@ -599,6 +607,10 @@ export function SharingSeatDialog({ quickDays, today, account, seat: originalSea
       toast.success(t("sharing.seatSaved"), { id: "sharing-seat-save" });
       onOpenChange(false);
     } catch (error) {
+      if (error instanceof ApiError && error.code === "SHARING_MEMBER_CONFLICT") {
+        toast.error(t("sharing.memberConflict"), { id: "sharing-seat-save" });
+        return;
+      }
       if (mode === "renew" && error instanceof ApiError && error.code === "SHARING_SEAT_BILL_CONFLICT") {
         const parsed = sharingRenewalBillSchema.array().safeParse(error.details);
         setBillConflict(true);
@@ -673,13 +685,15 @@ export function SharingSeatDialog({ quickDays, today, account, seat: originalSea
             </Button></div>
           ) : null}
           {mode==="edit" && seat.memberName && draft.contact!==(seat.contact??"") && <p role="alert" className="text-sm text-destructive">{t("sharing.memberUnlink")}</p>}
-          <fieldset disabled={mode === "edit" && Boolean(seat.currentReceivable)} className="min-w-0 space-y-3 border-t pt-4">
+          <div className="min-w-0 space-y-3 border-t pt-4">
             {mode === "edit" && seat.currentReceivable ? <p className="rounded-lg bg-muted p-3 text-sm text-muted-foreground">{t("sharing.memberDateHelp")}</p> : null}
             <div className="flex items-center gap-2 text-sm font-semibold"><ReceiptText className="h-4 w-4" />{t("sharing.billingDetails")}</div>
+            <fieldset disabled={mode === "edit" && Boolean(seat.currentReceivable)} className="min-w-0">
             <FormFieldRow alignAt="sm" rowClassName="sm:grid-cols-2">
               <FormField id="sharing-seat-price" label={t("sharing.periodCharge")} error={validationErrors.amount} description={draft.billingAmount && !existingBill ? `${t("sharing.monthlyEquivalent")} ${formatCurrency(Number(divideMoney(draft.billingAmount, draft.billingMonths)), draft.currency)}` : undefined}>{(field) => <Input className="bg-secondary" id={field.id} aria-describedby={field.describedBy} aria-invalid={field.invalid} type="text" inputMode="decimal" value={existingBill?.amount ?? draft.billingAmount} disabled={Boolean(existingBill)} placeholder={t("sharing.periodChargePlaceholder")} onChange={(event) => update("billingAmount", event.target.value)} />}</FormField>
               <FormField id="sharing-seat-currency" label={t("sharing.currency")}>{(field) => existingBill ? <Input id={field.id} value={existingBill.currency} disabled /> : <SearchableSelect id={field.id} aria-describedby={field.describedBy} value={draft.currency} onValueChange={(value) => update("currency", value)} options={currencyOptions} className="bg-secondary" aria-label={t("sharing.currency")} />}</FormField>
             </FormFieldRow>
+            </fieldset>
             <FormField id="sharing-seat-cycle" label={t("sharing.billingCycle")}>
               {(field) => <div id={field.id} aria-describedby={field.describedBy} className="space-y-2">
                 <div className="grid grid-cols-3 gap-2 sm:grid-cols-5 [&>button]:min-h-11 [&>button]:min-w-0 [&>button]:px-2 [&>button]:whitespace-normal">
@@ -723,7 +737,7 @@ export function SharingSeatDialog({ quickDays, today, account, seat: originalSea
                 ) : null}
               </div>}
             </FormField>
-            </fieldset><div className="space-y-3"><FormFieldRow alignAt="sm" rowClassName="sm:grid-cols-2" errors={[{ id: "sharing-seat-dates-error", message: validationErrors.dates }]}>
+            </div><div className="space-y-3"><FormFieldRow alignAt="sm" rowClassName="sm:grid-cols-2" errors={[{ id: "sharing-seat-dates-error", message: validationErrors.dates }]}>
               <FormField id="sharing-seat-start" label={t("sharing.startDate")}>{(field) => <DateOnlyPickerField id={field.id} value={draft.startDate || undefined} onChange={(value) => updateStartDate(value ?? "")} placeholder={t("sharing.startDate")} describedBy={field.describedBy} buttonClassName="bg-secondary" />}</FormField>
               <FormField id="sharing-seat-expiry" label={t("sharing.expiresAt")} description={mode==="edit"&&seat.currentReceivable?undefined:t("sharing.expiryAutoHint")}>{(field) => <DateOnlyPickerField id={field.id} value={draft.expiresAt || undefined} onChange={(value) => update("expiresAt", value ?? "")} placeholder={t("sharing.expiresAt")} describedBy={field.describedBy} defaultMonth={draft.startDate || undefined} buttonClassName="bg-secondary" />}</FormField>
             </FormFieldRow>

@@ -1824,8 +1824,20 @@ msgid "sharing.memberFolders"
 msgstr "请选择授权文件夹，保存后该服务按所选范围共享邮件。"
 
 #. js-lingui-explicit-id
+msgid "sharing.memberConflict"
+msgstr "联系方式存在重复或类型未确认。请在用户管理中核对原链接，选择“确认微信并保留此链接”后重试。"
+
+#. js-lingui-explicit-id
+msgid "sharing.memberWechatKeep"
+msgstr "确认微信并保留此链接"
+
+#. js-lingui-explicit-id
+msgid "sharing.memberWechatConfirm"
+msgstr "确认微信号 {contact} 对应的 {count} 条记录都属于同一人？此链接将可访问这些记录的全部车位。其他重复记录将被删除，其链接将失效。"
+
+#. js-lingui-explicit-id
 msgid "sharing.memberDateHelp"
-msgstr "可直接更正本期日期，金额和收款记录保持不变。新增账期请使用续费。"
+msgstr "切换周期会按开始日期重算到期日，本期总额和收款记录不变。如需调整总额，请点击“更正金额”。"
 
 #. js-lingui-explicit-id
 msgid "sharing.memberUnlink"

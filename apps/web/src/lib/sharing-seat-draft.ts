@@ -9,6 +9,10 @@ export function inferLegacyContactType(contact: string | null | undefined) {
   return contact?.trim() ? "wechat" : null;
 }
 
+export function draftContactType(seat: SharingSeat) {
+  return contactTypes.includes(seat.contactType as (typeof contactTypes)[number]) ? seat.contactType ?? "" : inferLegacyContactType(seat.contact) ?? "";
+}
+
 export type SharingSeatDraft = SharingSeatUpdate & { billingAmount: string };
 function emptySeatDraft(seat: SharingSeat, mode: "edit" | "renew"): SharingSeatDraft {
   // 新建/未设置周期默认按月收费；已有周期仍完整保留，避免打开编辑时改变金额。
@@ -18,7 +22,7 @@ function emptySeatDraft(seat: SharingSeat, mode: "edit" | "renew"): SharingSeatD
   return {
     memberName: seat.memberName ?? "",
     contact: seat.contact ?? "",
-    contactType: contactTypes.includes(seat.contactType as (typeof contactTypes)[number]) ? seat.contactType ?? "" : inferLegacyContactType(seat.contact) ?? "",
+    contactType: draftContactType(seat),
     monthlyPrice: seat.monthlyPrice ?? "",
     // 本期收费是用户本次实际收款的总额，留空便于直接录入；历史应收仍然回显。
     billingAmount: seat.currentReceivable

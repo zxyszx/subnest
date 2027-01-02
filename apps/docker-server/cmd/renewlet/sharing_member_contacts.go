@@ -76,3 +76,62 @@ func consolidateMemberContacts(tx core.App) error {
 	}
 	return nil
 }
+
+// The owner explicitly selected the URL to keep. Recheck the exact set of
+// profiles and every binding in the command transaction before moving access.
+func confirmWechatProfile(tx core.App, target *core.Record, contact string, duplicates []string) error {
+	if contact == "" || contact != target.GetString("contact") || target.GetBool("revoked") || target.GetString("keyHash") == "" {
+		return errMemberConflict
+	}
+	owner := target.GetString("user")
+	expected := map[string]bool{target.Id: true}
+	for _, id := range duplicates {
+		if expected[id] {
+			return errMemberConflict
+		}
+		expected[id] = true
+	}
+	profiles, err := tx.FindAllRecords("sharing_profiles", dbx.HashExp{"user": owner, "contact": contact})
+	if err != nil {
+		return err
+	}
+	for _, p := range profiles {
+		if kind := p.GetString("contactType"); kind != "" && kind != "wechat" {
+			continue
+		}
+		if !expected[p.Id] || p.GetBool("revoked") {
+			return errMemberConflict
+		}
+		delete(expected, p.Id)
+		rows, err := tx.FindAllRecords("sharing_bindings", dbx.HashExp{"user": owner, "profile": p.Id})
+		if err != nil {
+			return err
+		}
+		for _, row := range rows {
+			seat := boundSeat(tx, row)
+			if seat == nil || seat.GetString("contact") != contact {
+				return errMemberConflict
+			}
+			if kind := seat.GetString("contactType"); kind != "" && kind != "wechat" {
+				return errMemberConflict
+			}
+			// Confirm the directory identity without changing the saved seat
+			// type used to verify earlier billing snapshots.
+			row.Set("profile", target.Id)
+			row.Set("contactKey", memberContactKey(seat))
+			if err := tx.Save(row); err != nil {
+				return err
+			}
+		}
+		if p.Id != target.Id {
+			if err := tx.Delete(p); err != nil {
+				return err
+			}
+		}
+	}
+	if len(expected) != 0 {
+		return errMemberConflict
+	}
+	target.Set("contactType", "wechat")
+	return tx.Save(target)
+}
